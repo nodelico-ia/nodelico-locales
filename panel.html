@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FBF7F1"><title>Panel</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="estilo.css"></head>
+<body><div id="nl-cargando"><div class="punto"></div><b>Abriendo el panel</b><small>Un segundo…</small></div>
+<script src="cargar.js"></script>
+<script>
+// Guarda local y código en este equipo para que el ícono instalado abra directo.
+var p = new URLSearchParams(location.search), g = {};
+try { g = JSON.parse(localStorage.getItem('nl_panel') || '{}'); } catch (e) {}
+if (!p.get('l') && g.l) { p.set('l', g.l); p.set('k', g.k || ''); }
+if (!p.get('vista')) p.set('vista', 'salon');
+if (!p.get('l')) document.getElementById('nl-cargando').innerHTML = '<b>Falta el local</b><small>Abrí el link del panel que te pasamos por primera vez.</small>';
+else {
+  if (p.get('vista') === 'salon') try { localStorage.setItem('nl_panel', JSON.stringify({ l: p.get('l'), k: p.get('k') || '' })); } catch (e) {}
+  nlCargar(p, function (h) { return h.replace(/<link rel="manifest"[^>]*>/, '<link rel="manifest" href="manifest.webmanifest">'); });
+}
+</script></body></html>
