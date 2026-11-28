@@ -55,6 +55,10 @@ input.mal{border-color:var(--err)}
 .vista table{width:100%;border-collapse:collapse;margin-top:8px;font-size:13px;color:var(--tinta)}
 .vista td{padding:6px 4px;border-bottom:1px solid var(--linea);vertical-align:top}
 .vista td.p{text-align:right;white-space:nowrap}
+.vista td.f{width:52px;padding-right:8px}
+.vista .ft{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:8px;overflow:hidden;border:1px dashed var(--linea);background:var(--papel);color:var(--acento);font-size:10px;font-weight:700;line-height:1.1;text-align:center;cursor:pointer}
+.vista .ft.con{border-style:solid}
+.vista .ft img{width:100%;height:100%;object-fit:cover}
 .vista .cat td{padding-top:12px;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--acento);border-bottom:0}
 .profe{display:grid;grid-template-columns:1fr 1fr 36px;gap:8px;margin:0 0 8px}
 .profe button{border:1px solid var(--linea);border-radius:10px;background:var(--papel);color:var(--suave);font-size:18px;cursor:pointer}

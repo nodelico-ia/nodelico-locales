@@ -34,7 +34,7 @@
   });
   function avisar(msg) {
     var p = document.querySelector('.paso:not([hidden])'), n = p.querySelector('.aviso-paso');
-    if (!n) { n = document.createElement('p'); n.className = 'error aviso-paso'; p.querySelector('.acciones').before(n); }
+    if (!n) { n = document.createElement('p'); n.className = 'error aviso-paso'; var ac = p.querySelector('.acciones'); if (ac) ac.before(n); else p.appendChild(n); }
     n.textContent = msg; n.hidden = false;
     setTimeout(function () { n.hidden = true; }, 5000);
   }
@@ -166,14 +166,55 @@
   function pintarLista() {
     var items = parsear($('lista').value, S.rubro === 'turnos');
     if (!items.length) { $('vistaLista').innerHTML = ''; return; }
-    var h = '<b>' + items.length + (S.rubro === 'turnos' ? ' servicios' : ' platos') + '</b>, así se van a ver:<table>', c = null;
+    var rest = S.rubro !== 'turnos';
+    var h = '<b>' + items.length + (rest ? ' platos' : ' servicios') + '</b>, así se van a ver.' + (rest ? ' Si querés, tocá «+ Foto» para sumar la foto de un plato.' : '') + '<table>', c = null;
     items.slice(0, 60).forEach(function (it) {
-      if (it.cat !== c) { c = it.cat; if (c) h += '<tr class="cat"><td colspan="2">' + esc(c) + '</td></tr>'; }
-      h += '<tr><td>' + esc(it.nombre) + (it.desc ? '<br><small>' + esc(it.desc) + '</small>' : '') + (it.dur ? '<br><small>' + it.dur + ' min</small>' : '') + '</td><td class="p">' + (it.desde ? 'desde ' : '') + plata(it.precio) + '</td></tr>';
+      if (it.cat !== c) { c = it.cat; if (c) h += '<tr class="cat"><td colspan="' + (rest ? 3 : 2) + '">' + esc(c) + '</td></tr>'; }
+      var f = rest ? FOTOS[it.nombre.toLowerCase()] : '';
+      h += '<tr>' + (rest ? '<td class="f"><label class="ft' + (f ? ' con' : '') + '" title="' + (f ? 'Cambiar la foto' : 'Agregar foto') + '">' + (f ? '<img src="' + f + '" alt="">' : '+ Foto') + '<input type="file" accept="image/*" data-p="' + esc(it.nombre) + '" hidden></label></td>' : '') + '<td>' + esc(it.nombre) + (it.desc ? '<br><small>' + esc(it.desc) + '</small>' : '') + (it.dur ? '<br><small>' + it.dur + ' min</small>' : '') + '</td><td class="p">' + (it.desde ? 'desde ' : '') + plata(it.precio) + '</td></tr>';
     });
     $('vistaLista').innerHTML = h + '</table>' + (items.length > 60 ? '<p>… y ' + (items.length - 60) + ' más.</p>' : '');
   }
   $('lista').addEventListener('input', function () { pintarLista(); guardarBorrador(); });
+
+  // ── Fotos de los platos (opcionales): se achican acá y se suben después de crear el local ──
+  var FOTOS = {};
+  function achicar(f, cb) {
+    var r = new FileReader();
+    r.onload = function () {
+      var im = new Image();
+      im.onload = function () {
+        var s = Math.min(1, 1000 / Math.max(im.width, im.height)), c = document.createElement('canvas');
+        c.width = Math.round(im.width * s); c.height = Math.round(im.height * s);
+        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+        cb(c.toDataURL('image/jpeg', 0.8));
+      };
+      im.onerror = function () { cb(''); };
+      im.src = r.result;
+    };
+    r.onerror = function () { cb(''); };
+    r.readAsDataURL(f);
+  }
+  $('vistaLista').addEventListener('change', function (e) {
+    var i = e.target; if (!i.files || !i.files[0]) return;
+    achicar(i.files[0], function (d) {
+      if (!d) { avisar('No pudimos leer esa foto. Probá con otra.'); return; }
+      FOTOS[i.getAttribute('data-p').toLowerCase()] = d; pintarLista();
+    });
+  });
+  function subirFotos(o, listo) {
+    var k = (String(o.panel || '').match(/[?&]k=([^&]+)/) || [])[1] || '';
+    var items = parsear($('lista').value, false).filter(function (it) { return FOTOS[it.nombre.toLowerCase()]; });
+    if (o.rubro === 'turnos' || !k || !items.length) { listo(0); return; }
+    var n = 0, fallas = 0;
+    (function sig() {
+      if (n >= items.length) { listo(fallas); return; }
+      var it = items[n++];
+      $('creandoTxt').textContent = 'Subiendo las fotos de los platos (' + n + ' de ' + items.length + ')…';
+      fetch(API, { method: 'POST', body: JSON.stringify({ accion: 'salon_foto', slug: o.slug, k: decodeURIComponent(k), plato: it.nombre, foto: FOTOS[it.nombre.toLowerCase()] }) })
+        .then(function (r) { return r.json(); }).then(function (x) { if (!x.ok) fallas++; sig(); }, function () { fallas++; sig(); });
+    })();
+  }
 
   // ── Profesionales ──
   function pintarProfes() {
@@ -270,7 +311,10 @@
         clearTimeout(t);
         if (!o.ok) { ir('revisar'); $('error').textContent = o.error || 'No se pudo crear. Probá de nuevo.'; $('error').hidden = false; return; }
         try { localStorage.removeItem(BORRADOR); localStorage.setItem('nl_alta_listo_' + (INV || 'admin'), JSON.stringify(o)); } catch (e) {}
-        mostrarListo(o);
+        subirFotos(o, function (fallas) {
+          mostrarListo(o);
+          if (fallas) avisar(fallas === 1 ? 'Una foto no se pudo subir. La podés cargar desde el panel, en Carta y stock.' : fallas + ' fotos no se pudieron subir. Las podés cargar desde el panel, en Carta y stock.');
+        });
       })
       .catch(function () {
         clearTimeout(t); ir('revisar');
