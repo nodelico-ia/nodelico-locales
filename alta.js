@@ -1,0 +1,325 @@
+// Alta de un negocio nuevo: junta los datos y los manda al backend (Apps Script), que arma todo.
+(function () {
+  var API = 'https://script.google.com/macros/s/AKfycbx7qBAbwg5OuGm5tDULg-ppLI8558DyZEJayItlEAmviXvdeGHoxf6yCFvrkpmOX-AAfQ/exec';
+  var DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+  var TIPOS = {
+    restaurante: ['Restaurante', 'Bar', 'Cafetería', 'Pizzería / delivery', 'Heladería', 'Cancha / complejo', 'Otro'],
+    turnos: ['Peluquería', 'Estética', 'Uñas', 'Spa', 'Barbería', 'Otro']
+  };
+  var q = new URLSearchParams(location.search);
+  var INV = (q.get('inv') || '').trim(), ADMIN = (q.get('k') || '').trim();
+  var BORRADOR = 'nl_alta_' + (INV || 'admin');
+  var S = { rubro: '', tipo: '', horario: {}, profes: [{ nombre: '', especialidad: '' }] };
+  var $ = function (id) { return document.getElementById(id); };
+  var pasos = [].slice.call(document.querySelectorAll('.paso'));
+  var orden = ['inicio', 'rubro', 'negocio', 'horario', 'lista', 'funciones', 'revisar'];
+  var actual = 'inicio';
+
+  // ── Navegación ──
+  function ir(nombre) {
+    pasos.forEach(function (p) { p.hidden = p.getAttribute('data-paso') !== nombre; });
+    actual = nombre;
+    var i = orden.indexOf(nombre), h = '';
+    for (var j = 1; j < orden.length; j++) h += '<i class="' + (i >= j ? 'on' : '') + '"></i>';
+    $('pasos').innerHTML = i > 0 ? h : '';
+    if (nombre === 'revisar') pintarResumen();
+    window.scrollTo(0, 0);
+    guardarBorrador();
+  }
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest('[data-sig],[data-atras]'); if (!t) return;
+    if (t.hasAttribute('data-atras')) { ir(orden[Math.max(0, orden.indexOf(actual) - 1)]); return; }
+    var err = validar(actual); if (err) { avisar(err); return; }
+    ir(orden[orden.indexOf(actual) + 1]);
+  });
+  function avisar(msg) {
+    var p = document.querySelector('.paso:not([hidden])'), n = p.querySelector('.aviso-paso');
+    if (!n) { n = document.createElement('p'); n.className = 'error aviso-paso'; p.querySelector('.acciones').before(n); }
+    n.textContent = msg; n.hidden = false;
+    setTimeout(function () { n.hidden = true; }, 5000);
+  }
+
+  // ── Invitación ──
+  function revisarInvitacion() {
+    if (ADMIN) { $('estadoInv').className = 'nota ok'; $('estadoInv').textContent = 'Modo prueba de Nodelico: se crea sin invitación.'; $('empezar').disabled = false; return; }
+    if (!INV) { $('estadoInv').className = 'nota mal'; $('estadoInv').textContent = 'Para darte de alta necesitás el link que te pasó Nodelico.'; return; }
+    fetch(API + '?alta=alta_invitacion&inv=' + encodeURIComponent(INV)).then(function (r) { return r.json(); }).then(function (o) {
+      if (!o.ok) { $('estadoInv').className = 'nota mal'; $('estadoInv').textContent = o.error; return; }
+      $('estadoInv').className = 'nota ok';
+      $('estadoInv').textContent = o.para ? 'Invitación para ' + o.para + '. ¡Bienvenido!' : 'Tu invitación está lista.';
+      if (o.para && !$('nombre').value) $('nombre').value = o.para;
+      if (o.rubro && !S.rubro) elegirRubro(/turno|pelu|est[eé]tica|u[ñn]as|spa|barber/i.test(o.rubro) ? 'turnos' : 'restaurante', /barber/i.test(o.rubro) ? 'Barbería' : '');
+      $('empezar').disabled = false;
+    }).catch(function () { $('estadoInv').className = 'nota mal'; $('estadoInv').textContent = 'No pudimos revisar la invitación. Revisá la conexión y recargá.'; });
+  }
+  $('empezar').onclick = function () { ir('rubro'); };
+
+  // ── Rubro ──
+  function elegirRubro(rubro, tipo) {
+    if (S.rubro && S.rubro !== rubro) S.horario = {};
+    S.rubro = rubro;
+    [].forEach.call(document.querySelectorAll('.opcion'), function (b) {
+      b.classList.toggle('on', b.getAttribute('data-rubro') === rubro && (rubro === 'restaurante' || (b.getAttribute('data-tipo') === 'Barbería') === (tipo === 'Barbería')));
+    });
+    var sel = $('tipo'), lista = TIPOS[rubro].slice();
+    if (tipo === 'Barbería') lista = ['Barbería'];
+    else if (rubro === 'turnos') lista = lista.filter(function (x) { return x !== 'Barbería'; });
+    sel.innerHTML = lista.map(function (t) { return '<option>' + t + '</option>'; }).join('');
+    sel.value = tipo && lista.indexOf(tipo) >= 0 ? tipo : (S.tipo && lista.indexOf(S.tipo) >= 0 ? S.tipo : lista[0]);
+    S.tipo = sel.value;
+    $('campoTipo').hidden = lista.length < 2;
+    $('sigRubro').disabled = false;
+    prepararRubro();
+  }
+  [].forEach.call(document.querySelectorAll('.opcion'), function (b) {
+    b.onclick = function () { elegirRubro(b.getAttribute('data-rubro'), b.getAttribute('data-tipo') || ''); };
+  });
+  $('tipo').onchange = function () { S.tipo = this.value; prepararRubro(); };
+
+  function prepararRubro() {
+    var rest = S.rubro === 'restaurante';
+    $('funRest').hidden = !rest;
+    $('bloqueProfes').hidden = rest;
+    $('listaTitulo').textContent = rest ? 'Tu carta' : 'Tus servicios';
+    $('listaAyuda').textContent = rest
+      ? 'Pegala como la tengas: un plato por línea con su precio. Los títulos (Entradas, Postres…) arman las secciones.'
+      : 'Uno por línea, con duración y precio. Los títulos arman las secciones. Si el precio varía, poné "desde".';
+    $('lista').placeholder = rest
+      ? 'Entradas\nProvoleta con orégano $9.500\nEmpanada de carne $2.200\n\nPrincipales\nMilanesa napolitana con papas - $16.500\n\nBebidas\nAgua sin gas $2.500'
+      : (S.tipo === 'Barbería'
+        ? 'Corte - 40 min - $15.000\nCorte y barba - 1 h - $21.000\nBarba - 30 min - $9.000\nColor o platinado - 90 min - desde $30.000'
+        : 'Corte\nCorte de mujer - 45 min - $18.000\nBrushing - 30 min - $9.000\n\nColor\nColor raíz - 90 min - desde $28.000\nMechas - 2 h - desde $45.000');
+    $('horarioAyuda').textContent = rest
+      ? 'Marcá los días que abrís. Si cortás a la tarde, sumá el turno noche.'
+      : 'Es el horario del local. Después cada persona puede tener el suyo en la planilla.';
+    pintarHorario();
+    pintarLista();
+  }
+
+  // ── Horario ──
+  function defHorario() {
+    var rest = S.rubro === 'restaurante';
+    DIAS.forEach(function (d, i) {
+      if (S.horario[d]) return;
+      S.horario[d] = rest
+        ? { abre: i > 0, d1: '12:00', h1: '15:30', d2: i > 0 ? '20:00' : '', h2: i > 0 ? '00:00' : '' }
+        : { abre: i < 6, d1: i === 5 ? '10:00' : '10:00', h1: i === 5 ? '16:00' : '19:00', d2: '', h2: '' };
+    });
+  }
+  function pintarHorario() {
+    defHorario();
+    $('horario').innerHTML = DIAS.map(function (d) {
+      var x = S.horario[d], dos = !!(x.d2 || x.h2);
+      return '<div class="dia' + (x.abre ? '' : ' cerrado') + '" data-dia="' + d + '">' +
+        '<label><input type="checkbox" data-k="abre"' + (x.abre ? ' checked' : '') + '>' + d + '</label>' +
+        '<div class="franjas"><div class="franja"><input type="time" data-k="d1" value="' + x.d1 + '" aria-label="' + d + ' desde"> a <input type="time" data-k="h1" value="' + x.h1 + '" aria-label="' + d + ' hasta"></div>' +
+        (dos ? '<div class="franja"><input type="time" data-k="d2" value="' + x.d2 + '" aria-label="' + d + ' segundo turno desde"> a <input type="time" data-k="h2" value="' + x.h2 + '" aria-label="' + d + ' segundo turno hasta"><button type="button" class="link mas" data-quitar>Quitar</button></div>'
+          : '<div><button type="button" class="link mas" data-sumar>Sumar ' + (S.rubro === 'restaurante' ? 'turno noche' : 'otro horario') + '</button></div>') +
+        '</div></div>';
+    }).join('');
+  }
+  $('horario').addEventListener('input', function (e) {
+    var d = e.target.closest('.dia'); if (!d) return;
+    var x = S.horario[d.getAttribute('data-dia')], k = e.target.getAttribute('data-k');
+    x[k] = k === 'abre' ? e.target.checked : e.target.value;
+    if (k === 'abre') d.classList.toggle('cerrado', !x.abre);
+    guardarBorrador();
+  });
+  $('horario').addEventListener('click', function (e) {
+    var d = e.target.closest('.dia'); if (!d) return;
+    var x = S.horario[d.getAttribute('data-dia')];
+    if (e.target.hasAttribute('data-sumar')) { x.d2 = S.rubro === 'restaurante' ? '20:00' : '16:00'; x.h2 = S.rubro === 'restaurante' ? '00:00' : '20:00'; pintarHorario(); }
+    if (e.target.hasAttribute('data-quitar')) { x.d2 = ''; x.h2 = ''; pintarHorario(); }
+  });
+  $('copiarHorario').onclick = function () {
+    var l = S.horario.Lunes.abre ? S.horario.Lunes : S.horario[DIAS.filter(function (d) { return S.horario[d].abre; })[0]];
+    if (!l) return;
+    DIAS.forEach(function (d) { var x = S.horario[d]; if (x.abre) { x.d1 = l.d1; x.h1 = l.h1; x.d2 = l.d2; x.h2 = l.h2; } });
+    pintarHorario(); guardarBorrador();
+  };
+
+  // ── Carta / servicios: vista previa con la misma lógica que el backend ──
+  function capital(s) { s = String(s || '').trim(); if (s === s.toUpperCase()) s = s.toLowerCase(); return s.charAt(0).toUpperCase() + s.slice(1); }
+  function precio(s) { var m = String(s || '').match(/\$?\s*(\d{1,3}(?:[.\s]\d{3})+|\d+)(?:,(\d{1,2}))?/); return m ? Number(m[1].replace(/[.\s]/g, '')) : ''; }
+  function parsear(txt, conDur) {
+    var out = [], cat = '';
+    String(txt || '').split(/\r?\n/).slice(0, 300).forEach(function (l) {
+      l = l.replace(/^[\s•·*\-–—\d.)]+(?=\D)/, '').trim(); if (!l) return;
+      var tiene = /\$\s*\d|\d{3,}/.test(l);
+      if (!tiene && (/:$/.test(l) || (l === l.toUpperCase() && /[A-ZÁÉÍÓÚÑ]/.test(l)) || l.split(' ').length <= 3 && !/\d/.test(l))) { cat = capital(l.replace(/:$/, '')).slice(0, 40); return; }
+      var dur = '';
+      if (conDur) {
+        var md = l.match(/(\d{1,3})\s*(?:min|minutos|')\b/i) || l.match(/(\d(?:[.,]\d)?)\s*(?:h|hs|horas?)\b/i);
+        if (md) { dur = /h/i.test(md[0]) ? Math.round(parseFloat(md[1].replace(',', '.')) * 60) : +md[1]; l = l.replace(md[0], ' '); }
+      }
+      var p = precio((l.match(/\$\s*[\d.,\s]+/) || l.match(/(\d{1,3}(?:\.\d{3})+|\d{3,})(?!.*\d)/) || [''])[0]);
+      var resto = /\$\s*\d/.test(l) ? l.replace(/\$\s*[\d.,\s]+/, ' ') : l.replace(/(\d{1,3}(?:\.\d{3})+|\d{3,})(?!.*\d)/, ' ');
+      var desde = /\bdesde\b/i.test(l); resto = resto.replace(/\bdesde\b/i, ' ');
+      var partes = resto.split(/\s+[-–—|]\s+|\s*\|\s*|\s*\.{3,}\s*|\s*:\s+/).map(function (x) { return x.replace(/^[\s\-–—|.,:]+|[\s\-–—|.,:]+$/g, '').trim(); }).filter(Boolean);
+      if (!partes.length) return;
+      out.push({ cat: cat, nombre: capital(partes[0]).slice(0, 80), desc: partes.slice(1).join(' · '), precio: p, dur: dur, desde: desde });
+    });
+    return out;
+  }
+  function plata(n) { return n === '' ? '<span style="color:var(--err)">sin precio</span>' : '$ ' + Number(n).toLocaleString('es-AR'); }
+  function esc(s) { return String(s || '').replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function pintarLista() {
+    var items = parsear($('lista').value, S.rubro === 'turnos');
+    if (!items.length) { $('vistaLista').innerHTML = ''; return; }
+    var h = '<b>' + items.length + (S.rubro === 'turnos' ? ' servicios' : ' platos') + '</b>, así se van a ver:<table>', c = null;
+    items.slice(0, 60).forEach(function (it) {
+      if (it.cat !== c) { c = it.cat; if (c) h += '<tr class="cat"><td colspan="2">' + esc(c) + '</td></tr>'; }
+      h += '<tr><td>' + esc(it.nombre) + (it.desc ? '<br><small>' + esc(it.desc) + '</small>' : '') + (it.dur ? '<br><small>' + it.dur + ' min</small>' : '') + '</td><td class="p">' + (it.desde ? 'desde ' : '') + plata(it.precio) + '</td></tr>';
+    });
+    $('vistaLista').innerHTML = h + '</table>' + (items.length > 60 ? '<p>… y ' + (items.length - 60) + ' más.</p>' : '');
+  }
+  $('lista').addEventListener('input', function () { pintarLista(); guardarBorrador(); });
+
+  // ── Profesionales ──
+  function pintarProfes() {
+    $('profes').innerHTML = S.profes.map(function (p, i) {
+      return '<div class="profe" data-i="' + i + '"><input data-k="nombre" placeholder="Nombre" maxlength="40" value="' + esc(p.nombre) + '"><input data-k="especialidad" placeholder="Especialidad" maxlength="60" value="' + esc(p.especialidad) + '">' +
+        '<button type="button" aria-label="Quitar"' + (S.profes.length < 2 ? ' hidden' : '') + '>×</button></div>';
+    }).join('');
+  }
+  $('profes').addEventListener('input', function (e) { var r = e.target.closest('.profe'); S.profes[+r.getAttribute('data-i')][e.target.getAttribute('data-k')] = e.target.value; guardarBorrador(); });
+  $('profes').addEventListener('click', function (e) { if (e.target.tagName !== 'BUTTON') return; S.profes.splice(+e.target.closest('.profe').getAttribute('data-i'), 1); pintarProfes(); });
+  $('masProfe').onclick = function () { if (S.profes.length < 15) { S.profes.push({ nombre: '', especialidad: '' }); pintarProfes(); } };
+
+  // ── Funciones ──
+  function sync() {
+    $('subDelivery').hidden = !$('delivery').checked;
+    $('campoMesas').hidden = !$('pedido_mesa').checked;
+    $('campoDemora').hidden = !$('delivery').checked && !$('retiro').checked;
+    $('subFide').hidden = !$('fidelizacion').checked;
+  }
+  ['delivery', 'pedido_mesa', 'retiro', 'fidelizacion'].forEach(function (id) { $(id).addEventListener('change', sync); });
+
+  // ── Validación por paso ──
+  function tel(v) { return String(v || '').replace(/\D/g, '').length >= 8; }
+  function validar(p) {
+    if (p === 'rubro' && !S.rubro) return 'Elegí el tipo de negocio.';
+    if (p === 'negocio') {
+      if ($('nombre').value.trim().length < 2) { $('nombre').focus(); return 'Falta el nombre del negocio.'; }
+      if (!tel($('whatsapp_local').value)) { $('whatsapp_local').focus(); return 'Revisá el WhatsApp del negocio (con código de área).'; }
+      if ($('telefono_encargado').value && !tel($('telefono_encargado').value)) { $('telefono_encargado').focus(); return 'Revisá tu WhatsApp.'; }
+      if ($('email').value && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test($('email').value.trim())) { $('email').focus(); return 'Revisá el mail.'; }
+      if ($('link_maps').value && !/^https:\/\//.test($('link_maps').value.trim())) { $('link_maps').focus(); return 'El link de Maps tiene que empezar con https://'; }
+    }
+    if (p === 'horario' && !DIAS.some(function (d) { var x = S.horario[d]; return x.abre && x.d1 && x.h1; })) return 'Marcá al menos un día con horario.';
+    if (p === 'lista') {
+      if (!parsear($('lista').value, S.rubro === 'turnos').length) return S.rubro === 'turnos' ? 'Cargá al menos un servicio.' : 'Cargá al menos un plato.';
+      if (S.rubro === 'turnos' && !S.profes.some(function (x) { return x.nombre.trim(); })) return 'Poné al menos una persona que atienda.';
+    }
+    if (p === 'funciones') {
+      if ($('link_resena').value && !/^https:\/\//.test($('link_resena').value.trim())) return 'El link de reseñas tiene que empezar con https://';
+      if (S.rubro === 'restaurante' && $('pedido_mesa').checked && !(+$('mesas').value > 0)) return 'Poné cuántas mesas tenés.';
+    }
+    return '';
+  }
+
+  // ── Datos y resumen ──
+  var CAMPOS = ['nombre', 'direccion', 'link_maps', 'instagram', 'whatsapp_local', 'telefono_encargado', 'responsable', 'email', 'lista', 'intervalo',
+    'reservas', 'delivery', 'retiro', 'pedido_mesa', 'mesas', 'costo_envio', 'pedido_minimo', 'zona_envio', 'demora', 'alias_pago', 'medios_pago',
+    'fidelizacion', 'fidelizacion_meta', 'fidelizacion_premio', 'link_resena', 'acepta'];
+  function datos() {
+    var d = { rubro: S.rubro, tipo: S.tipo, horario: S.horario, profesionales: S.profes.filter(function (p) { return p.nombre.trim(); }) };
+    CAMPOS.forEach(function (k) { var el = $(k); d[k] = el.type === 'checkbox' ? el.checked : el.value.trim(); });
+    if (S.rubro === 'turnos') { d.reservas = d.delivery = d.retiro = d.pedido_mesa = false; d.mesas = 0; }
+    return d;
+  }
+  function pintarResumen() {
+    var d = datos(), items = parsear(d.lista, S.rubro === 'turnos');
+    var abiertos = DIAS.filter(function (x) { return S.horario[x].abre; });
+    var fun = S.rubro === 'restaurante'
+      ? [d.reservas && 'reservas', d.delivery && 'delivery', d.retiro && 'retiro', d.pedido_mesa && ('pedidos desde ' + d.mesas + ' mesas')].filter(Boolean).join(', ') || 'solo la carta'
+      : 'turnos online cada ' + d.intervalo + ' min';
+    var filas = [['Negocio', d.nombre + ' · ' + S.tipo], ['Dirección', d.direccion || '—'], ['WhatsApp', d.whatsapp_local], ['Abre', abiertos.length + ' días (' + abiertos.map(function (x) { return x.slice(0, 3); }).join(', ') + ')'],
+      [S.rubro === 'turnos' ? 'Servicios' : 'Carta', items.length + (S.rubro === 'turnos' ? ' servicios' : ' platos')]];
+    if (S.rubro === 'turnos') filas.push(['Equipo', d.profesionales.map(function (p) { return p.nombre; }).join(', ')]);
+    filas.push(['Funciones', fun]);
+    if (d.fidelizacion) filas.push(['Tarjeta', d.fidelizacion_meta + ' visitas' + (d.fidelizacion_premio ? ' · ' + d.fidelizacion_premio : '')]);
+    $('resumen').innerHTML = filas.map(function (f) { return '<dt>' + esc(f[0]) + '</dt><dd>' + esc(f[1]) + '</dd>'; }).join('');
+  }
+
+  // ── Borrador en este equipo (por si se corta) ──
+  function guardarBorrador() {
+    try { var d = datos(); delete d.acepta; localStorage.setItem(BORRADOR, JSON.stringify({ d: d, profes: S.profes, paso: actual })); } catch (e) {}
+  }
+  function cargarBorrador() {
+    try {
+      var b = JSON.parse(localStorage.getItem(BORRADOR) || 'null'); if (!b) return;
+      var d = b.d || {};
+      CAMPOS.forEach(function (k) { var el = $(k); if (!el || d[k] === undefined || k === 'acepta') return; if (el.type === 'checkbox') el.checked = !!d[k]; else el.value = d[k]; });
+      if (d.horario) S.horario = d.horario;
+      if (b.profes && b.profes.length) S.profes = b.profes;
+      if (d.rubro) elegirRubro(d.rubro, d.tipo);
+    } catch (e) {}
+  }
+
+  // ── Crear ──
+  $('crear').onclick = function () {
+    var d = datos();
+    if (!d.acepta) { $('error').textContent = 'Para seguir, marcá que aceptás.'; $('error').hidden = false; return; }
+    $('error').hidden = true;
+    ir('creando');
+    var t = setTimeout(function () { $('creandoTxt').textContent = 'Ya casi. Estamos copiando tu planilla y cargando todo.'; }, 15000);
+    fetch(API, { method: 'POST', body: JSON.stringify({ accion: 'alta_crear', inv: INV, k: ADMIN, datos: d }) })
+      .then(function (r) { return r.json(); })
+      .then(function (o) {
+        clearTimeout(t);
+        if (!o.ok) { ir('revisar'); $('error').textContent = o.error || 'No se pudo crear. Probá de nuevo.'; $('error').hidden = false; return; }
+        try { localStorage.removeItem(BORRADOR); localStorage.setItem('nl_alta_listo_' + (INV || 'admin'), JSON.stringify(o)); } catch (e) {}
+        mostrarListo(o);
+      })
+      .catch(function () {
+        clearTimeout(t); ir('revisar');
+        $('error').textContent = 'Se cortó la conexión. Si tocaste dos veces, esperá un minuto y recargá: puede que ya esté creado.'; $('error').hidden = false;
+      });
+  };
+
+  function mostrarListo(o) {
+    pasos.forEach(function (p) { p.hidden = p.getAttribute('data-paso') !== 'listo'; });
+    $('pasos').innerHTML = '';
+    $('listoTitulo').textContent = o.nombre + ' ya tiene su página';
+    $('lnkPagina').href = o.pagina; $('lnkPagina').textContent = o.pagina.replace(/^https:\/\//, '');
+    $('lnkPanel').href = o.panel; $('lnkPanel').textContent = o.panel.replace(/^https:\/\//, '');
+    $('abrirPanel').href = o.panel;
+    $('panelTxt').textContent = o.rubro === 'turnos'
+      ? 'Tu agenda, tus clientes y tus números. Abrilo en el celu o la compu y agregalo a la pantalla de inicio.'
+      : 'Pedidos, reservas, opiniones y stock. Abrilo en la tablet o la compu del local y agregalo a la pantalla de inicio.';
+    if (o.qr_mesas) { $('tarjetaMesas').hidden = false; $('lnkMesas').href = o.qr_mesas; }
+    $('qr').innerHTML = '';
+    if (window.QRCode) new QRCode($('qr'), { text: o.pagina, width: 512, height: 512, colorDark: '#2B2622', colorLight: '#FFFFFF', correctLevel: QRCode.CorrectLevel.M });
+    var sig = [
+      'Imprimí el QR y ponelo en la puerta, el mostrador o las mesas.',
+      'Abrí tu página y fijate que esté todo bien. Precios, horarios y ' + (o.rubro === 'turnos' ? 'servicios' : 'platos') + ' se cambian desde tu planilla o el panel.',
+      'Nodelico te va a escribir para compartirte la planilla y activar el asistente de WhatsApp.'
+    ];
+    $('sigue').innerHTML = sig.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('');
+    window.scrollTo(0, 0);
+  }
+
+  $('bajarQr').onclick = function () {
+    var img = $('qr').querySelector('canvas') || $('qr').querySelector('img'); if (!img) return;
+    var src = img.tagName === 'CANVAS' ? img : null, c = document.createElement('canvas'), m = 64, n = 512;
+    c.width = c.height = n + m * 2;
+    var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+    var dibujar = function (fuente) { x.drawImage(fuente, m, m, n, n); var a = document.createElement('a'); a.download = 'qr-' + (($('lnkPagina').href.match(/l=([^&]+)/) || [])[1] || 'local') + '.png'; a.href = c.toDataURL('image/png'); a.click(); };
+    if (src) dibujar(src); else { var im = new Image(); im.onload = function () { dibujar(im); }; im.src = img.src; }
+  };
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-copiar]'); if (!b) return;
+    var u = $(b.getAttribute('data-copiar')).href, ok = function () { var t = b.textContent; b.textContent = 'Copiado'; setTimeout(function () { b.textContent = t; }, 1500); };
+    if (navigator.clipboard) navigator.clipboard.writeText(u).then(ok, function () { prompt('Copiá el link:', u); }); else prompt('Copiá el link:', u);
+  });
+
+  // ── Arranque ──
+  pintarProfes(); sync(); cargarBorrador(); sync();
+  try {
+    var listo = JSON.parse(localStorage.getItem('nl_alta_listo_' + (INV || 'admin')) || 'null');
+    if (listo && listo.ok && INV) { mostrarListo(listo); return; }
+  } catch (e) {}
+  ir('inicio');
+  revisarInvitacion();
+})();

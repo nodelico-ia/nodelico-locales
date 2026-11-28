@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FBF7F1">
+<meta name="robots" content="noindex">
+<title>Invitaciones · Nodelico</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="alta.css?v=1">
+<style>
+.lista{margin:8px 0 0;padding:0;list-style:none;font-size:14px}
+.lista li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--linea)}
+.lista small{color:var(--suave)}
+.estado{flex:none;font-size:12px;font-weight:600;padding:3px 8px;border-radius:20px;background:var(--linea);color:var(--suave);align-self:center}
+.estado.ok{background:var(--okf);color:var(--ok)}
+.resultado{margin:16px 0 0;padding:16px;border-radius:12px;background:var(--papel);border:1px solid var(--linea)}
+.resultado a:not(.btn){display:block;margin:6px 0 12px;font-size:14px;color:var(--tinta);word-break:break-all}
+</style>
+</head>
+<body>
+<header class="top"><div class="marca">Nodelico</div><div class="pasos"></div></header>
+<main>
+  <p class="eyebrow">Solo Nodelico</p>
+  <h1>Invitar a un negocio</h1>
+  <p class="lead">Cada link sirve para un alta. Mandáselo vos al dueño: el sistema no le escribe a nadie.</p>
+  <div id="sinClave" class="nota mal" hidden>Falta el código de administrador en el link.</div>
+  <div id="form">
+    <label class="campo"><span>Nombre del negocio</span><input id="para" maxlength="80" placeholder="Ej.: Pizzería Don Ficticio"></label>
+    <label class="campo"><span>Rubro <i>opcional, lo deja elegido</i></span>
+      <select id="rubro"><option value="">Que elija el dueño</option><option>Restaurante</option><option>Peluquería</option><option>Estética</option><option>Barbería</option></select></label>
+    <label class="campo"><span>Nota interna <i>opcional</i></span><input id="notas" maxlength="200" placeholder="De dónde viene, qué paquete, etc."></label>
+    <p class="error" id="error" hidden></p>
+    <div class="acciones"><button class="btn" id="crear">Crear link de alta</button></div>
+    <div class="resultado" id="resultado" hidden>
+      <b>Link listo</b><a id="link" target="_blank" rel="noopener"></a>
+      <div class="mini"><button class="btn chico" id="copiar">Copiar</button><a class="btn chico sec" id="wa" target="_blank" rel="noopener">Mandar por mi WhatsApp</a><a class="btn chico sec" id="probar" target="_blank" rel="noopener">Probar alta sin invitación</a></div>
+    </div>
+    <h2>Últimas invitaciones</h2><ul class="lista" id="invs"><li><small>Cargando…</small></li></ul>
+    <h2>Últimos locales</h2><ul class="lista" id="locs"></ul>
+  </div>
+</main>
+<footer class="pie">Hecho por Nodelico</footer>
+<script>
+(function () {
+  var API = 'https://script.google.com/macros/s/AKfycbx7qBAbwg5OuGm5tDULg-ppLI8558DyZEJayItlEAmviXvdeGHoxf6yCFvrkpmOX-AAfQ/exec';
+  var K = new URLSearchParams(location.search).get('k') || '';
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s || '').replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  if (!K) { $('sinClave').hidden = false; $('form').hidden = true; return; }
+  $('probar').href = 'alta.html?k=' + encodeURIComponent(K);
+  function api(o) { o.k = K; return fetch(API, { method: 'POST', body: JSON.stringify(o) }).then(function (r) { return r.json(); }); }
+  function cargar() {
+    api({ accion: 'alta_lista' }).then(function (o) {
+      if (!o.ok) { $('invs').innerHTML = '<li><small>' + esc(o.error) + '</small></li>'; return; }
+      $('invs').innerHTML = o.invitaciones.length ? o.invitaciones.map(function (r) {
+        return '<li><span>' + esc(r.para || 'Sin nombre') + '<br><small>Creada ' + esc(r.creada) + (r.usada ? ' · usada ' + esc(r.usada) : '') + '</small></span><span class="estado' + (r.usada ? ' ok' : '') + '">' + (r.usada ? esc(r.slug) : 'Sin usar') + '</span></li>';
+      }).join('') : '<li><small>Todavía no hay.</small></li>';
+      $('locs').innerHTML = o.locales.map(function (r) {
+        return '<li><span><a href="' + esc(o.pub) + '?l=' + encodeURIComponent(r.slug) + '" target="_blank" rel="noopener">' + esc(r.nombre) + '</a><br><small>' + esc(r.tipo || r.rubro) + ' · alta ' + esc(r.alta) + '</small></span><span class="estado' + (r.activo === 'Sí' ? ' ok' : '') + '">' + (r.activo === 'Sí' ? 'Activo' : 'Pausado') + '</span></li>';
+      }).join('');
+    }).catch(function () { $('invs').innerHTML = '<li><small>No se pudo cargar.</small></li>'; });
+  }
+  $('crear').onclick = function () {
+    var b = this; b.disabled = true; $('error').hidden = true;
+    api({ accion: 'alta_invitar', para: $('para').value.trim(), rubro: $('rubro').value, notas: $('notas').value.trim() }).then(function (o) {
+      b.disabled = false;
+      if (!o.ok) { $('error').textContent = o.error || 'No se pudo crear.'; $('error').hidden = false; return; }
+      $('link').href = o.link; $('link').textContent = o.link;
+      var txt = 'Hola! Te paso el link para armar la página de ' + ($('para').value.trim() || 'tu negocio') + ' con Nodelico. Te lleva 5 minutos: ' + o.link;
+      $('wa').href = 'https://wa.me/?text=' + encodeURIComponent(txt);
+      $('resultado').hidden = false; cargar();
+    }).catch(function () { b.disabled = false; $('error').textContent = 'Se cortó la conexión.'; $('error').hidden = false; });
+  };
+  $('copiar').onclick = function () { var u = $('link').href, b = this; navigator.clipboard.writeText(u).then(function () { b.textContent = 'Copiado'; setTimeout(function () { b.textContent = 'Copiar'; }, 1500); }); };
+  cargar();
+})();
+</script>
+</body></html>

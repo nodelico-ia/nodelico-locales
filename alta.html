@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FBF7F1">
+<meta name="robots" content="noindex">
+<title>Alta de tu negocio · Nodelico</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="alta.css?v=1">
+</head>
+<body>
+<header class="top">
+  <div class="marca">Nodelico</div>
+  <div class="pasos" id="pasos" aria-hidden="true"></div>
+</header>
+
+<main id="app">
+  <section class="paso" data-paso="inicio">
+    <p class="eyebrow">Alta</p>
+    <h1>Armemos tu página y tu panel</h1>
+    <p class="lead" id="saludo">Te lleva unos 5 minutos. Al terminar te damos el link de tu página, el panel para atender y el QR para imprimir.</p>
+    <div class="nota" id="estadoInv">Revisando tu invitación…</div>
+    <div class="acciones"><button class="btn" id="empezar" disabled>Empezar</button></div>
+  </section>
+
+  <section class="paso" data-paso="rubro" hidden>
+    <p class="eyebrow">Paso 1 de 6</p>
+    <h1>¿Qué tipo de negocio tenés?</h1>
+    <div class="opciones" id="rubros">
+      <button type="button" class="opcion" data-rubro="restaurante"><b>Restaurante, bar o café</b><span>Carta, reservas, pedidos y pedidos desde la mesa</span></button>
+      <button type="button" class="opcion" data-rubro="turnos" data-tipo="Peluquería"><b>Peluquería o estética</b><span>Turnos online, fichas de clientes y lista de espera</span></button>
+      <button type="button" class="opcion" data-rubro="turnos" data-tipo="Barbería"><b>Barbería</b><span>Turnos online con diseño propio para barberías</span></button>
+    </div>
+    <label class="campo" id="campoTipo" hidden><span>¿Cuál de estos se parece más?</span><select id="tipo"></select></label>
+    <div class="acciones"><button class="btn sec" data-atras>Atrás</button><button class="btn" data-sig disabled id="sigRubro">Seguir</button></div>
+  </section>
+
+  <section class="paso" data-paso="negocio" hidden>
+    <p class="eyebrow">Paso 2 de 6</p>
+    <h1>Tu negocio</h1>
+    <label class="campo"><span>Nombre del negocio</span><input id="nombre" maxlength="60" autocomplete="organization" placeholder="Como aparece en la puerta"></label>
+    <label class="campo"><span>Dirección</span><input id="direccion" maxlength="120" autocomplete="street-address" placeholder="Calle, número y barrio"></label>
+    <label class="campo"><span>Link de Google Maps <i>opcional</i></span><input id="link_maps" type="url" inputmode="url" placeholder="https://maps.app.goo.gl/…"></label>
+    <label class="campo"><span>Instagram <i>opcional</i></span><input id="instagram" maxlength="60" placeholder="@tunegocio"></label>
+    <label class="campo"><span>WhatsApp del negocio</span><input id="whatsapp_local" inputmode="tel" placeholder="11 2345-6789"><small>El que ven tus clientes en la página.</small></label>
+    <div class="fila2">
+      <label class="campo"><span>Tu nombre</span><input id="responsable" maxlength="60" autocomplete="name"></label>
+      <label class="campo"><span>Tu WhatsApp <i>si es otro</i></span><input id="telefono_encargado" inputmode="tel" placeholder="Para los avisos"></label>
+    </div>
+    <label class="campo"><span>Tu mail <i>opcional</i></span><input id="email" type="email" autocomplete="email" placeholder="Para el resumen de cada noche"></label>
+    <div class="acciones"><button class="btn sec" data-atras>Atrás</button><button class="btn" data-sig>Seguir</button></div>
+  </section>
+
+  <section class="paso" data-paso="horario" hidden>
+    <p class="eyebrow">Paso 3 de 6</p>
+    <h1>¿Cuándo abrís?</h1>
+    <p class="lead" id="horarioAyuda">Marcá los días que abrís. Después lo podés cambiar cuando quieras.</p>
+    <div class="horario" id="horario"></div>
+    <button type="button" class="link" id="copiarHorario">Copiar el primer día abierto a los demás</button>
+    <div class="acciones"><button class="btn sec" data-atras>Atrás</button><button class="btn" data-sig>Seguir</button></div>
+  </section>
+
+  <section class="paso" data-paso="lista" hidden>
+    <p class="eyebrow">Paso 4 de 6</p>
+    <h1 id="listaTitulo">Tu carta</h1>
+    <p class="lead" id="listaAyuda"></p>
+    <label class="campo"><textarea id="lista" rows="10" spellcheck="true"></textarea></label>
+    <div class="vista" id="vistaLista" aria-live="polite"></div>
+    <div id="bloqueProfes" hidden>
+      <h2>¿Quiénes atienden?</h2>
+      <p class="lead chico">Cada persona tiene su agenda. Si atendés solo vos, poné tu nombre.</p>
+      <div id="profes"></div>
+      <button type="button" class="link" id="masProfe">Sumar otra persona</button>
+      <label class="campo"><span>Mostrar horarios cada</span>
+        <select id="intervalo"><option value="15">15 minutos</option><option value="30" selected>30 minutos</option><option value="60">1 hora</option></select></label>
+    </div>
+    <div class="acciones"><button class="btn sec" data-atras>Atrás</button><button class="btn" data-sig>Seguir</button></div>
+  </section>
+
+  <section class="paso" data-paso="funciones" hidden>
+    <p class="eyebrow">Paso 5 de 6</p>
+    <h1>¿Qué querés usar?</h1>
+    <div id="funRest">
+      <label class="tilde"><input type="checkbox" id="reservas" checked><span><b>Reservas</b><small>Tus clientes piden mesa y la ves en el panel.</small></span></label>
+      <label class="tilde"><input type="checkbox" id="delivery"><span><b>Delivery</b><small>Pedidos con envío.</small></span></label>
+      <div class="sub" id="subDelivery" hidden>
+        <div class="fila2">
+          <label class="campo"><span>Costo de envío</span><input id="costo_envio" inputmode="numeric" placeholder="$ 1.500"></label>
+          <label class="campo"><span>Pedido mínimo</span><input id="pedido_minimo" inputmode="numeric" placeholder="$ 8.000"></label>
+        </div>
+        <label class="campo"><span>Zona de entrega</span><input id="zona_envio" maxlength="150" placeholder="Barrios a los que llegás"></label>
+      </div>
+      <label class="tilde"><input type="checkbox" id="retiro" checked><span><b>Retiro en el local</b><small>Piden, pagan y pasan a buscar.</small></span></label>
+      <label class="campo" id="campoDemora"><span>Demora habitual de un pedido (minutos)</span><input id="demora" inputmode="numeric" value="40"></label>
+      <label class="tilde"><input type="checkbox" id="pedido_mesa"><span><b>Pedir desde la mesa</b><small>Cada mesa tiene su QR para pedir, llamar al mozo o pedir la cuenta.</small></span></label>
+      <label class="campo" id="campoMesas" hidden><span>¿Cuántas mesas tenés?</span><input id="mesas" inputmode="numeric" value="10"></label>
+      <label class="campo"><span>Alias para transferencias <i>opcional</i></span><input id="alias_pago" maxlength="60"></label>
+    </div>
+    <label class="campo"><span>Medios de pago</span><input id="medios_pago" maxlength="120" value="Efectivo, transferencia y Mercado Pago"></label>
+    <label class="tilde"><input type="checkbox" id="fidelizacion" checked><span><b>Tarjeta de visitas</b><small>Cada visita suma un sello y al completarla hay premio.</small></span></label>
+    <div class="sub" id="subFide">
+      <div class="fila2">
+        <label class="campo"><span>Visitas para el premio</span><input id="fidelizacion_meta" inputmode="numeric" value="6"></label>
+        <label class="campo"><span>Premio</span><input id="fidelizacion_premio" maxlength="100" placeholder="Ej.: un postre de regalo"></label>
+      </div>
+    </div>
+    <label class="campo"><span>Link para dejar reseña en Google <i>opcional</i></span><input id="link_resena" type="url" inputmode="url" placeholder="https://g.page/r/…"><small>Se ofrece a todos por igual, sin premios: así lo pide Google.</small></label>
+    <div class="acciones"><button class="btn sec" data-atras>Atrás</button><button class="btn" data-sig>Seguir</button></div>
+  </section>
+
+  <section class="paso" data-paso="revisar" hidden>
+    <p class="eyebrow">Paso 6 de 6</p>
+    <h1>Revisá y listo</h1>
+    <dl class="resumen" id="resumen"></dl>
+    <label class="tilde"><input type="checkbox" id="acepta"><span><b>Acepto que Nodelico guarde estos datos para armar y atender mi página.</b><small>Los datos de tus clientes son tuyos: solo se guardan con su permiso y pueden pedir la baja cuando quieran (Ley 25.326). <a href="privacidad.html" target="_blank" rel="noopener">Política de privacidad</a>.</small></span></label>
+    <p class="error" id="error" hidden></p>
+    <div class="acciones"><button class="btn sec" data-atras>Atrás</button><button class="btn" id="crear">Crear mi página</button></div>
+  </section>
+
+  <section class="paso" data-paso="creando" hidden>
+    <div class="cargando"><div class="punto"></div><b>Armando todo…</b><small id="creandoTxt">Tu planilla, tu página y tu panel. Tarda unos 20 segundos.</small></div>
+  </section>
+
+  <section class="paso" data-paso="listo" hidden>
+    <p class="eyebrow">Listo</p>
+    <h1 id="listoTitulo">Tu página ya está andando</h1>
+    <p class="lead">Guardá esta pantalla. El link del panel es tu llave: no lo compartas fuera del equipo.</p>
+    <div class="tarjeta">
+      <div class="tarjeta-txt"><b>Tu página</b><small>La que abren tus clientes con el QR.</small><a id="lnkPagina" target="_blank" rel="noopener"></a>
+        <div class="mini"><button class="btn chico" data-copiar="lnkPagina">Copiar link</button><button class="btn chico sec" id="bajarQr">Bajar QR</button></div></div>
+      <div class="qr" id="qr" aria-label="Código QR de tu página"></div>
+    </div>
+    <div class="tarjeta">
+      <div class="tarjeta-txt"><b>Tu panel</b><small id="panelTxt">Abrilo en la compu o la tablet del local. Se puede instalar como app.</small><a id="lnkPanel" target="_blank" rel="noopener"></a>
+        <div class="mini"><button class="btn chico" data-copiar="lnkPanel">Copiar link</button><a class="btn chico sec" id="abrirPanel" target="_blank" rel="noopener">Abrir panel</a></div></div>
+    </div>
+    <div class="tarjeta" id="tarjetaMesas" hidden>
+      <div class="tarjeta-txt"><b>QR de las mesas</b><small>Una hoja lista para imprimir con el QR de cada mesa.</small>
+        <div class="mini"><a class="btn chico" id="lnkMesas" target="_blank" rel="noopener">Abrir para imprimir</a></div></div>
+    </div>
+    <h2>Qué sigue</h2>
+    <ol class="sigue" id="sigue"></ol>
+  </section>
+</main>
+<footer class="pie">Hecho por Nodelico · <a href="privacidad.html">Privacidad</a></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="alta.js?v=1"></script>
+</body></html>
