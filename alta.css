@@ -1,4 +1,5 @@
 :root{--fondo:#FBF7F1;--papel:#FFFFFF;--tinta:#2B2622;--suave:#7A6F66;--linea:#E6DCCF;--acento:#C8553D;--acento2:#A9432E;--ok:#2F6B3A;--okf:#DDEFD8;--err:#9B2C1F;--errf:#F8D9D4;--campo:#FFFDF9}
+[hidden]{display:none!important}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--fondo);color:var(--tinta);font-family:Montserrat,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:16px;line-height:1.45;-webkit-font-smoothing:antialiased}
 .top{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 16px;background:var(--fondo);border-bottom:1px solid var(--linea)}
@@ -54,6 +55,10 @@ input.mal{border-color:var(--err)}
 .vista table{width:100%;border-collapse:collapse;margin-top:8px;font-size:13px;color:var(--tinta)}
 .vista td{padding:6px 4px;border-bottom:1px solid var(--linea);vertical-align:top}
 .vista td.p{text-align:right;white-space:nowrap}
+.vista td.f{width:52px;padding-right:8px}
+.vista .ft{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:8px;overflow:hidden;border:1px dashed var(--linea);background:var(--papel);color:var(--acento);font-size:10px;font-weight:700;line-height:1.1;text-align:center;cursor:pointer}
+.vista .ft.con{border-style:solid}
+.vista .ft img{width:100%;height:100%;object-fit:cover}
 .vista .cat td{padding-top:12px;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--acento);border-bottom:0}
 .profe{display:grid;grid-template-columns:1fr 1fr 36px;gap:8px;margin:0 0 8px}
 .profe button{border:1px solid var(--linea);border-radius:10px;background:var(--papel);color:var(--suave);font-size:18px;cursor:pointer}
@@ -85,6 +90,7 @@ input.mal{border-color:var(--err)}
 .sigue li{margin:0 0 8px}
 .pie{padding:24px 16px 32px;text-align:center;font-size:12px;color:var(--suave)}
 .pie a{color:inherit}
+a{color:var(--acento)}
 @media (prefers-color-scheme:dark){
 :root{--fondo:#1E1B19;--papel:#262220;--tinta:#F1ECE6;--suave:#A99E94;--linea:#3A342F;--campo:#2A2623;--okf:#203A25;--ok:#A6D9AE;--errf:#3E201B;--err:#F2B1A6}
 .qr{background:#fff}

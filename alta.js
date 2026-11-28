@@ -3,9 +3,12 @@
   var API = 'https://script.google.com/macros/s/AKfycbx7qBAbwg5OuGm5tDULg-ppLI8558DyZEJayItlEAmviXvdeGHoxf6yCFvrkpmOX-AAfQ/exec';
   var DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
   var TIPOS = {
-    restaurante: ['Restaurante', 'Bar', 'Cafetería', 'Pizzería / delivery', 'Heladería', 'Cancha / complejo', 'Otro'],
-    turnos: ['Peluquería', 'Estética', 'Uñas', 'Spa', 'Barbería', 'Otro']
+    restaurante: ['Restaurante', 'Bar', 'Cafetería', 'Pizzería / delivery', 'Heladería', 'Otro'],
+    turnos: ['Peluquería', 'Estética', 'Uñas', 'Spa', 'Barbería', 'Cancha / complejo', 'Otro']
   };
+  // Tipos con botón propio en el paso 1: no se mezclan con la lista de peluquería y estética.
+  var PROPIOS = ['Barbería', 'Cancha / complejo'];
+  var esCancha = function () { return S.tipo === 'Cancha / complejo'; };
   var q = new URLSearchParams(location.search);
   var INV = (q.get('inv') || '').trim(), ADMIN = (q.get('k') || '').trim();
   var BORRADOR = 'nl_alta_' + (INV || 'admin');
@@ -34,7 +37,7 @@
   });
   function avisar(msg) {
     var p = document.querySelector('.paso:not([hidden])'), n = p.querySelector('.aviso-paso');
-    if (!n) { n = document.createElement('p'); n.className = 'error aviso-paso'; p.querySelector('.acciones').before(n); }
+    if (!n) { n = document.createElement('p'); n.className = 'error aviso-paso'; var ac = p.querySelector('.acciones'); if (ac) ac.before(n); else p.appendChild(n); }
     n.textContent = msg; n.hidden = false;
     setTimeout(function () { n.hidden = true; }, 5000);
   }
@@ -48,7 +51,7 @@
       $('estadoInv').className = 'nota ok';
       $('estadoInv').textContent = o.para ? 'Invitación para ' + o.para + '. ¡Bienvenido!' : 'Tu invitación está lista.';
       if (o.para && !$('nombre').value) $('nombre').value = o.para;
-      if (o.rubro && !S.rubro) elegirRubro(/turno|pelu|est[eé]tica|u[ñn]as|spa|barber/i.test(o.rubro) ? 'turnos' : 'restaurante', /barber/i.test(o.rubro) ? 'Barbería' : '');
+      if (o.rubro && !S.rubro) elegirRubro(/turno|pelu|est[eé]tica|u[ñn]as|spa|barber|cancha|complejo|p[aá]del|f[uú]tbol/i.test(o.rubro) ? 'turnos' : 'restaurante', /barber/i.test(o.rubro) ? 'Barbería' : (/cancha|complejo|p[aá]del|f[uú]tbol/i.test(o.rubro) ? 'Cancha / complejo' : ''));
       $('empezar').disabled = false;
     }).catch(function () { $('estadoInv').className = 'nota mal'; $('estadoInv').textContent = 'No pudimos revisar la invitación. Revisá la conexión y recargá.'; });
   }
@@ -59,11 +62,11 @@
     if (S.rubro && S.rubro !== rubro) S.horario = {};
     S.rubro = rubro;
     [].forEach.call(document.querySelectorAll('.opcion'), function (b) {
-      b.classList.toggle('on', b.getAttribute('data-rubro') === rubro && (rubro === 'restaurante' || (b.getAttribute('data-tipo') === 'Barbería') === (tipo === 'Barbería')));
+      b.classList.toggle('on', b.getAttribute('data-rubro') === rubro && (rubro === 'restaurante' || (PROPIOS.indexOf(tipo) >= 0 ? b.getAttribute('data-tipo') === tipo : PROPIOS.indexOf(b.getAttribute('data-tipo')) < 0)));
     });
     var sel = $('tipo'), lista = TIPOS[rubro].slice();
-    if (tipo === 'Barbería') lista = ['Barbería'];
-    else if (rubro === 'turnos') lista = lista.filter(function (x) { return x !== 'Barbería'; });
+    if (PROPIOS.indexOf(tipo) >= 0) lista = [tipo];
+    else if (rubro === 'turnos') lista = lista.filter(function (x) { return PROPIOS.indexOf(x) < 0; });
     sel.innerHTML = lista.map(function (t) { return '<option>' + t + '</option>'; }).join('');
     sel.value = tipo && lista.indexOf(tipo) >= 0 ? tipo : (S.tipo && lista.indexOf(S.tipo) >= 0 ? S.tipo : lista[0]);
     S.tipo = sel.value;
@@ -86,9 +89,15 @@
       : 'Uno por línea, con duración y precio. Los títulos arman las secciones. Si el precio varía, poné "desde".';
     $('lista').placeholder = rest
       ? 'Entradas\nProvoleta con orégano $9.500\nEmpanada de carne $2.200\n\nPrincipales\nMilanesa napolitana con papas - $16.500\n\nBebidas\nAgua sin gas $2.500'
-      : (S.tipo === 'Barbería'
+      : (esCancha()
+        ? 'Fútbol\nFútbol 5 (1 hora) - 60 min - $42.000\nFútbol 5 (1 h 30) - 90 min - $60.000\n\nPádel\nPádel (1 hora) - 60 min - $24.000'
+        : S.tipo === 'Barbería'
         ? 'Corte - 40 min - $15.000\nCorte y barba - 1 h - $21.000\nBarba - 30 min - $9.000\nColor o platinado - 90 min - desde $30.000'
         : 'Corte\nCorte de mujer - 45 min - $18.000\nBrushing - 30 min - $9.000\n\nColor\nColor raíz - 90 min - desde $28.000\nMechas - 2 h - desde $45.000');
+    $('profesTitulo').textContent = esCancha() ? '¿Qué canchas tenés?' : '¿Quiénes atienden?';
+    $('profesAyuda').textContent = esCancha() ? 'Cada cancha tiene su agenda. En el detalle poné el deporte o si es techada.' : 'Cada persona tiene su agenda. Si atendés solo vos, poné tu nombre.';
+    $('masProfe').textContent = esCancha() ? 'Sumar otra cancha' : 'Sumar otra persona';
+    pintarProfes();
     $('horarioAyuda').textContent = rest
       ? 'Marcá los días que abrís. Si cortás a la tarde, sumá el turno noche.'
       : 'Es el horario del local. Después cada persona puede tener el suyo en la planilla.';
@@ -166,19 +175,60 @@
   function pintarLista() {
     var items = parsear($('lista').value, S.rubro === 'turnos');
     if (!items.length) { $('vistaLista').innerHTML = ''; return; }
-    var h = '<b>' + items.length + (S.rubro === 'turnos' ? ' servicios' : ' platos') + '</b>, así se van a ver:<table>', c = null;
+    var rest = S.rubro !== 'turnos';
+    var h = '<b>' + items.length + (rest ? ' platos' : ' servicios') + '</b>, así se van a ver.' + (rest ? ' Si querés, tocá «+ Foto» para sumar la foto de un plato.' : '') + '<table>', c = null;
     items.slice(0, 60).forEach(function (it) {
-      if (it.cat !== c) { c = it.cat; if (c) h += '<tr class="cat"><td colspan="2">' + esc(c) + '</td></tr>'; }
-      h += '<tr><td>' + esc(it.nombre) + (it.desc ? '<br><small>' + esc(it.desc) + '</small>' : '') + (it.dur ? '<br><small>' + it.dur + ' min</small>' : '') + '</td><td class="p">' + (it.desde ? 'desde ' : '') + plata(it.precio) + '</td></tr>';
+      if (it.cat !== c) { c = it.cat; if (c) h += '<tr class="cat"><td colspan="' + (rest ? 3 : 2) + '">' + esc(c) + '</td></tr>'; }
+      var f = rest ? FOTOS[it.nombre.toLowerCase()] : '';
+      h += '<tr>' + (rest ? '<td class="f"><label class="ft' + (f ? ' con' : '') + '" title="' + (f ? 'Cambiar la foto' : 'Agregar foto') + '">' + (f ? '<img src="' + f + '" alt="">' : '+ Foto') + '<input type="file" accept="image/*" data-p="' + esc(it.nombre) + '" hidden></label></td>' : '') + '<td>' + esc(it.nombre) + (it.desc ? '<br><small>' + esc(it.desc) + '</small>' : '') + (it.dur ? '<br><small>' + it.dur + ' min</small>' : '') + '</td><td class="p">' + (it.desde ? 'desde ' : '') + plata(it.precio) + '</td></tr>';
     });
     $('vistaLista').innerHTML = h + '</table>' + (items.length > 60 ? '<p>… y ' + (items.length - 60) + ' más.</p>' : '');
   }
   $('lista').addEventListener('input', function () { pintarLista(); guardarBorrador(); });
 
+  // ── Fotos de los platos (opcionales): se achican acá y se suben después de crear el local ──
+  var FOTOS = {};
+  function achicar(f, cb) {
+    var r = new FileReader();
+    r.onload = function () {
+      var im = new Image();
+      im.onload = function () {
+        var s = Math.min(1, 1000 / Math.max(im.width, im.height)), c = document.createElement('canvas');
+        c.width = Math.round(im.width * s); c.height = Math.round(im.height * s);
+        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+        cb(c.toDataURL('image/jpeg', 0.8));
+      };
+      im.onerror = function () { cb(''); };
+      im.src = r.result;
+    };
+    r.onerror = function () { cb(''); };
+    r.readAsDataURL(f);
+  }
+  $('vistaLista').addEventListener('change', function (e) {
+    var i = e.target; if (!i.files || !i.files[0]) return;
+    achicar(i.files[0], function (d) {
+      if (!d) { avisar('No pudimos leer esa foto. Probá con otra.'); return; }
+      FOTOS[i.getAttribute('data-p').toLowerCase()] = d; pintarLista();
+    });
+  });
+  function subirFotos(o, listo) {
+    var k = (String(o.panel || '').match(/[?&]k=([^&]+)/) || [])[1] || '';
+    var items = parsear($('lista').value, false).filter(function (it) { return FOTOS[it.nombre.toLowerCase()]; });
+    if (o.rubro === 'turnos' || !k || !items.length) { listo(0); return; }
+    var n = 0, fallas = 0;
+    (function sig() {
+      if (n >= items.length) { listo(fallas); return; }
+      var it = items[n++];
+      $('creandoTxt').textContent = 'Subiendo las fotos de los platos (' + n + ' de ' + items.length + ')…';
+      fetch(API, { method: 'POST', body: JSON.stringify({ accion: 'salon_foto', slug: o.slug, k: decodeURIComponent(k), plato: it.nombre, foto: FOTOS[it.nombre.toLowerCase()] }) })
+        .then(function (r) { return r.json(); }).then(function (x) { if (!x.ok) fallas++; sig(); }, function () { fallas++; sig(); });
+    })();
+  }
+
   // ── Profesionales ──
   function pintarProfes() {
     $('profes').innerHTML = S.profes.map(function (p, i) {
-      return '<div class="profe" data-i="' + i + '"><input data-k="nombre" placeholder="Nombre" maxlength="40" value="' + esc(p.nombre) + '"><input data-k="especialidad" placeholder="Especialidad" maxlength="60" value="' + esc(p.especialidad) + '">' +
+      return '<div class="profe" data-i="' + i + '"><input data-k="nombre" placeholder="' + (esCancha() ? 'Cancha ' + (i + 1) : 'Nombre') + '" maxlength="40" value="' + esc(p.nombre) + '"><input data-k="especialidad" placeholder="' + (esCancha() ? 'Fútbol 5, techada…' : 'Especialidad') + '" maxlength="60" value="' + esc(p.especialidad) + '">' +
         '<button type="button" aria-label="Quitar"' + (S.profes.length < 2 ? ' hidden' : '') + '>×</button></div>';
     }).join('');
   }
@@ -209,7 +259,7 @@
     if (p === 'horario' && !DIAS.some(function (d) { var x = S.horario[d]; return x.abre && x.d1 && x.h1; })) return 'Marcá al menos un día con horario.';
     if (p === 'lista') {
       if (!parsear($('lista').value, S.rubro === 'turnos').length) return S.rubro === 'turnos' ? 'Cargá al menos un servicio.' : 'Cargá al menos un plato.';
-      if (S.rubro === 'turnos' && !S.profes.some(function (x) { return x.nombre.trim(); })) return 'Poné al menos una persona que atienda.';
+      if (S.rubro === 'turnos' && !S.profes.some(function (x) { return x.nombre.trim(); })) return esCancha() ? 'Poné al menos una cancha.' : 'Poné al menos una persona que atienda.';
     }
     if (p === 'funciones') {
       if ($('link_resena').value && !/^https:\/\//.test($('link_resena').value.trim())) return 'El link de reseñas tiene que empezar con https://';
@@ -270,7 +320,10 @@
         clearTimeout(t);
         if (!o.ok) { ir('revisar'); $('error').textContent = o.error || 'No se pudo crear. Probá de nuevo.'; $('error').hidden = false; return; }
         try { localStorage.removeItem(BORRADOR); localStorage.setItem('nl_alta_listo_' + (INV || 'admin'), JSON.stringify(o)); } catch (e) {}
-        mostrarListo(o);
+        subirFotos(o, function (fallas) {
+          mostrarListo(o);
+          if (fallas) avisar(fallas === 1 ? 'Una foto no se pudo subir. La podés cargar desde el panel, en Carta y stock.' : fallas + ' fotos no se pudieron subir. Las podés cargar desde el panel, en Carta y stock.');
+        });
       })
       .catch(function () {
         clearTimeout(t); ir('revisar');
@@ -279,6 +332,7 @@
   };
 
   function mostrarListo(o) {
+    ULTIMO = o;
     pasos.forEach(function (p) { p.hidden = p.getAttribute('data-paso') !== 'listo'; });
     $('pasos').innerHTML = '';
     $('listoTitulo').textContent = o.nombre + ' ya tiene su página';
@@ -299,6 +353,40 @@
     $('sigue').innerHTML = sig.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('');
     window.scrollTo(0, 0);
   }
+
+  // Cartel A6 listo para imprimir: nombre del local, QR grande y el link.
+  var ULTIMO = null;
+  function cartel() {
+    var o = ULTIMO || {}, qr = $('qr').querySelector('canvas') || $('qr').querySelector('img'); if (!qr) return;
+    var W = 1240, H = 1748, c = document.createElement('canvas'); c.width = W; c.height = H;
+    var x = c.getContext('2d'), barber = /barber/i.test(o.tipo || ''), turnos = o.rubro === 'turnos';
+    var tinta = barber ? '#141619' : '#2B2622', acento = barber ? '#B08D57' : '#C8553D', fondo = barber ? '#F3F1EE' : '#FBF7F1';
+    var f = function (peso, tam) { return peso + ' ' + tam + 'px Montserrat, system-ui, sans-serif'; };
+    var partir = function (txt, max, fuente) { x.font = fuente; var pal = String(txt).split(' '), l = [], a = ''; pal.forEach(function (p) { var t = a ? a + ' ' + p : p; if (x.measureText(t).width > max && a) { l.push(a); a = p; } else a = t; }); if (a) l.push(a); return l.slice(0, 2); };
+    x.fillStyle = fondo; x.fillRect(0, 0, W, H);
+    x.fillStyle = tinta; x.fillRect(0, 0, W, 520);
+    x.textAlign = 'center'; x.fillStyle = '#D8CCBF'; x.font = f(600, 34);
+    x.fillText(String(o.tipo || (turnos ? 'Turnos online' : 'Carta y pedidos')).toUpperCase().split('').join(String.fromCharCode(8202)), W / 2, 150);
+    x.fillStyle = '#FFFFFF';
+    var lineas = partir(o.nombre || 'Tu negocio', W - 160, f(700, 96)), y0 = lineas.length > 1 ? 270 : 320;
+    lineas.forEach(function (l, i) { x.fillText(l, W / 2, y0 + i * 110); });
+    var card = 820, cx = (W - card) / 2, cy = 430;
+    x.fillStyle = 'rgba(43,38,34,.10)'; x.beginPath(); x.roundRect ? x.roundRect(cx, cy + 14, card, card, 48) : x.rect(cx, cy + 14, card, card); x.fill();
+    x.fillStyle = '#FFFFFF'; x.beginPath(); x.roundRect ? x.roundRect(cx, cy, card, card, 48) : x.rect(cx, cy, card, card); x.fill();
+    var dib = function (img) {
+      x.imageSmoothingEnabled = false; x.drawImage(img, cx + 70, cy + 70, card - 140, card - 140);
+      x.fillStyle = tinta; x.font = f(700, 64);
+      x.fillText(turnos ? 'Escaneá y sacá tu turno' : 'Escaneá y mirá la carta', W / 2, 1400);
+      x.fillStyle = '#7A6F66'; x.font = f(500, 38);
+      x.fillText(turnos ? 'Elegís el servicio, el día y la hora' : 'Precios, horarios y novedades de hoy', W / 2, 1468);
+      x.fillStyle = acento; x.fillRect(W / 2 - 60, 1540, 120, 6);
+      x.fillStyle = '#9A8F86'; x.font = f(500, 30); x.fillText('Hecho con Nodelico', W / 2, 1640);
+      var a = document.createElement('a'); a.download = 'cartel-' + (o.slug || 'local') + '.png'; a.href = c.toDataURL('image/png'); a.click();
+    };
+    var listo = function () { if (qr.tagName === 'CANVAS') dib(qr); else { var im = new Image(); im.onload = function () { dib(im); }; im.src = qr.src; } };
+    if (document.fonts && document.fonts.load) Promise.all([document.fonts.load(f(700, 96)), document.fonts.load(f(500, 38))]).then(listo, listo); else listo();
+  }
+  $('bajarCartel').onclick = cartel;
 
   $('bajarQr').onclick = function () {
     var img = $('qr').querySelector('canvas') || $('qr').querySelector('img'); if (!img) return;

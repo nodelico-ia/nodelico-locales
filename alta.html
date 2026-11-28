@@ -6,7 +6,7 @@
 <title>Alta de tu negocio · Nodelico</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="alta.css?v=1">
+<link rel="stylesheet" href="alta.css?v=3">
 </head>
 <body>
 <header class="top">
@@ -30,6 +30,7 @@
       <button type="button" class="opcion" data-rubro="restaurante"><b>Restaurante, bar o café</b><span>Carta, reservas, pedidos y pedidos desde la mesa</span></button>
       <button type="button" class="opcion" data-rubro="turnos" data-tipo="Peluquería"><b>Peluquería o estética</b><span>Turnos online, fichas de clientes y lista de espera</span></button>
       <button type="button" class="opcion" data-rubro="turnos" data-tipo="Barbería"><b>Barbería</b><span>Turnos online con diseño propio para barberías</span></button>
+      <button type="button" class="opcion" data-rubro="turnos" data-tipo="Cancha / complejo"><b>Cancha o complejo</b><span>Reservas de fútbol, pádel o tenis por cancha y horario</span></button>
     </div>
     <label class="campo" id="campoTipo" hidden><span>¿Cuál de estos se parece más?</span><select id="tipo"></select></label>
     <div class="acciones"><button class="btn sec" data-atras>Atrás</button><button class="btn" data-sig disabled id="sigRubro">Seguir</button></div>
@@ -67,8 +68,8 @@
     <label class="campo"><textarea id="lista" rows="10" spellcheck="true"></textarea></label>
     <div class="vista" id="vistaLista" aria-live="polite"></div>
     <div id="bloqueProfes" hidden>
-      <h2>¿Quiénes atienden?</h2>
-      <p class="lead chico">Cada persona tiene su agenda. Si atendés solo vos, poné tu nombre.</p>
+      <h2 id="profesTitulo">¿Quiénes atienden?</h2>
+      <p class="lead chico" id="profesAyuda">Cada persona tiene su agenda. Si atendés solo vos, poné tu nombre.</p>
       <div id="profes"></div>
       <button type="button" class="link" id="masProfe">Sumar otra persona</button>
       <label class="campo"><span>Mostrar horarios cada</span>
@@ -127,7 +128,7 @@
     <p class="lead">Guardá esta pantalla. El link del panel es tu llave: no lo compartas fuera del equipo.</p>
     <div class="tarjeta">
       <div class="tarjeta-txt"><b>Tu página</b><small>La que abren tus clientes con el QR.</small><a id="lnkPagina" target="_blank" rel="noopener"></a>
-        <div class="mini"><button class="btn chico" data-copiar="lnkPagina">Copiar link</button><button class="btn chico sec" id="bajarQr">Bajar QR</button></div></div>
+        <div class="mini"><button class="btn chico" data-copiar="lnkPagina">Copiar link</button><button class="btn chico sec" id="bajarQr">Bajar QR</button><button class="btn chico sec" id="bajarCartel">Bajar cartel para imprimir</button></div></div>
       <div class="qr" id="qr" aria-label="Código QR de tu página"></div>
     </div>
     <div class="tarjeta">
@@ -145,5 +146,5 @@
 <footer class="pie">Hecho por Nodelico · <a href="privacidad.html">Privacidad</a></footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="alta.js?v=1"></script>
+<script src="alta.js?v=3"></script>
 </body></html>
