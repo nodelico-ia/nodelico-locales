@@ -1,0 +1,103 @@
+// Pruebas automáticas del frontend (alta, cartel y demos), con el backend simulado.
+// Uso: node pruebas/probar.js   (necesita Playwright instalado)
+// No toca Apps Script ni Google: todas las llamadas a script.google.com se responden acá con datos ficticios.
+const { chromium } = require('playwright');
+const fs = require('fs'), path = require('path');
+const RAIZ = path.join(__dirname, '..'), BASE = 'http://nodelico.test/';
+const TIPOS = { html: 'text/html', js: 'application/javascript', css: 'text/css', png: 'image/png', webmanifest: 'application/manifest+json' };
+const QR_FALSO = 'window.QRCode=function(el,o){var c=document.createElement("canvas");c.width=c.height=64;el.appendChild(c)};window.QRCode.CorrectLevel={M:0};';
+
+let fallas = 0, total = 0;
+function ok(cond, nombre) { total++; if (cond) console.log('  ✓ ' + nombre); else { fallas++; console.log('  ✗ ' + nombre); } }
+
+async function pagina(navegador, api) {
+  const p = await navegador.newPage({ viewport: { width: 390, height: 844 } });
+  const errores = []; p.on('pageerror', e => errores.push(e.message));
+  await p.route(/^http:\/\/nodelico\.test\//, r => {
+    const f = path.join(RAIZ, decodeURIComponent(new URL(r.request().url()).pathname)), ext = f.split('.').pop();
+    if (!fs.existsSync(f)) return r.fulfill({ status: 404, body: 'no' });
+    r.fulfill({ status: 200, contentType: TIPOS[ext] || 'text/plain', body: fs.readFileSync(f) });
+  });
+  await p.route(/cdnjs\.cloudflare\.com/, r => r.fulfill({ status: 200, contentType: 'application/javascript', body: QR_FALSO }));
+  await p.route(/fonts\.(googleapis|gstatic)\.com/, r => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
+  await p.route(/script\.google\.com/, r => api(r));
+  return { p, errores };
+}
+const json = (r, o) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(o) });
+
+(async () => {
+  const nav = await chromium.launch();
+
+  console.log('Alta sin invitación');
+  {
+    const { p, errores } = await pagina(nav, r => json(r, { ok: false }));
+    await p.goto(BASE + 'alta.html');
+    ok(/necesitás el link/.test(await p.textContent('#estadoInv')), 'pide el link de invitación');
+    ok(await p.isDisabled('#empezar'), 'no deja empezar');
+    ok(!errores.length, 'sin errores de JavaScript ' + errores.join(' | '));
+    await p.close();
+  }
+
+  console.log('Alta completa de una peluquería ficticia');
+  {
+    let enviado = null;
+    const { p, errores } = await pagina(nav, r => {
+      const u = r.request().url();
+      if (/alta=alta_invitacion/.test(u)) return json(r, { ok: true, para: 'Peluquería Ficticia', rubro: 'Peluquería' });
+      const b = JSON.parse(r.request().postData() || '{}');
+      if (b.accion === 'alta_crear') { enviado = b; return json(r, { ok: true, nombre: b.datos.nombre, slug: 'peluqueria-ficticia', rubro: 'turnos', pagina: 'https://nodelico.test/?l=peluqueria-ficticia', panel: 'https://nodelico.test/panel.html?l=peluqueria-ficticia&k=abc123' }); }
+      return json(r, { ok: false, error: 'acción no simulada' });
+    });
+    await p.goto(BASE + 'alta.html?inv=INV-PRUEBA');
+    await p.waitForFunction(() => !document.getElementById('empezar').disabled);
+    ok(/Peluquería Ficticia/.test(await p.textContent('#estadoInv')), 'muestra para quién es la invitación');
+    await p.click('#empezar');
+    await p.click('[data-paso="rubro"] [data-sig]');
+    ok(await p.isVisible('[data-paso="negocio"]'), 'el rubro vino elegido desde la invitación');
+    ok(await p.inputValue('#nombre') === 'Peluquería Ficticia', 'el nombre vino de la invitación');
+    await p.click('[data-paso="negocio"] [data-sig]');
+    ok(/WhatsApp/.test(await p.textContent('[data-paso="negocio"] .aviso-paso')), 'sin WhatsApp no avanza y lo avisa');
+    await p.fill('#whatsapp_local', '11 5555 0000');
+    await p.click('[data-paso="negocio"] [data-sig]');
+    ok(await p.isVisible('[data-paso="horario"]'), 'con WhatsApp avanza al horario');
+    await p.click('[data-paso="horario"] [data-sig]');
+    await p.fill('#lista', 'Cortes\nCorte 30 min $10.000\nColor completo 90 min $30.000');
+    await p.click('[data-paso="lista"] [data-sig]');
+    ok(/persona/.test(await p.textContent('[data-paso="lista"] .aviso-paso')), 'sin equipo no avanza y lo avisa');
+    await p.fill('#profes .profe input >> nth=0', 'Ana Prueba');
+    await p.click('[data-paso="lista"] [data-sig]');
+    await p.click('[data-paso="funciones"] [data-sig]');
+    ok(await p.isVisible('[data-paso="revisar"]'), 'llega a revisar');
+    await p.check('#acepta');
+    await p.click('#crear');
+    await p.waitForSelector('[data-paso="listo"]:not([hidden])');
+    ok(enviado && enviado.inv === 'INV-PRUEBA', 'manda la invitación al crear');
+    ok(enviado && enviado.datos.rubro === 'turnos' && enviado.datos.tipo === 'Peluquería', 'manda rubro y tipo');
+    ok(enviado && enviado.datos.profesionales.length === 1 && enviado.datos.profesionales[0].nombre === 'Ana Prueba', 'manda el equipo');
+    ok(enviado && enviado.datos.acepta === true, 'manda la aceptación de la Ley 25.326');
+    ok(/ya tiene su página/.test(await p.textContent('#listoTitulo')), 'muestra la pantalla final');
+    ok(await p.isVisible('#bajarCartel'), 'ofrece el cartel para imprimir');
+    const [bajada] = await Promise.all([p.waitForEvent('download', { timeout: 8000 }).catch(() => null), p.click('#bajarCartel')]);
+    ok(!!bajada && /\.png$/i.test(bajada.suggestedFilename()), 'el cartel se descarga como imagen (' + (bajada ? bajada.suggestedFilename() : 'nada') + ')');
+    ok(!errores.length, 'sin errores de JavaScript ' + errores.join(' | '));
+    await p.close();
+  }
+
+  console.log('Demos');
+  {
+    const pedidas = [];
+    const { p, errores } = await pagina(nav, r => { pedidas.push(new URL(r.request().url()).searchParams.get('l')); return json(r, { html: '<body>Demo</body>' }); });
+    await p.goto(BASE + 'demo.html#barber');
+    await p.waitForTimeout(800);
+    ok((await p.getAttribute('#vista', 'src')) === 'index.html?l=barberia-fierro', 'abre la barbería desde el link');
+    await p.click('[data-r="resto"]');
+    ok((await p.getAttribute('#vista', 'src')) === 'index.html?l=la-esquina', 'cambia al restaurante');
+    ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'sin scroll horizontal en el celular');
+    ok(!errores.length, 'sin errores de JavaScript ' + errores.join(' | '));
+    await p.close();
+  }
+
+  await nav.close();
+  console.log('\n' + (total - fallas) + ' de ' + total + ' pruebas pasaron.');
+  process.exit(fallas ? 1 : 0);
+})();
