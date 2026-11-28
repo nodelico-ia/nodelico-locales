@@ -48,6 +48,8 @@ h1{margin:0 0 12px;font-size:32px;line-height:1.15;letter-spacing:-.01em}
       <button data-r="resto" aria-pressed="true">Restaurante</button>
       <button data-r="pelu" aria-pressed="false">Peluquería y estética</button>
       <button data-r="barber" aria-pressed="false">Barbería</button>
+      <button data-r="estetica" aria-pressed="false">Estética</button>
+      <button data-r="cancha" aria-pressed="false">Canchas</button>
     </div>
     <div class="que" id="que"></div>
     <p class="nota">El dueño maneja todo desde un panel en su celular: ve lo que entra, cambia precios y horarios, y mira sus números. Los datos quedan en una planilla de Google que es suya.</p>
@@ -61,7 +63,9 @@ h1{margin:0 0 12px;font-size:32px;line-height:1.15;letter-spacing:-.01em}
 var R = {
   resto: { l: 'la-esquina', t: 'Para el cliente', i: ['Carta con fotos, etiquetas y filtro (vegano, sin TACC)', 'Se ve en inglés si el teléfono está en otro idioma', 'Pedido desde la mesa, para retirar o delivery', 'Reserva de mesa', 'Opinión en un minuto, al terminar'] },
   pelu: { l: 'estudio-bruma', t: 'Para la clienta', i: ['Servicios con precio y duración', 'Turno online: servicio, profesional, día y hora', 'Fotos de trabajos del local', 'Cambiar o cancelar el turno sin llamar', 'Lista de espera si no hay lugar'] },
-  barber: { l: 'barberia-fierro', t: 'Para el cliente', i: ['Diseño propio para barberías', 'Turno online en tres toques', 'Fotos de cortes y barbas', 'Link para cambiar o cancelar el turno', 'Opinión después del corte'] }
+  barber: { l: 'barberia-fierro', t: 'Para el cliente', i: ['Diseño propio para barberías', 'Turno online en tres toques', 'Fotos de cortes y barbas', 'Link para cambiar o cancelar el turno', 'Opinión después del corte'] },
+  estetica: { l: 'salvia-estetica', t: 'Para la clienta', i: ['Diseño propio para estética, uñas y spa', 'Tratamientos con precio y duración', 'Elegís con quién te atendés', 'Cambiar o cancelar el turno sin llamar', 'Opinión después del turno'] },
+  cancha: { l: 'complejo-ficticio', t: 'Para el jugador', i: ['Fútbol 5, fútbol 7 y pádel con precio por hora', 'Elegís la cancha o la primera libre', 'Reserva en tres toques, sin llamar', 'Link para cambiar o cancelar', 'Premio por partidos jugados'] }
 };
 function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 function elegir(k) {

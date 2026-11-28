@@ -3,9 +3,12 @@
   var API = 'https://script.google.com/macros/s/AKfycbx7qBAbwg5OuGm5tDULg-ppLI8558DyZEJayItlEAmviXvdeGHoxf6yCFvrkpmOX-AAfQ/exec';
   var DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
   var TIPOS = {
-    restaurante: ['Restaurante', 'Bar', 'Cafetería', 'Pizzería / delivery', 'Heladería', 'Cancha / complejo', 'Otro'],
-    turnos: ['Peluquería', 'Estética', 'Uñas', 'Spa', 'Barbería', 'Otro']
+    restaurante: ['Restaurante', 'Bar', 'Cafetería', 'Pizzería / delivery', 'Heladería', 'Otro'],
+    turnos: ['Peluquería', 'Estética', 'Uñas', 'Spa', 'Barbería', 'Cancha / complejo', 'Otro']
   };
+  // Tipos con botón propio en el paso 1: no se mezclan con la lista de peluquería y estética.
+  var PROPIOS = ['Barbería', 'Cancha / complejo'];
+  var esCancha = function () { return S.tipo === 'Cancha / complejo'; };
   var q = new URLSearchParams(location.search);
   var INV = (q.get('inv') || '').trim(), ADMIN = (q.get('k') || '').trim();
   var BORRADOR = 'nl_alta_' + (INV || 'admin');
@@ -48,7 +51,7 @@
       $('estadoInv').className = 'nota ok';
       $('estadoInv').textContent = o.para ? 'Invitación para ' + o.para + '. ¡Bienvenido!' : 'Tu invitación está lista.';
       if (o.para && !$('nombre').value) $('nombre').value = o.para;
-      if (o.rubro && !S.rubro) elegirRubro(/turno|pelu|est[eé]tica|u[ñn]as|spa|barber/i.test(o.rubro) ? 'turnos' : 'restaurante', /barber/i.test(o.rubro) ? 'Barbería' : '');
+      if (o.rubro && !S.rubro) elegirRubro(/turno|pelu|est[eé]tica|u[ñn]as|spa|barber|cancha|complejo|p[aá]del|f[uú]tbol/i.test(o.rubro) ? 'turnos' : 'restaurante', /barber/i.test(o.rubro) ? 'Barbería' : (/cancha|complejo|p[aá]del|f[uú]tbol/i.test(o.rubro) ? 'Cancha / complejo' : ''));
       $('empezar').disabled = false;
     }).catch(function () { $('estadoInv').className = 'nota mal'; $('estadoInv').textContent = 'No pudimos revisar la invitación. Revisá la conexión y recargá.'; });
   }
@@ -59,11 +62,11 @@
     if (S.rubro && S.rubro !== rubro) S.horario = {};
     S.rubro = rubro;
     [].forEach.call(document.querySelectorAll('.opcion'), function (b) {
-      b.classList.toggle('on', b.getAttribute('data-rubro') === rubro && (rubro === 'restaurante' || (b.getAttribute('data-tipo') === 'Barbería') === (tipo === 'Barbería')));
+      b.classList.toggle('on', b.getAttribute('data-rubro') === rubro && (rubro === 'restaurante' || (PROPIOS.indexOf(tipo) >= 0 ? b.getAttribute('data-tipo') === tipo : PROPIOS.indexOf(b.getAttribute('data-tipo')) < 0)));
     });
     var sel = $('tipo'), lista = TIPOS[rubro].slice();
-    if (tipo === 'Barbería') lista = ['Barbería'];
-    else if (rubro === 'turnos') lista = lista.filter(function (x) { return x !== 'Barbería'; });
+    if (PROPIOS.indexOf(tipo) >= 0) lista = [tipo];
+    else if (rubro === 'turnos') lista = lista.filter(function (x) { return PROPIOS.indexOf(x) < 0; });
     sel.innerHTML = lista.map(function (t) { return '<option>' + t + '</option>'; }).join('');
     sel.value = tipo && lista.indexOf(tipo) >= 0 ? tipo : (S.tipo && lista.indexOf(S.tipo) >= 0 ? S.tipo : lista[0]);
     S.tipo = sel.value;
@@ -86,9 +89,15 @@
       : 'Uno por línea, con duración y precio. Los títulos arman las secciones. Si el precio varía, poné "desde".';
     $('lista').placeholder = rest
       ? 'Entradas\nProvoleta con orégano $9.500\nEmpanada de carne $2.200\n\nPrincipales\nMilanesa napolitana con papas - $16.500\n\nBebidas\nAgua sin gas $2.500'
-      : (S.tipo === 'Barbería'
+      : (esCancha()
+        ? 'Fútbol\nFútbol 5 (1 hora) - 60 min - $42.000\nFútbol 5 (1 h 30) - 90 min - $60.000\n\nPádel\nPádel (1 hora) - 60 min - $24.000'
+        : S.tipo === 'Barbería'
         ? 'Corte - 40 min - $15.000\nCorte y barba - 1 h - $21.000\nBarba - 30 min - $9.000\nColor o platinado - 90 min - desde $30.000'
         : 'Corte\nCorte de mujer - 45 min - $18.000\nBrushing - 30 min - $9.000\n\nColor\nColor raíz - 90 min - desde $28.000\nMechas - 2 h - desde $45.000');
+    $('profesTitulo').textContent = esCancha() ? '¿Qué canchas tenés?' : '¿Quiénes atienden?';
+    $('profesAyuda').textContent = esCancha() ? 'Cada cancha tiene su agenda. En el detalle poné el deporte o si es techada.' : 'Cada persona tiene su agenda. Si atendés solo vos, poné tu nombre.';
+    $('masProfe').textContent = esCancha() ? 'Sumar otra cancha' : 'Sumar otra persona';
+    pintarProfes();
     $('horarioAyuda').textContent = rest
       ? 'Marcá los días que abrís. Si cortás a la tarde, sumá el turno noche.'
       : 'Es el horario del local. Después cada persona puede tener el suyo en la planilla.';
@@ -219,7 +228,7 @@
   // ── Profesionales ──
   function pintarProfes() {
     $('profes').innerHTML = S.profes.map(function (p, i) {
-      return '<div class="profe" data-i="' + i + '"><input data-k="nombre" placeholder="Nombre" maxlength="40" value="' + esc(p.nombre) + '"><input data-k="especialidad" placeholder="Especialidad" maxlength="60" value="' + esc(p.especialidad) + '">' +
+      return '<div class="profe" data-i="' + i + '"><input data-k="nombre" placeholder="' + (esCancha() ? 'Cancha ' + (i + 1) : 'Nombre') + '" maxlength="40" value="' + esc(p.nombre) + '"><input data-k="especialidad" placeholder="' + (esCancha() ? 'Fútbol 5, techada…' : 'Especialidad') + '" maxlength="60" value="' + esc(p.especialidad) + '">' +
         '<button type="button" aria-label="Quitar"' + (S.profes.length < 2 ? ' hidden' : '') + '>×</button></div>';
     }).join('');
   }
@@ -250,7 +259,7 @@
     if (p === 'horario' && !DIAS.some(function (d) { var x = S.horario[d]; return x.abre && x.d1 && x.h1; })) return 'Marcá al menos un día con horario.';
     if (p === 'lista') {
       if (!parsear($('lista').value, S.rubro === 'turnos').length) return S.rubro === 'turnos' ? 'Cargá al menos un servicio.' : 'Cargá al menos un plato.';
-      if (S.rubro === 'turnos' && !S.profes.some(function (x) { return x.nombre.trim(); })) return 'Poné al menos una persona que atienda.';
+      if (S.rubro === 'turnos' && !S.profes.some(function (x) { return x.nombre.trim(); })) return esCancha() ? 'Poné al menos una cancha.' : 'Poné al menos una persona que atienda.';
     }
     if (p === 'funciones') {
       if ($('link_resena').value && !/^https:\/\//.test($('link_resena').value.trim())) return 'El link de reseñas tiene que empezar con https://';

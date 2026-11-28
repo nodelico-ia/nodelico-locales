@@ -83,6 +83,44 @@ const json = (r, o) => r.fulfill({ status: 200, contentType: 'application/json',
     await p.close();
   }
 
+  console.log('Alta de una cancha ficticia');
+  {
+    let enviado = null;
+    const { p, errores } = await pagina(nav, r => {
+      const u = r.request().url();
+      if (/alta=alta_invitacion/.test(u)) return json(r, { ok: true, para: 'Complejo Prueba', rubro: 'Cancha / complejo' });
+      const b = JSON.parse(r.request().postData() || '{}');
+      if (b.accion === 'alta_crear') { enviado = b; return json(r, { ok: true, nombre: b.datos.nombre, slug: 'complejo-prueba', rubro: 'turnos', pagina: 'https://nodelico.test/?l=complejo-prueba', panel: 'https://nodelico.test/panel.html?l=complejo-prueba&k=abc123' }); }
+      return json(r, { ok: false, error: 'acción no simulada' });
+    });
+    await p.goto(BASE + 'alta.html?inv=INV-CANCHA');
+    await p.waitForFunction(() => !document.getElementById('empezar').disabled);
+    await p.click('#empezar');
+    ok(await p.evaluate(() => document.querySelector('[data-tipo="Cancha / complejo"]').classList.contains('on')), 'la invitación marca Cancha o complejo');
+    ok(await p.evaluate(() => !document.querySelector('[data-tipo="Peluquería"]').classList.contains('on')), 'no marca peluquería');
+    await p.click('[data-paso="rubro"] [data-sig]');
+    await p.fill('#whatsapp_local', '11 5555 0001');
+    await p.click('[data-paso="negocio"] [data-sig]');
+    await p.click('[data-paso="horario"] [data-sig]');
+    ok(/canchas/.test(await p.textContent('#profesTitulo')), 'pide canchas en lugar de personas');
+    ok(/Fútbol 5/.test(await p.getAttribute('#lista', 'placeholder')), 'el ejemplo de servicios es de fútbol y pádel');
+    await p.fill('#lista', 'Fútbol\nFútbol 5 - 60 min - $42.000');
+    await p.click('[data-paso="lista"] [data-sig]');
+    ok(/cancha/.test(await p.textContent('[data-paso="lista"] .aviso-paso')), 'sin canchas no avanza y lo avisa');
+    await p.fill('#profes .profe input >> nth=0', 'Cancha 1');
+    await p.click('#masProfe');
+    await p.fill('#profes .profe >> nth=1 >> input >> nth=0', 'Pádel 1');
+    await p.click('[data-paso="lista"] [data-sig]');
+    await p.click('[data-paso="funciones"] [data-sig]');
+    await p.check('#acepta');
+    await p.click('#crear');
+    await p.waitForSelector('[data-paso="listo"]:not([hidden])');
+    ok(enviado && enviado.datos.rubro === 'turnos' && enviado.datos.tipo === 'Cancha / complejo', 'manda turnos con tipo Cancha / complejo');
+    ok(enviado && enviado.datos.profesionales.map(x => x.nombre).join(',') === 'Cancha 1,Pádel 1', 'manda las canchas');
+    ok(!errores.length, 'sin errores de JavaScript ' + errores.join(' | '));
+    await p.close();
+  }
+
   console.log('Demos');
   {
     const pedidas = [];
@@ -92,6 +130,10 @@ const json = (r, o) => r.fulfill({ status: 200, contentType: 'application/json',
     ok((await p.getAttribute('#vista', 'src')) === 'index.html?l=barberia-fierro', 'abre la barbería desde el link');
     await p.click('[data-r="resto"]');
     ok((await p.getAttribute('#vista', 'src')) === 'index.html?l=la-esquina', 'cambia al restaurante');
+    await p.click('[data-r="cancha"]');
+    ok((await p.getAttribute('#vista', 'src')) === 'index.html?l=complejo-ficticio', 'muestra la demo de canchas');
+    await p.click('[data-r="estetica"]');
+    ok((await p.getAttribute('#vista', 'src')) === 'index.html?l=salvia-estetica', 'muestra la demo de estética');
     ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'sin scroll horizontal en el celular');
     ok(!errores.length, 'sin errores de JavaScript ' + errores.join(' | '));
     await p.close();

@@ -30,6 +30,7 @@
       <button type="button" class="opcion" data-rubro="restaurante"><b>Restaurante, bar o café</b><span>Carta, reservas, pedidos y pedidos desde la mesa</span></button>
       <button type="button" class="opcion" data-rubro="turnos" data-tipo="Peluquería"><b>Peluquería o estética</b><span>Turnos online, fichas de clientes y lista de espera</span></button>
       <button type="button" class="opcion" data-rubro="turnos" data-tipo="Barbería"><b>Barbería</b><span>Turnos online con diseño propio para barberías</span></button>
+      <button type="button" class="opcion" data-rubro="turnos" data-tipo="Cancha / complejo"><b>Cancha o complejo</b><span>Reservas de fútbol, pádel o tenis por cancha y horario</span></button>
     </div>
     <label class="campo" id="campoTipo" hidden><span>¿Cuál de estos se parece más?</span><select id="tipo"></select></label>
     <div class="acciones"><button class="btn sec" data-atras>Atrás</button><button class="btn" data-sig disabled id="sigRubro">Seguir</button></div>
@@ -67,8 +68,8 @@
     <label class="campo"><textarea id="lista" rows="10" spellcheck="true"></textarea></label>
     <div class="vista" id="vistaLista" aria-live="polite"></div>
     <div id="bloqueProfes" hidden>
-      <h2>¿Quiénes atienden?</h2>
-      <p class="lead chico">Cada persona tiene su agenda. Si atendés solo vos, poné tu nombre.</p>
+      <h2 id="profesTitulo">¿Quiénes atienden?</h2>
+      <p class="lead chico" id="profesAyuda">Cada persona tiene su agenda. Si atendés solo vos, poné tu nombre.</p>
       <div id="profes"></div>
       <button type="button" class="link" id="masProfe">Sumar otra persona</button>
       <label class="campo"><span>Mostrar horarios cada</span>
