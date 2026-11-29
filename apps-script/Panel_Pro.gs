@@ -12,7 +12,39 @@ var PP_ACCIONES = {
   salon_clientes: function (b) { return ppClientes_(b); },
   salon_ajustes: function (b) { return ppAjustes_(b); }
 };
-(function () { if (typeof EX_ACCIONES !== 'undefined') for (var k in PP_ACCIONES) EX_ACCIONES[k] = PP_ACCIONES[k]; })();
+// Velocidad: en las acciones que solo leen, cada pestaña de la planilla se lee una sola vez por pedido (PP_MEMO).
+(function () {
+  if (typeof EX_ACCIONES === 'undefined') return;
+  Object.keys(PP_ACCIONES).forEach(function (k) {
+    var f = PP_ACCIONES[k];
+    EX_ACCIONES[k] = function (b) {
+      var op = String((b && b.op) || 'ver');
+      PP_MEMO = k !== 'salon_pago' && op === 'ver' ? {} : null;
+      try { return f(b); } finally { PP_MEMO = null; }
+    };
+  });
+})();
+var PP_MEMO = null;
+// Igual que nlLeer_ (encabezados en la fila 3, datos desde la 4, salta filas vacías) pero con una sola lectura a la planilla.
+// conPrimera: también cuenta filas que solo tienen la primera columna (ej. Códigos de mesa con la mesa libre).
+function ppLeer_(ss, hoja, conPrimera) {
+  var mk = hoja + (conPrimera ? '|1' : '');
+  if (PP_MEMO && PP_MEMO[mk]) return PP_MEMO[mk].slice();
+  var sh = ss.getSheetByName(hoja), out = [];
+  if (sh) {
+    var v = sh.getDataRange().getDisplayValues();
+    if (v.length >= 4) {
+      var h = v[2], c = h.length;
+      for (var i = 3; i < v.length; i++) {
+        var vacia = true, o = { row_number: i + 1 };
+        for (var j = 0; j < c; j++) { if (!h[j]) continue; o[h[j]] = v[i][j]; if ((j > 0 || conPrimera) && v[i][j] !== '' && v[i][j] !== 'FALSE') vacia = false; }
+        if (!vacia) out.push(o);
+      }
+    }
+  }
+  if (PP_MEMO) PP_MEMO[mk] = out;
+  return out.slice();
+}
 
 var PP_TZ = 'America/Argentina/Buenos_Aires';
 var PP_PAGOS = ['Efectivo', 'Transferencia', 'Mercado Pago', 'Tarjeta'];
@@ -37,9 +69,10 @@ function ppCuando_(s) {
   return t;
 }
 function ppInicioHoy_() { var d = Utilities.formatDate(new Date(), PP_TZ, 'yyyy-MM-dd').split('-'); return Date.UTC(+d[0], +d[1] - 1, +d[2], 3, 0); }
+function ppMinutos_(h) { var m = String(h || '').match(/(\d{1,2}):(\d{2})/); return m ? +m[1] * 60 + +m[2] : 0; }
 function ppHora_(ms) { return Utilities.formatDate(new Date(ms), PP_TZ, 'HH:mm'); }
 function ppLock_(f) { var lk = LockService.getScriptLock(); lk.waitLock(20000); try { return f(); } finally { lk.releaseLock(); } }
-function ppCfg_(ss) { var c = {}; nlLeer_(ss, 'Configuración').forEach(function (r) { if (r.Clave) c[r.Clave] = r.Valor; }); return c; }
+function ppCfg_(ss) { var c = {}; ppLeer_(ss, 'Configuración').forEach(function (r) { if (r.Clave) c[r.Clave] = r.Valor; }); return c; }
 
 // Pestaña con encabezados en la fila 3 (como el resto de la planilla). Si no existe la crea; si le faltan columnas, las agrega.
 function ppHoja_(ss, nombre, cols, ayuda) {
@@ -58,6 +91,12 @@ function ppHoja_(ss, nombre, cols, ayuda) {
   return sh;
 }
 function ppCols_(sh, cols) {
+  var ck = 'ppcols_' + sh.getParent().getId() + '_' + sh.getSheetId() + '_' + cols.join('|'), cache = CacheService.getScriptCache();
+  if (cache.get(ck)) return;
+  ppCols0_(sh, cols);
+  cache.put(ck, '1', 21600);
+}
+function ppCols0_(sh, cols) {
   var c = Math.max(sh.getLastColumn(), 1), h = sh.getRange(3, 1, 1, c).getDisplayValues()[0], ult = 0;
   for (var i = 0; i < h.length; i++) if (String(h[i]).trim()) ult = i + 1;
   var faltan = cols.filter(function (x) { return h.indexOf(x) < 0; });
@@ -77,14 +116,14 @@ function ppLineas_(txt) {
   });
   return out;
 }
-function ppMenu_(ss) { var m = {}; nlLeer_(ss, 'Menú').forEach(function (r) { var p = String(r.Plato || '').trim(); if (p) m[p.toLowerCase()] = r; }); return m; }
+function ppMenu_(ss) { var m = {}; ppLeer_(ss, 'Menú').forEach(function (r) { var p = String(r.Plato || '').trim(); if (p) m[p.toLowerCase()] = r; }); return m; }
 
 // Pedidos de un período, con el medio de pago resuelto: el del pedido o, en la mesa, el que eligió al pedir la cuenta.
 function ppPedidos_(ss, desde, hasta) {
-  var cuentas = nlLeer_(ss, 'Mesas').filter(function (r) { return r.ID && /cuenta/i.test(r.Pide || ''); })
+  var cuentas = ppLeer_(ss, 'Mesas').filter(function (r) { return r.ID && /cuenta/i.test(r.Pide || ''); })
     .map(function (r) { return { mesa: ppPlata_(r.Mesa), t: ppCuando_(r['Fecha y hora']), pago: String(r.Pago || '') }; })
     .sort(function (a, b) { return a.t - b.t; });
-  return nlLeer_(ss, 'Pedidos').filter(function (r) { return r.ID; }).map(function (r) {
+  return ppLeer_(ss, 'Pedidos').filter(function (r) { return r.ID; }).map(function (r) {
     var t = ppCuando_(r['Fecha y hora']), pago = String(r.Pago || '').trim(), mesa = 0;
     var mm = String(r['Dirección'] || '').match(/^Mesa (\d+)/); if (mm) mesa = +mm[1];
     if (!pago && mesa) { var c = cuentas.filter(function (x) { return x.mesa === mesa && x.t >= t - 6e4 && x.pago; })[0]; if (c) pago = c.pago; }
@@ -107,12 +146,12 @@ function ppResumen_(b) {
     ppLineas_(p.pedido).forEach(function (l) { platos[l.plato] = (platos[l.plato] || 0) + l.cant; });
   });
   var abiertos = hoy.filter(function (p) { return ['Entregado'].indexOf(p.estado) < 0; });
-  var resv = nlLeer_(ss, 'Reservas').filter(function (r) { return r.ID && ppCuando_(r.Fecha) >= d0 - 36e5 && ppCuando_(r.Fecha) < d0 + 864e5 && !/cancel/i.test(r.Estado || ''); });
-  var mesas = nlLeer_(ss, 'Códigos de mesa').filter(function (r) { return ppPlata_(r.Mesa); });
+  var resv = ppLeer_(ss, 'Reservas').filter(function (r) { return r.ID && ppCuando_(r.Fecha) >= d0 - 36e5 && ppCuando_(r.Fecha) < d0 + 864e5 && !/cancel/i.test(r.Estado || ''); });
+  var mesas = ppLeer_(ss, 'Códigos de mesa', true).filter(function (r) { return ppPlata_(r.Mesa); });
   var abiertas = mesas.filter(function (r) { return String(r['Código'] || '').replace(/\D/g, ''); }).length;
-  var llamados = nlLeer_(ss, 'Mesas').filter(function (r) { return r.ID && r.Estado === 'Pendiente' && ppCuando_(r['Fecha y hora']) >= d0; }).length;
-  var opin = nlLeer_(ss, 'Opiniones').filter(function (r) { return r.ID && String(r.Estado || 'Nueva') === 'Nueva'; }).length;
-  var sinStock = nlLeer_(ss, 'Menú').filter(function (r) { return String(r.Plato || '').trim() && !ppSi_(r.Disponible); }).map(function (r) { return String(r.Plato).trim(); });
+  var llamados = ppLeer_(ss, 'Mesas').filter(function (r) { return r.ID && r.Estado === 'Pendiente' && ppCuando_(r['Fecha y hora']) >= d0; }).length;
+  var opin = ppLeer_(ss, 'Opiniones').filter(function (r) { return r.ID && String(r.Estado || 'Nueva') === 'Nueva'; }).length;
+  var sinStock = ppLeer_(ss, 'Menú').filter(function (r) { return String(r.Plato || '').trim() && !ppSi_(r.Disponible); }).map(function (r) { return String(r.Plato).trim(); });
   var caja = ppCajaEstado_(ss);
   var bajos = []; try { bajos = ppIngredientes_(ss).filter(function (i) { return i.bajo; }).map(function (i) { return i.nombre; }); } catch (e) {}
   var promos = ppPromosHoy_(ss).map(function (p) { return p.nombre; });
@@ -122,7 +161,7 @@ function ppResumen_(b) {
       porHora: Object.keys(porHora).map(function (h) { return { hora: +h, total: porHora[h] }; }).sort(function (a, b) { return a.hora - b.hora; }), porTipo: porTipo,
       top: Object.keys(platos).map(function (k) { return { plato: k, n: platos[k] }; }).sort(function (a, b) { return b.n - a.n; }).slice(0, 5) },
     reservas: { n: resv.length, personas: resv.reduce(function (s, r) { return s + (ppPlata_(r.Personas) || 0); }, 0), senaPendiente: senaPend,
-      proximas: resv.map(function (r) { return { hora: String(r.Hora || '').slice(0, 5), nombre: String(r.Nombre || ''), personas: ppPlata_(r.Personas), estado: String(r.Estado || '') }; })
+      proximas: resv.map(function (r) { return { hora: String(r.Hora || '').slice(0, 5), nombre: String(r.Nombre || ''), personas: ppPlata_(r.Personas), estado: String(r.Estado || ''), mesa: ppPlata_(r.Mesa) || 0 }; })
         .filter(function (r) { return !/lleg|no vino/i.test(r.estado); }).sort(function (a, b) { return a.hora.localeCompare(b.hora); }).slice(0, 5) },
     mesas: { total: mesas.length, abiertas: abiertas, llamados: llamados },
     opiniones: opin, sinStock: sinStock, bajos: bajos, promos: promos,
@@ -133,7 +172,7 @@ function ppResumen_(b) {
 var PP_CAJA_COLS = ['ID', 'Fecha y hora', 'Tipo', 'Medio', 'Monto', 'Detalle', 'Esperado', 'Diferencia'];
 function ppCajaEstado_(ss) {
   var sh = ss.getSheetByName('Caja'); if (!sh) return { abierta: null, movs: [], cierres: [] };
-  var filas = nlLeer_(ss, 'Caja').filter(function (r) { return r.ID; }).map(function (r) {
+  var filas = ppLeer_(ss, 'Caja').filter(function (r) { return r.ID; }).map(function (r) {
     return { id: String(r.ID), t: ppCuando_(r['Fecha y hora']), cuando: String(r['Fecha y hora'] || ''), tipo: String(r.Tipo || ''), medio: String(r.Medio || 'Efectivo') || 'Efectivo',
       monto: ppPlata_(r.Monto), detalle: String(r.Detalle || ''), esperado: ppPlata_(r.Esperado), diferencia: String(r.Diferencia || '') === '' ? null : Number(String(r.Diferencia).replace(/[^0-9-]/g, '')) || 0 };
   });
@@ -205,7 +244,7 @@ function ppPago_(b) {
 var PP_PROMO_COLS = ['Nombre', 'Tipo', 'Platos', 'Precio', 'Porcentaje', 'Días', 'Activa'];
 var PP_PROMO_TIPOS = ['2x1', 'Segunda unidad', 'Descuento', 'Combo'];
 function ppPromosTodas_(ss) {
-  return nlLeer_(ss, 'Promociones').filter(function (r) { return String(r.Nombre || '').trim(); }).map(function (r) {
+  return ppLeer_(ss, 'Promociones').filter(function (r) { return String(r.Nombre || '').trim(); }).map(function (r) {
     var tipo = PP_PROMO_TIPOS.filter(function (t) { return ppMismo_(t, r.Tipo); })[0] || '2x1';
     var dias = String(r['Días'] || '').trim();
     return { nombre: String(r.Nombre).trim(), tipo: tipo, platos: String(r.Platos || '').split(/\s*[+,;]\s*/).map(function (s) { return s.trim(); }).filter(Boolean),
@@ -308,8 +347,8 @@ var PP_ING_COLS = ['Ingrediente', 'Unidad', 'Costo por unidad', 'Stock', 'Mínim
 var PP_REC_COLS = ['Plato', 'Ingrediente', 'Cantidad'];
 function ppIngredientes_(ss, peds) {
   if (!ss.getSheetByName('Ingredientes')) return [];
-  var ings = nlLeer_(ss, 'Ingredientes').filter(function (r) { return String(r.Ingrediente || '').trim(); });
-  var rec = ss.getSheetByName('Recetas') ? nlLeer_(ss, 'Recetas').filter(function (r) { return String(r.Plato || '').trim() && String(r.Ingrediente || '').trim(); }) : [];
+  var ings = ppLeer_(ss, 'Ingredientes').filter(function (r) { return String(r.Ingrediente || '').trim(); });
+  var rec = ss.getSheetByName('Recetas') ? ppLeer_(ss, 'Recetas').filter(function (r) { return String(r.Plato || '').trim() && String(r.Ingrediente || '').trim(); }) : [];
   var porPlato = {}; rec.forEach(function (r) { var k = String(r.Plato).trim().toLowerCase(); (porPlato[k] = porPlato[k] || []).push({ ing: String(r.Ingrediente).trim().toLowerCase(), cant: ppCant_(r.Cantidad) }); });
   var pedidos = peds || ppPedidos_(ss, Date.now() - 120 * 864e5).filter(function (p) { return !p.cancelado; });
   return ings.map(function (r) {
@@ -328,7 +367,7 @@ function ppCostos_(b) {
   var ss = c.ss, op = String(b.op || 'ver');
   var ver = function () {
     var ings = ppIngredientes_(ss), costo = {}; ings.forEach(function (i) { costo[i.nombre.toLowerCase()] = i; });
-    var rec = ss.getSheetByName('Recetas') ? nlLeer_(ss, 'Recetas').filter(function (r) { return String(r.Plato || '').trim() && String(r.Ingrediente || '').trim(); }) : [];
+    var rec = ss.getSheetByName('Recetas') ? ppLeer_(ss, 'Recetas').filter(function (r) { return String(r.Plato || '').trim() && String(r.Ingrediente || '').trim(); }) : [];
     var porPlato = {}; rec.forEach(function (r) { var k = String(r.Plato).trim().toLowerCase(); (porPlato[k] = porPlato[k] || []).push({ ing: String(r.Ingrediente).trim(), cant: ppCant_(r.Cantidad) }); });
     var menu = ppMenu_(ss);
     var platos = Object.keys(menu).map(function (k) {
@@ -353,19 +392,19 @@ function ppCostos_(b) {
       var st = String(b.stock == null ? '' : b.stock).trim();
       if (st !== '' && (!fila || ppCant_(st) !== fila.actual)) { obj.Stock = ppCant_(st); obj['Contado el'] = ppAhora_(); }
       if (fila) nlEscribirFila_(shI, nlEncabezados_(shI), fila.fila, obj); else nlAgregar_(ss, 'Ingredientes', obj, 'Ingrediente');
-      if (fila && !ppMismo_(fila.nombre, nombre)) nlLeer_(ss, 'Recetas').forEach(function (r) { if (ppMismo_(r.Ingrediente, fila.nombre)) nlEscribirFila_(shR, nlEncabezados_(shR), r.row_number, { Ingrediente: nombre }); });
+      if (fila && !ppMismo_(fila.nombre, nombre)) ppLeer_(ss, 'Recetas').forEach(function (r) { if (ppMismo_(r.Ingrediente, fila.nombre)) nlEscribirFila_(shR, nlEncabezados_(shR), r.row_number, { Ingrediente: nombre }); });
       return ver();
     }
     if (op === 'ing_borrar') {
       var f = ings.filter(function (i) { return ppMismo_(i.nombre, b.original); })[0]; if (!f) return { ok: false, error: 'No encontré ese ingrediente.' };
-      if (nlLeer_(ss, 'Recetas').some(function (r) { return ppMismo_(r.Ingrediente, f.nombre); })) return { ok: false, error: 'Ese ingrediente está en alguna receta. Sacalo de las recetas primero.' };
+      if (ppLeer_(ss, 'Recetas').some(function (r) { return ppMismo_(r.Ingrediente, f.nombre); })) return { ok: false, error: 'Ese ingrediente está en alguna receta. Sacalo de las recetas primero.' };
       shI.deleteRow(f.fila); return ver();
     }
     if (op === 'receta_guardar') {
       var menu = ppMenu_(ss), p = menu[String(b.plato || '').trim().toLowerCase()]; if (!p) return { ok: false, error: 'Ese plato no está en la carta.' };
       var plato = String(p.Plato).trim(), nombres = {}; ings.forEach(function (i) { nombres[i.nombre.toLowerCase()] = i.nombre; });
       var items = (Array.isArray(b.items) ? b.items : []).slice(0, 30).map(function (x) { return { ing: nombres[String(x.ing || '').trim().toLowerCase()], cant: ppCant_(x.cant) }; }).filter(function (x) { return x.ing && x.cant > 0; });
-      ppBorrarFilas_(shR, nlLeer_(ss, 'Recetas').filter(function (r) { return ppMismo_(r.Plato, plato); }).map(function (r) { return r.row_number; }));
+      ppBorrarFilas_(shR, ppLeer_(ss, 'Recetas').filter(function (r) { return ppMismo_(r.Plato, plato); }).map(function (r) { return r.row_number; }));
       items.forEach(function (x) { nlAgregar_(ss, 'Recetas', { Plato: plato, Ingrediente: x.ing, Cantidad: x.cant }, 'Plato'); });
       return ver();
     }
@@ -394,14 +433,25 @@ function ppReservas_(b) {
     var ok = ppLock_(function () { ppCols_(ss.getSheetByName('Reservas'), ['Seña']); return nlActualizar_(ss, 'Reservas', 'ID', { ID: String(b.id || ''), 'Seña': est }, false); });
     if (!ok) return { ok: false, error: 'No encontré esa reserva.' };
   }
+  var numMesas = ppLeer_(ss, 'Códigos de mesa', true).map(function (r) { return ppPlata_(r.Mesa); }).filter(Boolean)
+    .filter(function (m, i, a) { return a.indexOf(m) === i; }).sort(function (a, b) { return a - b; });
+  if (op === 'mesa') {
+    var m = String(b.mesa || '').replace(/\D/g, '');
+    if (m && numMesas.indexOf(+m) < 0) return { ok: false, error: 'Esa mesa no existe en Códigos de mesa.' };
+    var okm = ppLock_(function () { ppCols_(ss.getSheetByName('Reservas'), ['Mesa']); return nlActualizar_(ss, 'Reservas', 'ID', { ID: String(b.id || ''), Mesa: m }, false); });
+    if (!okm) return { ok: false, error: 'No encontré esa reserva.' };
+  }
   var d0 = ppInicioHoy_(), off = Math.max(-30, Math.min(60, parseInt(b.dia, 10) || 0)), desde = d0 + off * 864e5;
-  var lista = nlLeer_(ss, 'Reservas').filter(function (r) { var t = ppCuando_(r.Fecha); return r.ID && t >= desde - 36e5 && t < desde + 864e5 - 36e5 && !/cancel/i.test(r.Estado || ''); })
+  var lista = ppLeer_(ss, 'Reservas').filter(function (r) { var t = ppCuando_(r.Fecha); return r.ID && t >= desde - 36e5 && t < desde + 864e5 - 36e5 && !/cancel/i.test(r.Estado || ''); })
     .map(function (r) { var se = ppSenaEstado_(r, s); return { id: String(r.ID), hora: String(r.Hora || '').slice(0, 5), nombre: String(r.Nombre || ''), personas: ppPlata_(r.Personas), sector: String(r.Sector || ''),
-      ocasion: String(r['Ocasión'] || ''), estado: String(r.Estado || 'Pendiente'), notas: String(r.Notas || ''), wa: String(r.WhatsApp || '').replace(/\D/g, ''), origen: String(r.Origen || ''), sena: se.estado, senaMonto: se.monto }; })
+      ocasion: String(r['Ocasión'] || ''), estado: String(r.Estado || 'Pendiente'), notas: String(r.Notas || ''), wa: String(r.WhatsApp || '').replace(/\D/g, ''), origen: String(r.Origen || ''), sena: se.estado, senaMonto: se.monto,
+      mesa: ppPlata_(r.Mesa) || 0, t: ppCuando_(r.Fecha) + ppMinutos_(r.Hora) * 6e4 }; })
     .sort(function (a, b) { return a.hora.localeCompare(b.hora); });
+  // Misma mesa con menos de 2 horas de diferencia: se avisa en el panel.
+  lista.forEach(function (x) { x.choca = !!x.mesa && !/lleg|no vino/i.test(x.estado) && lista.some(function (y) { return y !== x && y.mesa === x.mesa && !/lleg|no vino/i.test(y.estado) && Math.abs(y.t - x.t) < 2 * 36e5; }); });
   var semana = [];
   for (var i = 0; i < 7; i++) semana.push({ dia: i, etiqueta: i === 0 ? 'Hoy' : i === 1 ? 'Mañana' : PP_DIAS[new Date(d0 + i * 864e5 - 3 * 36e5).getUTCDay()] + ' ' + Utilities.formatDate(new Date(d0 + i * 864e5), PP_TZ, 'dd/MM') });
-  return { ok: true, dia: off, fecha: Utilities.formatDate(new Date(desde), PP_TZ, 'dd/MM/yyyy'), reservas: lista, semana: semana, sena: s,
+  return { ok: true, dia: off, fecha: Utilities.formatDate(new Date(desde), PP_TZ, 'dd/MM/yyyy'), reservas: lista, semana: semana, sena: s, mesas: numMesas,
     resumen: { n: lista.length, personas: lista.reduce(function (a, r) { return a + r.personas; }, 0), pendientes: lista.filter(function (r) { return r.estado === 'Pendiente'; }).length, senas: lista.filter(function (r) { return r.sena === 'Pendiente'; }).length } };
 }
 // Para el bot y el panel: si la reserva necesita seña, cuánto es y cómo pagarla.
@@ -417,7 +467,7 @@ function ppClientes_(b) {
   var ss = c.ss, pc = ppPuntosCfg_(c.cfg), op = String(b.op || 'ver');
   var gasto = {};
   ppPedidos_(ss, 0).forEach(function (p) { if (!p.wa || p.cancelado || p.estado !== 'Entregado') return; var g = gasto[p.wa] = gasto[p.wa] || { total: 0, n: 0, ult: 0 }; g.total += p.total; g.n++; g.ult = Math.max(g.ult, p.t); });
-  var lista = nlLeer_(ss, 'Clientes').filter(function (r) { return String(r.WhatsApp || '').replace(/\D/g, ''); }).map(function (r) {
+  var lista = ppLeer_(ss, 'Clientes').filter(function (r) { return String(r.WhatsApp || '').replace(/\D/g, ''); }).map(function (r) {
     var wa = String(r.WhatsApp).replace(/\D/g, ''), g = gasto[wa] || { total: 0, n: 0, ult: 0 }, canj = ppPlata_(r['Puntos canjeados']);
     var ganados = Math.floor(g.total / pc.cada);
     return { nombre: String(r.Nombre || ''), wa: wa, visitas: ppPlata_(r.Visitas), primer: String(r['Primer contacto'] || ''), gastado: g.total, pedidos: g.n,
@@ -614,6 +664,8 @@ var PP_CSS_ = [
   '.ayuda{font-size:13px;color:var(--mut);margin-bottom:10px;max-width:760px}',
   '.acc{display:flex;gap:8px;justify-content:flex-end;margin:-2px 0 12px;flex-wrap:wrap}',
   '.mesa .cod{font-size:28px;font-weight:800}.mesa .cod.sin{font-size:15px;color:var(--mut);font-weight:700}',
+  '.mesa.reservada{border-color:#D9B36C;background:#FFF9EE}.mesa.reservada .cod{color:#9A6B12}.mesa .resv{font-size:13px;color:#7A5410;background:#FBF0D9;border-radius:10px;padding:7px 10px;margin:8px 0;display:grid;gap:2px}',
+  'select.in.chico{padding:6px 8px;font-size:13px;min-width:104px;margin:0}select.in.mal{border-color:#C0392B}.mal-t{color:#C0392B;font-size:12px}',
   '.modal{display:none;position:fixed;inset:0;background:rgba(35,31,28,.5);z-index:50;align-items:flex-end;justify-content:center}.modal.on{display:flex}',
   '.caja{background:#fff;width:100%;max-width:580px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom))}@media(min-width:700px){.modal{align-items:center}.caja{border-radius:18px}}',
   '.mtop{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.mtop h3{font-size:18px;font-weight:800}.x{font-size:26px;line-height:1;background:none;border:0;cursor:pointer;color:var(--mut);padding:4px 8px}',
@@ -677,6 +729,79 @@ function ppCliente_() {
   var fallo = function (cont, r) { $(cont).innerHTML = '<div class="vacio">' + esc((r && r.error) || 'No se pudo cargar. Revisá la conexión.') + '</div>'; };
   var minDesde = function (hora) { var m = String(hora || '').match(/(\d{1,2}):(\d{2})/); if (!m) return 0; var d = new Date(), t = d.getHours() * 60 + d.getMinutes(), x = +m[1] * 60 + +m[2]; return Math.max(0, t - x < -60 ? t + 1440 - x : t - x); };
 
+  // ── Velocidad: cada pestaña muestra al instante lo último que se vio y se actualiza sola en segundo plano ──
+  var apiRed = window.api, CK = 'ppc1_' + D.slug + '_', MEM = {}, VUELO = {}, FRESCO = {};
+  var LEE = { salon_resumen: 1, salon_reservas: 1, salon_caja: 1, salon_promos: 1, salon_costos: 1, salon_clientes: 1, salon_ajustes: 1, salon_datos: 1, salon_horario: 1, salon_numeros: 1 };
+  var SOLO_MEM = { salon_clientes: 1 }; // los datos de clientes (WhatsApp) no se guardan en el dispositivo
+  var TAB_DE = { salon_resumen: 'inicio', salon_reservas: 'reservas', salon_caja: 'caja', salon_promos: 'promos', salon_costos: 'costos', salon_clientes: 'clientes', salon_ajustes: 'ajustes', salon_horario: 'horarios', salon_numeros: 'numeros' };
+  var esLectura = function (o) { return LEE[o.accion] && (!o.op || o.op === 'ver'); };
+  var clave = function (o) { return CK + JSON.stringify([o.accion, o.op || '', o.parte || '', o.dia || 0, o.dias || '']); };
+  var deCache = function (k, a) { if (MEM[k]) return MEM[k]; if (SOLO_MEM[a]) return null; try { var v = localStorage.getItem(k); return v ? (MEM[k] = JSON.parse(v)) : null; } catch (e) { return null; } };
+  var aCache = function (k, a, r) { MEM[k] = r; if (SOLO_MEM[a]) return; try { localStorage.setItem(k, JSON.stringify(r)); } catch (e) {} };
+  var vaciar = function () { MEM = {}; try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf(CK) === 0) localStorage.removeItem(k); }); } catch (e) {} };
+  var traer = function (o, k) {
+    if (VUELO[k]) return VUELO[k];
+    var a = o.accion, p = apiRed(JSON.parse(JSON.stringify(o))).then(function (r) { delete VUELO[k]; if (r && r.ok) aCache(k, a, r); return r; }, function (e) { delete VUELO[k]; throw e; });
+    return (VUELO[k] = p);
+  };
+  var escribiendo = function () { var x = document.activeElement; return x && /INPUT|TEXTAREA|SELECT/.test(x.tagName) && !(x.closest && x.closest('#modal')); };
+  window.api = function (o) {
+    if (!esLectura(o)) return apiRed(o).then(function (r) { if (r && r.ok) vaciar(); return r; });
+    var k = clave(o);
+    if (FRESCO[k]) { var f = FRESCO[k]; delete FRESCO[k]; return Promise.resolve(f); }
+    var viejo = deCache(k, o.accion), sondeo = o.accion === 'salon_datos' && !o.parte;
+    if (!viejo || (sondeo && ULTIMO)) return traer(o, k);
+    var antes = JSON.stringify(viejo);
+    traer(o, k).then(function (r) {
+      if (!r || !r.ok || JSON.stringify(r) === antes) return;
+      var t = sondeo ? 'ahora' : (o.accion === 'salon_datos' ? o.parte : TAB_DE[o.accion]);
+      if (sondeo) { FRESCO[k] = r; cargarAhora(); return; }
+      if (o.accion === 'salon_reservas' && TAB === 'mesas') { marcarMesas(r); return; }
+      if (t !== TAB || escribiendo() || (o.accion === 'salon_reservas' && (o.dia || 0) !== RSDIA)) return;
+      FRESCO[k] = r; cargarParte(TAB);
+    }).catch(function () {});
+    return Promise.resolve(viejo);
+  };
+  // Al abrir, trae de a una las demás pestañas para que después aparezcan al toque.
+  function precargar() {
+    var cola = [{ accion: 'salon_resumen' }, { accion: 'salon_reservas', dia: 0 }, { accion: 'salon_caja', op: 'ver' }, { accion: 'salon_datos', parte: 'mesas' }, { accion: 'salon_datos', parte: 'carta' },
+      { accion: 'salon_promos', op: 'ver' }, { accion: 'salon_costos', op: 'ver' }, { accion: 'salon_clientes' }, { accion: 'salon_ajustes' }, { accion: 'salon_datos', parte: 'opiniones' }, { accion: 'salon_horario', op: 'ver' }];
+    (function sig() { var o = cola.shift(); if (!o) return; var k = clave(o); (MEM[k] && o.accion !== 'salon_resumen' ? Promise.resolve() : traer(o, k)).catch(function () {}).then(function () { setTimeout(sig, 150); }); })();
+  }
+  if (!SOLO_COCINA) setTimeout(precargar, 1500);
+
+  // ── Mesas: muestra las reservadas de hoy ──
+  var dibMesasViejo = DIB.mesas;
+  DIB.mesas = function (r) { dibMesasViejo(r); api({ accion: 'salon_reservas', dia: 0 }).then(marcarMesas).catch(function () {}); };
+  function marcarMesas(rr) {
+    if (!rr || !rr.ok) return;
+    var ahora = new Date(), min = ahora.getHours() * 60 + ahora.getMinutes(), por = {};
+    rr.reservas.forEach(function (x) {
+      if (!x.mesa || /lleg|no vino|cancel/i.test(x.estado)) return;
+      var m = String(x.hora).match(/(\d{1,2}):(\d{2})/); if (m && +m[1] * 60 + +m[2] < min - 90) return;
+      (por[x.mesa] = por[x.mesa] || []).push(x);
+    });
+    // Las mesas libres (sin código) no siempre llegan en la lista vieja: se suman acá para poder abrirlas y verlas reservadas.
+    var cont = $('ms'), hay = {};
+    if (!cont) return;
+    cont.querySelectorAll('.card.mesa .big').forEach(function (b) { var m = b.textContent.match(/(\d+)/); if (m) hay[+m[1]] = 1; });
+    var falt = (rr.mesas || []).filter(function (m) { return !hay[m]; });
+    if (falt.length) {
+      var vac = cont.querySelector('.vacio'); if (vac) vac.remove();
+      falt.forEach(function (m) { var d = document.createElement('div'); d.className = 'card mesa'; d.innerHTML = '<div class="top"><span class="big">Mesa ' + m + '</span><span class="hora"></span></div><div class="cod sin">Libre</div><div class="pie"><span></span><button class="btn" data-cobrar="' + m + '" data-op="abrir">Abrir mesa</button></div>'; cont.appendChild(d); });
+      Array.prototype.slice.call(cont.querySelectorAll('.card.mesa')).sort(function (a, b) { return (+(a.querySelector('.big').textContent.match(/\d+/) || [0])[0]) - (+(b.querySelector('.big').textContent.match(/\d+/) || [0])[0]); }).forEach(function (c) { cont.appendChild(c); });
+      ligarCobrar(cont, function () {});
+    }
+    cont.querySelectorAll('.card.mesa').forEach(function (c) {
+      var n = (c.querySelector('.big') || {}).textContent || '', mm = n.match(/(\d+)/), q = c.querySelector('.resv'); if (q) q.remove();
+      c.classList.remove('reservada'); if (!mm || !por[+mm[1]]) return;
+      var lista = por[+mm[1]], d = document.createElement('div'); d.className = 'resv';
+      d.innerHTML = lista.map(function (x) { return '<div><b>Reservada ' + esc(x.hora) + '</b> · ' + esc(x.nombre.split(' ')[0] || 'Sin nombre') + ' · ' + x.personas + ' p.</div>'; }).join('');
+      var cod = c.querySelector('.cod'); if (cod && cod.classList.contains('sin')) { cod.textContent = 'Reservada'; c.classList.add('reservada'); }
+      c.insertBefore(d, c.querySelector('.pie'));
+    });
+  }
+
   // Navegación
   var tabViejo = window.tab;
   window.tab = function (t) {
@@ -728,7 +853,7 @@ function ppCliente_() {
     if (r.bajos.length) av.push(['costos', 'Se está acabando: ' + r.bajos.slice(0, 3).join(', ') + (r.bajos.length > 3 ? '…' : ''), 'Reponé o contá el stock.']);
     if (r.sinStock.length) av.push(['carta', r.sinStock.length + ' plato' + (r.sinStock.length === 1 ? '' : 's') + ' sin stock', r.sinStock.slice(0, 3).join(', ') + (r.sinStock.length > 3 ? '…' : '')]);
     h += '<div class="card c4"><h2>Para atender</h2>' + (av.length ? av.map(function (a) { return '<button class="aviso" data-ir="' + a[0] + '">' + I.alerta + '<span><b>' + esc(a[1]) + '</b><br><span class="meta">' + esc(a[2]) + '</span></span></button>'; }).join('') : '<div class="aviso ok">' + I.ok + '<span><b>Todo en orden</b><br><span class="meta">No hay nada pendiente.</span></span></div>') + '</div>';
-    h += '<div class="card c4"><div class="top2"><h2>Próximas reservas</h2><button class="btn sec chico" data-ir="reservas">Ver todas</button></div>' + (r.reservas.proximas.length ? r.reservas.proximas.map(function (x) { return '<div class="fila"><span class="hora">' + esc(x.hora) + '</span><span class="n">' + esc(x.nombre) + '</span><span class="meta">' + x.personas + ' p.</span><span class="' + cls(x.estado) + '">' + esc(x.estado) + '</span></div>'; }).join('') : '<div class="meta">No quedan reservas para hoy.</div>') + '</div>';
+    h += '<div class="card c4"><div class="top2"><h2>Próximas reservas</h2><button class="btn sec chico" data-ir="reservas">Ver todas</button></div>' + (r.reservas.proximas.length ? r.reservas.proximas.map(function (x) { return '<div class="fila"><span class="hora">' + esc(x.hora) + '</span><span class="n">' + esc(x.nombre) + '</span><span class="meta">' + x.personas + ' p.' + (x.mesa ? ' · Mesa ' + x.mesa : '') + '</span><span class="' + cls(x.estado) + '">' + esc(x.estado) + '</span></div>'; }).join('') : '<div class="meta">No quedan reservas para hoy.</div>') + '</div>';
     h += '<div class="card c4"><h2>Lo más vendido hoy</h2>' + (v.top.length ? barras(v.top, function (x) { return x.plato; }) : '<div class="meta">Todavía no hay ventas hoy.</div>') + '</div>';
     var tipos = Object.keys(v.porTipo);
     h += '<div class="card c4"><h2>Cómo pidieron</h2>' + (tipos.length ? barras(tipos.map(function (k) { return { t: k, n: v.porTipo[k] }; }), function (x) { return x.t; }) : '<div class="meta">Sin pedidos todavía.</div>') +
@@ -769,27 +894,37 @@ function ppCliente_() {
     if (!r.ok) return fallo('rs', r);
     var s = r.sena, h = '<div class="dias" style="margin-bottom:14px">' + r.semana.map(function (d) { return '<button data-dia="' + d.dia + '"' + (d.dia === r.dia ? ' class="on"' : '') + '>' + esc(d.etiqueta) + '</button>'; }).join('') + '</div>';
     h += '<div class="grid kpis">' + kpiP('Reservas', r.resumen.n, r.fecha) + kpiP('Personas', r.resumen.personas, '') + kpiP('Sin confirmar', r.resumen.pendientes, '') + (s.activa ? kpiP('Seña pendiente', r.resumen.senas, pesos(s.monto) + ' por persona desde ' + s.desde) : '') + '</div>';
-    h += r.reservas.length ? '<div class="tw"><table class="tabla"><thead><tr><th>Hora</th><th>Nombre</th><th class="r">Personas</th><th>Sector</th><th>Estado</th>' + (s.activa ? '<th>Seña</th>' : '') + '<th></th></tr></thead><tbody>' + r.reservas.map(function (x) {
+    h += r.reservas.length ? '<div class="tw"><table class="tabla"><thead><tr><th>Hora</th><th>Nombre</th><th class="r">Personas</th><th>Mesa</th><th>Sector</th><th>Estado</th>' + (s.activa ? '<th>Seña</th>' : '') + '<th></th></tr></thead><tbody>' + r.reservas.map(function (x) {
       var b = '';
       if (x.estado === 'Pendiente') b += boton('Reservas', x.id, 'Confirmada', 'Confirmar', true);
       if (r.dia === 0 && (x.estado === 'Pendiente' || x.estado === 'Confirmada')) b += boton('Reservas', x.id, 'Llegó') + boton('Reservas', x.id, 'No vino', 'No vino', true);
       var msj = x.sena === 'Pendiente' ? 'Hola ' + x.nombre.split(' ')[0] + ', para confirmar tu reserva de ' + x.personas + ' personas a las ' + x.hora + ' te pedimos una seña de ' + pesos(x.senaMonto) + (s.link ? ': ' + s.link : s.alias ? '. Alias: ' + s.alias : '.') : '';
       var sena = s.activa ? '<td>' + (x.sena ? '<span class="' + cls(x.sena) + '">' + esc(x.sena) + (x.senaMonto && x.sena !== 'Sin seña' ? ' · ' + pesos(x.senaMonto) : '') + '</span>' : '<span class="meta">—</span>') +
         (x.sena === 'Pendiente' ? ' <button class="btn sec chico" data-sena="' + esc(x.id) + '" data-se="Pagada">Pagada</button>' : '') + '</td>' : '';
-      return '<tr><td class="hora">' + esc(x.hora || '--:--') + '</td><td><span class="n">' + esc(x.nombre || 'Sin nombre') + '</span>' + (x.notas ? '<div class="meta">' + esc(x.notas) + '</div>' : '') + '</td><td class="r">' + x.personas + '</td><td>' + esc([x.sector, x.ocasion].filter(Boolean).join(' · ')) + '</td>' +
+      return '<tr><td class="hora">' + esc(x.hora || '--:--') + '</td><td><span class="n">' + esc(x.nombre || 'Sin nombre') + '</span>' + (x.notas ? '<div class="meta">' + esc(x.notas) + '</div>' : '') + '</td><td class="r">' + x.personas + '</td><td>' + selMesa(r.mesas, x) + '</td><td>' + esc([x.sector, x.ocasion].filter(Boolean).join(' · ')) + '</td>' +
         '<td><span class="' + cls(x.estado) + '">' + esc(x.estado) + '</span></td>' + sena + '<td><div class="btns" style="justify-content:flex-end">' + (x.wa ? '<a class="btn sec chico" href="https://wa.me/' + esc(x.wa) + (msj ? '?text=' + encodeURIComponent(msj) : '') + '" target="_blank" rel="noopener">' + (msj ? 'Pedir seña' : 'WhatsApp') + '</a>' : '') + b + '</div></td></tr>';
     }).join('') + '</tbody></table></div>' : '<div class="vacio">No hay reservas para ' + (r.dia === 0 ? 'hoy' : 'ese día') + '.</div>';
     $('rs').innerHTML = h; $('nr').textContent = r.reservas.length;
     if (r.dia === 0) badge('reservas', r.reservas.filter(function (x) { return x.estado === 'Pendiente' || x.estado === 'Confirmada'; }).length);
     $('rs').querySelectorAll('[data-dia]').forEach(function (b) { b.onclick = function () { RSDIA = +b.getAttribute('data-dia'); cargarParte('reservas'); }; });
     $('rs').querySelectorAll('[data-sena]').forEach(function (b) { b.onclick = function () { b.disabled = true; api({ accion: 'salon_reservas', op: 'sena', id: b.getAttribute('data-sena'), estado: b.getAttribute('data-se'), dia: RSDIA }).then(function (x) { if (!x.ok) { b.disabled = false; aviso(x.error); return; } aviso('Seña marcada como pagada'); dibujarReservas2(x); }); }; });
+    $('rs').querySelectorAll('[data-rmesa]').forEach(function (sel) { sel.onchange = function () { sel.disabled = true; api({ accion: 'salon_reservas', op: 'mesa', id: sel.getAttribute('data-rmesa'), mesa: sel.value, dia: RSDIA }).then(function (x) { if (!x.ok) { sel.disabled = false; aviso(x.error); return; } aviso(sel.value ? 'Mesa ' + sel.value + ' apartada' : 'Mesa liberada'); dibujarReservas2(x); }).catch(function () { sel.disabled = false; aviso('Sin conexión. Probá de nuevo.'); }); }; });
     ligar($('rs'), function () { cargarParte('reservas'); });
+    RSUL = r;
+  }
+  var RSUL = null;
+  function selMesa(mesas, x) {
+    if (!mesas || !mesas.length) return '<span class="meta">—</span>';
+    return '<select class="in chico' + (x.choca ? ' mal' : '') + '" data-rmesa="' + esc(x.id) + '" aria-label="Mesa de ' + esc(x.nombre) + '"><option value="">Sin mesa</option>' + mesas.map(function (m) { return '<option value="' + m + '"' + (m === x.mesa ? ' selected' : '') + '>Mesa ' + m + '</option>'; }).join('') + '</select>' + (x.choca ? '<div class="meta mal-t">Se superpone con otra reserva</div>' : '');
   }
   window.nuevaReserva = function () {
     var d = new Date(), hh = String(Math.min(23, d.getHours() + 1)).padStart(2, '0') + ':00', iso = function (x) { return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
     var dd = new Date(Date.now() + RSDIA * 864e5);
-    abrir('Cargar reserva', '<label class="f" for="r-n">Nombre</label><input class="in" id="r-n" maxlength="60" autocomplete="off"><div class="fila3"><div><label class="f" for="r-f">Día</label><input class="in" id="r-f" type="date" value="' + iso(dd) + '" min="' + iso(d) + '"></div><div><label class="f" for="r-h">Hora</label><input class="in" id="r-h" type="time" value="' + hh + '"></div><div><label class="f" for="r-p">Personas</label><input class="in" id="r-p" type="number" min="1" max="60" value="2"></div></div><label class="f" for="r-s">Sector (opcional)</label><input class="in" id="r-s" maxlength="40" placeholder="Salón, terraza…"><label class="f" for="r-w">WhatsApp (opcional)</label><input class="in" id="r-w" inputmode="tel" placeholder="11 2345 6789"><label class="f" for="r-o">Notas (opcional)</label><input class="in" id="r-o" maxlength="200">',
-      function () { var f = val('r-f').split('-'); return api({ accion: 'salon_reserva', form: { nombre: val('r-n'), fecha: f.length === 3 ? f[2] + '/' + f[1] + '/' + f[0] : '', hora: val('r-h'), personas: val('r-p'), sector: val('r-s'), wa: val('r-w'), notas: val('r-o') } }).then(function (r) { if (r.ok) cargarParte('reservas'); return r; }); });
+    abrir('Cargar reserva', '<label class="f" for="r-n">Nombre</label><input class="in" id="r-n" maxlength="60" autocomplete="off"><div class="fila3"><div><label class="f" for="r-f">Día</label><input class="in" id="r-f" type="date" value="' + iso(dd) + '" min="' + iso(d) + '"></div><div><label class="f" for="r-h">Hora</label><input class="in" id="r-h" type="time" value="' + hh + '"></div><div><label class="f" for="r-p">Personas</label><input class="in" id="r-p" type="number" min="1" max="60" value="2"></div></div>' + (RSUL && RSUL.mesas && RSUL.mesas.length ? '<label class="f" for="r-m">Mesa (opcional)</label><select class="in" id="r-m"><option value="">Sin mesa por ahora</option>' + RSUL.mesas.map(function (m) { return '<option value="' + m + '">Mesa ' + m + '</option>'; }).join('') + '</select>' : '') + '<label class="f" for="r-s">Sector (opcional)</label><input class="in" id="r-s" maxlength="40" placeholder="Salón, terraza…"><label class="f" for="r-w">WhatsApp (opcional)</label><input class="in" id="r-w" inputmode="tel" placeholder="11 2345 6789"><label class="f" for="r-o">Notas (opcional)</label><input class="in" id="r-o" maxlength="200">',
+      function () { var f = val('r-f').split('-'); return api({ accion: 'salon_reserva', form: { nombre: val('r-n'), fecha: f.length === 3 ? f[2] + '/' + f[1] + '/' + f[0] : '', hora: val('r-h'), personas: val('r-p'), sector: val('r-s'), wa: val('r-w'), notas: val('r-o') } }).then(function (r) {
+        var m = $('r-m') ? $('r-m').value : '';
+        if (r.ok && m && r.id) return api({ accion: 'salon_reservas', op: 'mesa', id: r.id, mesa: m, dia: RSDIA }).then(function (x) { if (x.ok) dibujarReservas2(x); return { ok: true }; });
+        if (r.ok) cargarParte('reservas'); return r; }); });
   };
 
   // ── Caja ──
