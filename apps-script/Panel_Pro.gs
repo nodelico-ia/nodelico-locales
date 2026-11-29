@@ -490,7 +490,8 @@ function ppClientes_(b) {
 }
 
 // ── Ajustes del panel: seña, puntos y datos de cobro ──
-var PP_AJUSTES = ['sena_activa', 'sena_por_persona', 'sena_desde_personas', 'sena_link', 'alias_pago', 'puntos_activa', 'puntos_cada', 'puntos_canje', 'puntos_premio'];
+var PP_AJUSTES = ['sena_activa', 'sena_por_persona', 'sena_desde_personas', 'sena_link', 'alias_pago', 'puntos_activa', 'puntos_cada', 'puntos_canje', 'puntos_premio',
+  'envio_base', 'envio_por_km', 'envio_km_max', 'mp_cobro', 'meta_pixel_id', 'google_analytics_id'];
 function ppAjustes_(b) {
   var c = exLocal_(b); if (c.error) return { ok: false, error: c.error };
   if (String(b.op || 'ver') === 'guardar') {
@@ -499,8 +500,11 @@ function ppAjustes_(b) {
     ppLock_(function () {
       PP_AJUSTES.forEach(function (k) {
         if (!Object.prototype.hasOwnProperty.call(v, k)) return;
-        var x = /_activa$/.test(k) ? (v[k] ? 'Sí' : 'No') : /link/.test(k) ? String(v[k] || '').trim().slice(0, 300) : ppTxt_(v[k], 120);
-        if (/(por_persona|desde|cada|canje)$/.test(k)) x = String(ppPlata_(x) || '');
+        var x = /_activa$|^mp_cobro$/.test(k) ? (v[k] ? 'Sí' : 'No') : /link/.test(k) ? String(v[k] || '').trim().slice(0, 300) : ppTxt_(v[k], 120);
+        if (/(por_persona|desde|cada|canje)$|^envio_(base|por_km)$/.test(k)) x = String(ppPlata_(x) || '');
+        if (k === 'envio_km_max') x = String(x).replace(/[^0-9.,]/g, '').slice(0, 6);
+        if (k === 'meta_pixel_id') x = String(x).replace(/\D/g, '').slice(0, 20);
+        if (k === 'google_analytics_id') x = String(x).toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 20);
         nlActualizar_(c.ss, 'Configuración', 'Clave', { Clave: k, Valor: x }, true);
       });
     });
@@ -782,7 +786,7 @@ function PP_panel_(viejo, V, L) {
     sec('reservas', '<div class="acc"><button class="btn acc" id="nueva-rs">' + I.mas + 'Cargar reserva</button></div><div id="rs"><div class="vacio">Cargando…</div></div><b id="nr" hidden></b>') +
     sec('caja', '<div id="cj"><div class="vacio">Cargando la caja…</div></div>') +
     sec('numeros', '<div class="acc" id="nm-per"></div><div id="nm"><div class="vacio">Cargando…</div></div>') +
-    sec('carta', '<p class="ayuda">Tocá el nombre de un plato para cambiarlo. El botón de la derecha lo marca sin stock: en la carta aparece como "Sin stock hoy" y no se puede pedir.</p><div class="acc"><button class="btn acc" id="nuevo-pl">' + I.mas + 'Agregar plato</button></div><div id="ct"><div class="vacio">Cargando…</div></div>') +
+    sec('carta', '<p class="ayuda">Tocá el nombre de un plato para cambiarlo. El botón de la derecha lo marca sin stock: en la carta aparece como "Sin stock hoy" y no se puede pedir.</p><div class="acc"><a class="btn sec" id="carta-pdf" target="_blank" rel="noopener">' + I.libro + 'Carta en PDF</a><button class="btn acc" id="nuevo-pl">' + I.mas + 'Agregar plato</button></div><div id="ct"><div class="vacio">Cargando…</div></div>') +
     sec('promos', '<div class="acc"><button class="btn acc" id="nueva-pr">' + I.mas + 'Nueva promo</button></div><div id="pr"><div class="vacio">Cargando…</div></div>') +
     sec('costos', '<div class="sub" id="cs-sub"><button data-s="platos" class="on">Platos y margen</button><button data-s="ing">Ingredientes y stock</button></div><div id="cs"><div class="vacio">Cargando…</div></div>') +
     sec('clientes', '<div id="cl"><div class="vacio">Cargando…</div></div>') +
@@ -889,6 +893,7 @@ var PP_CSS_ = [
   '.acc{display:flex;gap:8px;justify-content:flex-end;margin:-2px 0 12px;flex-wrap:wrap}',
   '.mesa .cod{font-size:28px;font-weight:800}.mesa .cod.sin{font-size:15px;color:var(--mut);font-weight:700}',
   '.mesa.reservada{border-color:#D9B36C;background:#FFF9EE}.mesa.reservada .cod{color:#9A6B12}.mesa .resv{font-size:13px;color:#7A5410;background:#FBF0D9;border-radius:10px;padding:7px 10px;margin:8px 0;display:grid;gap:2px}',
+  '.pagado{background:#E3F1E6;color:#1F7A3A;font-size:12px;font-weight:800;border-radius:99px;padding:3px 10px;align-self:flex-start}',
   'button.link{background:none;border:0;padding:0;color:var(--acc);font:inherit;font-weight:700;cursor:pointer;text-decoration:underline}',
   'select.in.chico{padding:6px 8px;font-size:13px;min-width:104px;margin:0}select.in.mal{border-color:#C0392B}.mal-t{color:#C0392B;font-size:12px}',
   '.modal{display:none;position:fixed;inset:0;background:rgba(35,31,28,.5);z-index:50;align-items:flex-end;justify-content:center}.modal.on{display:flex}',
@@ -1122,7 +1127,15 @@ function ppCliente_() {
     return cpViejo(p);
   };
   var daViejo = window.dibujarAhora;
-  window.dibujarAhora = function (r) { ULTIMO = r; daViejo(r); dibujarCocina(r); };
+  window.dibujarAhora = function (r) { ULTIMO = r; daViejo(r); dibujarCocina(r); sellarPagados(r); };
+  // Sello "Pagado" cuando Mercado Pago confirmó el pago (columna Pagado de Pedidos).
+  function sellarPagados(r) {
+    var cards = $('pd') ? $('pd').children : [];
+    (r.pedidos || []).forEach(function (x, i) {
+      var c = cards[i]; if (!c || !/^s[ií]/i.test(String(x.pagado || ''))) return;
+      var t = c.querySelector('.top'); if (t && !t.querySelector('.pagado')) { var s = document.createElement('span'); s.className = 'pagado'; s.textContent = 'Pagado'; s.title = String(x.pagado); t.appendChild(s); }
+    });
+  }
 
   // ── Inicio ──
   function delta(a, b) { if (!b) return a ? '<span class="delta up">Primer día con ventas</span>' : ''; var d = Math.round((a - b) / b * 100); return '<span class="delta ' + (d >= 0 ? 'up' : 'down') + '">' + (d >= 0 ? '▲ ' : '▼ ') + Math.abs(d) + '% contra ayer</span>'; }
@@ -1377,6 +1390,9 @@ function ppCliente_() {
       '<div class="card c6">' + sw('a-pa', 'Puntos para clientes', 'Cada compra entregada suma puntos. Cuando llegan al número, les das el premio.', v.puntos_activa) +
       '<div class="fila2">' + inp('a-pc', 'Pesos por cada punto', v.puntos_cada, '1000', 'numeric') + inp('a-pn', 'Puntos para el premio', v.puntos_canje, '100', 'numeric') + '</div>' +
       inp('a-pp', 'Premio', v.puntos_premio, 'Postre o café gratis') + '</div>' +
+      '<div class="card c6"><h2>Delivery</h2><p class="meta" style="margin:-4px 0 10px">Si cargás el precio por km, el envío se calcula solo por la distancia desde el local.</p><div class="fila3">' + inp('a-eb', 'Envío base ($)', v.envio_base, '1000', 'numeric') + inp('a-ek', 'Por km ($)', v.envio_por_km, '300', 'numeric') + inp('a-em', 'Hasta cuántos km', v.envio_km_max, '5', 'decimal') + '</div></div>' +
+      '<div class="card c6">' + sw('a-mp', 'Cobro con Mercado Pago', 'El pedido trae el link de pago del local y se marca Pagado solo cuando Mercado Pago lo confirma.', v.mp_cobro) +
+      '<div class="fila2">' + inp('a-px', 'Meta Pixel (opcional)', v.meta_pixel_id, 'Solo números', 'numeric') + inp('a-ga', 'Google Analytics (opcional)', v.google_analytics_id, 'G-XXXXXXX') + '</div><p class="meta">Para medir las visitas a tu página en Instagram/Facebook y Google.</p></div>' +
       '<div class="card c12"><h2>Pantallas</h2><div class="btns"><a class="btn sec" id="a-kds" target="_blank" rel="noopener">' + I.pantalla + 'Pantalla de cocina</a><a class="btn sec" id="a-qr" target="_blank" rel="noopener">' + I.qr + 'Imprimir QR de mesas</a></div><p class="meta">La pantalla de cocina muestra solo las comandas, en grande. Abrila en la tablet de la cocina y agregala a la pantalla de inicio.</p></div>' +
       '</div><div class="acc" style="margin-top:16px"><button class="btn acc" id="a-g">Guardar ajustes</button></div>' +
       (ROL === 'Dueño' ? '<div class="card" id="eq" style="margin-top:18px"><div class="meta">Cargando el equipo…</div></div><div class="card" id="hi" style="margin-top:18px"><div class="meta">Cargando el historial…</div></div>' : '');
@@ -1384,7 +1400,7 @@ function ppCliente_() {
     $('a-kds').href = D.panel + '&vista=cocina'; $('a-qr').href = D.panel + '&vista=qr';
     $('a-g').onclick = function () {
       var b = this; b.disabled = true; b.textContent = 'Guardando…';
-      api({ accion: 'salon_ajustes', op: 'guardar', valores: { sena_activa: $('a-sa').checked, sena_por_persona: val('a-sm'), sena_desde_personas: val('a-sd'), sena_link: val('a-sl'), alias_pago: val('a-al'), puntos_activa: $('a-pa').checked, puntos_cada: val('a-pc'), puntos_canje: val('a-pn'), puntos_premio: val('a-pp') } })
+      api({ accion: 'salon_ajustes', op: 'guardar', valores: { sena_activa: $('a-sa').checked, sena_por_persona: val('a-sm'), sena_desde_personas: val('a-sd'), sena_link: val('a-sl'), alias_pago: val('a-al'), puntos_activa: $('a-pa').checked, puntos_cada: val('a-pc'), puntos_canje: val('a-pn'), puntos_premio: val('a-pp'), envio_base: val('a-eb'), envio_por_km: val('a-ek'), envio_km_max: val('a-em'), mp_cobro: $('a-mp').checked, meta_pixel_id: val('a-px'), google_analytics_id: val('a-ga') } })
         .then(function (x) { b.disabled = false; b.textContent = 'Guardar ajustes'; if (!x.ok) { aviso(x.error); return; } aviso('Ajustes guardados'); dibujarAjustes(x); })
         .catch(function () { b.disabled = false; b.textContent = 'Guardar ajustes'; aviso('Sin conexión. Probá de nuevo.'); });
     };
@@ -1400,6 +1416,7 @@ function ppCliente_() {
   document.querySelectorAll('#cs-sub button').forEach(function (b) { b.onclick = function () { CSSUB = b.getAttribute('data-s'); subCostos(); }; });
   var ak = $('abrir-cocina'); if (ak) ak.href = D.panel + '&vista=cocina';
   var iq = $('imp-qr'); if (iq) iq.href = D.panel + '&vista=qr';
+  var cp = $('carta-pdf'); if (cp) cp.href = D.api + (D.api.indexOf('?') < 0 ? '?' : '&') + 'ml=carta_pdf&l=' + encodeURIComponent(D.slug);
   setInterval(function () { if (ULTIMO) dibujarCocina(ULTIMO); }, 30000);
   setInterval(function () { if (TAB === 'inicio' && !document.hidden) cargarParte('inicio'); }, 60000);
   if (PERMITIDAS) {

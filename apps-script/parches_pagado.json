@@ -1,0 +1,7 @@
+[
+ {
+  "archivo": "Pagina_Local.gs",
+  "buscar": "dir: String(r['Dirección'] || ''), pago: String(r.Pago || '') }));",
+  "poner": "dir: String(r['Dirección'] || ''), pago: String(r.Pago || ''), pagado: String(r.Pagado || '') }));"
+ }
+]
