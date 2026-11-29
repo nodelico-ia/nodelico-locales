@@ -3,11 +3,11 @@
   var API = 'https://script.google.com/macros/s/AKfycbx7qBAbwg5OuGm5tDULg-ppLI8558DyZEJayItlEAmviXvdeGHoxf6yCFvrkpmOX-AAfQ/exec';
   var DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
   var TIPOS = {
-    restaurante: ['Restaurante', 'Bar', 'Cafetería', 'Pizzería / delivery', 'Heladería', 'Otro'],
+    restaurante: ['Restaurante', 'Bar', 'Cafetería', 'Pizzería / delivery', 'Heladería', 'Vinoteca', 'Otro'],
     turnos: ['Peluquería', 'Estética', 'Uñas', 'Spa', 'Barbería', 'Cancha / complejo', 'Otro']
   };
   // Tipos con botón propio en el paso 1: no se mezclan con la lista de peluquería y estética.
-  var PROPIOS = ['Barbería', 'Cancha / complejo'];
+  var PROPIOS = ['Barbería', 'Cancha / complejo', 'Vinoteca'];
   var esCancha = function () { return S.tipo === 'Cancha / complejo'; };
   var q = new URLSearchParams(location.search);
   var INV = (q.get('inv') || '').trim(), ADMIN = (q.get('k') || '').trim();
@@ -51,7 +51,7 @@
       $('estadoInv').className = 'nota ok';
       $('estadoInv').textContent = o.para ? 'Invitación para ' + o.para + '. ¡Bienvenido!' : 'Tu invitación está lista.';
       if (o.para && !$('nombre').value) $('nombre').value = o.para;
-      if (o.rubro && !S.rubro) elegirRubro(/turno|pelu|est[eé]tica|u[ñn]as|spa|barber|cancha|complejo|p[aá]del|f[uú]tbol/i.test(o.rubro) ? 'turnos' : 'restaurante', /barber/i.test(o.rubro) ? 'Barbería' : (/cancha|complejo|p[aá]del|f[uú]tbol/i.test(o.rubro) ? 'Cancha / complejo' : ''));
+      if (o.rubro && !S.rubro) elegirRubro(/turno|pelu|est[eé]tica|u[ñn]as|spa|barber|cancha|complejo|p[aá]del|f[uú]tbol/i.test(o.rubro) ? 'turnos' : 'restaurante', /barber/i.test(o.rubro) ? 'Barbería' : (/cancha|complejo|p[aá]del|f[uú]tbol/i.test(o.rubro) ? 'Cancha / complejo' : (/vino|bodega|licorer|bebida/i.test(o.rubro) ? 'Vinoteca' : '')));
       $('empezar').disabled = false;
     }).catch(function () { $('estadoInv').className = 'nota mal'; $('estadoInv').textContent = 'No pudimos revisar la invitación. Revisá la conexión y recargá.'; });
   }
@@ -62,11 +62,11 @@
     if (S.rubro && S.rubro !== rubro) S.horario = {};
     S.rubro = rubro;
     [].forEach.call(document.querySelectorAll('.opcion'), function (b) {
-      b.classList.toggle('on', b.getAttribute('data-rubro') === rubro && (rubro === 'restaurante' || (PROPIOS.indexOf(tipo) >= 0 ? b.getAttribute('data-tipo') === tipo : PROPIOS.indexOf(b.getAttribute('data-tipo')) < 0)));
+      b.classList.toggle('on', b.getAttribute('data-rubro') === rubro && (PROPIOS.indexOf(tipo) >= 0 ? b.getAttribute('data-tipo') === tipo : PROPIOS.indexOf(b.getAttribute('data-tipo')) < 0));
     });
     var sel = $('tipo'), lista = TIPOS[rubro].slice();
     if (PROPIOS.indexOf(tipo) >= 0) lista = [tipo];
-    else if (rubro === 'turnos') lista = lista.filter(function (x) { return PROPIOS.indexOf(x) < 0; });
+    else lista = lista.filter(function (x) { return PROPIOS.indexOf(x) < 0; });
     sel.innerHTML = lista.map(function (t) { return '<option>' + t + '</option>'; }).join('');
     sel.value = tipo && lista.indexOf(tipo) >= 0 ? tipo : (S.tipo && lista.indexOf(S.tipo) >= 0 ? S.tipo : lista[0]);
     S.tipo = sel.value;
@@ -83,11 +83,16 @@
     var rest = S.rubro === 'restaurante';
     $('funRest').hidden = !rest;
     $('bloqueProfes').hidden = rest;
-    $('listaTitulo').textContent = rest ? 'Tu carta' : 'Tus servicios';
-    $('listaAyuda').textContent = rest
+    var vino = S.tipo === 'Vinoteca';
+    $('listaTitulo').textContent = vino ? 'Tu catálogo' : rest ? 'Tu carta' : 'Tus servicios';
+    $('listaAyuda').textContent = vino
+      ? 'Pegalo como lo tengas: un producto por línea con su precio. Los títulos (Tintos, Blancos, Espumantes…) arman las secciones.'
+      : rest
       ? 'Pegala como la tengas: un plato por línea con su precio. Los títulos (Entradas, Postres…) arman las secciones.'
       : 'Uno por línea, con duración y precio. Los títulos arman las secciones. Si el precio varía, poné "desde".';
-    $('lista').placeholder = rest
+    $('lista').placeholder = vino
+      ? 'Tintos\nMalbec Reserva 750 ml - Valle de Uco - $14.500\nCabernet Franc 750 ml $19.800\n\nBlancos\nTorrontés 750 ml $8.900\n\nEspumantes\nExtra Brut 750 ml $16.700'
+      : rest
       ? 'Entradas\nProvoleta con orégano $9.500\nEmpanada de carne $2.200\n\nPrincipales\nMilanesa napolitana con papas - $16.500\n\nBebidas\nAgua sin gas $2.500'
       : (esCancha()
         ? 'Fútbol\nFútbol 5 (1 hora) - 60 min - $42.000\nFútbol 5 (1 h 30) - 90 min - $60.000\n\nPádel\nPádel (1 hora) - 60 min - $24.000'
@@ -176,7 +181,7 @@
     var items = parsear($('lista').value, S.rubro === 'turnos');
     if (!items.length) { $('vistaLista').innerHTML = ''; return; }
     var rest = S.rubro !== 'turnos';
-    var h = '<b>' + items.length + (rest ? ' platos' : ' servicios') + '</b>, así se van a ver.' + (rest ? ' Si querés, tocá «+ Foto» para sumar la foto de un plato.' : '') + '<table>', c = null;
+    var h = '<b>' + items.length + (S.tipo === 'Vinoteca' ? ' productos' : rest ? ' platos' : ' servicios') + '</b>, así se van a ver.' + (rest ? ' Si querés, tocá «+ Foto» para sumar la foto de ' + (S.tipo === 'Vinoteca' ? 'un producto.' : 'un plato.') : '') + '<table>', c = null;
     items.slice(0, 60).forEach(function (it) {
       if (it.cat !== c) { c = it.cat; if (c) h += '<tr class="cat"><td colspan="' + (rest ? 3 : 2) + '">' + esc(c) + '</td></tr>'; }
       var f = rest ? FOTOS[it.nombre.toLowerCase()] : '';

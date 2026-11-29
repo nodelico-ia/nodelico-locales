@@ -121,6 +121,22 @@ const json = (r, o) => r.fulfill({ status: 200, contentType: 'application/json',
     await p.close();
   }
 
+  console.log('Elegir vinoteca');
+  {
+    const { p, errores } = await pagina(nav, r => json(r, { ok: true }));
+    await p.goto(BASE + 'alta.html?k=PRUEBA');
+    await p.click('#empezar');
+    await p.click('[data-tipo="Vinoteca"]');
+    ok(await p.evaluate(() => document.querySelector('[data-tipo="Vinoteca"]').classList.contains('on') && !document.querySelector('.opcion[data-rubro="restaurante"]:not([data-tipo])').classList.contains('on')), 'marca solo Vinoteca');
+    ok(await p.isHidden('#campoTipo'), 'no pide elegir otro tipo');
+    await p.click('.opcion[data-rubro="restaurante"]:not([data-tipo])');
+    ok(!(await p.$$eval('#tipo option', o => o.map(x => x.textContent))).includes('Vinoteca'), 'Restaurante no ofrece Vinoteca en la lista');
+    await p.click('[data-tipo="Vinoteca"]');
+    ok(/catálogo/.test(await p.textContent('#listaTitulo')) && /Tintos/.test(await p.getAttribute('#lista', 'placeholder')), 'pide el catálogo con ejemplo de vinos');
+    ok(!errores.length, 'sin errores de JavaScript ' + errores.join(' | '));
+    await p.close();
+  }
+
   console.log('Demos');
   {
     const pedidas = [];
@@ -134,6 +150,8 @@ const json = (r, o) => r.fulfill({ status: 200, contentType: 'application/json',
     ok((await p.getAttribute('#vista', 'src')) === 'index.html?l=complejo-ficticio', 'muestra la demo de canchas');
     await p.click('[data-r="estetica"]');
     ok((await p.getAttribute('#vista', 'src')) === 'index.html?l=salvia-estetica', 'muestra la demo de estética');
+    await p.click('[data-r="vino"]');
+    ok((await p.getAttribute('#vista', 'src')) === 'index.html?l=vinoteca-ficticia', 'muestra la demo de vinoteca');
     ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'sin scroll horizontal en el celular');
     ok(!errores.length, 'sin errores de JavaScript ' + errores.join(' | '));
     await p.close();
