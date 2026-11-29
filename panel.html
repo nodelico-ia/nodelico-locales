@@ -9,6 +9,9 @@
 <script>
 // Guarda local y código en este equipo para que el ícono instalado abra directo.
 var p = new URLSearchParams(location.search), g = {};
+// En nombre.nodelico.com el local sale del subdominio.
+var nlSub = location.hostname.match(/^([a-z0-9-]+)\.nodelico\.com$/);
+if (nlSub && nlSub[1] !== 'local' && nlSub[1] !== 'www' && !p.get('l')) p.set('l', nlSub[1]);
 try { g = JSON.parse(localStorage.getItem('nl_panel') || '{}'); } catch (e) {}
 if (!p.get('l') && g.l) { p.set('l', g.l); p.set('k', g.k || ''); }
 if (!p.get('vista')) p.set('vista', 'salon');
