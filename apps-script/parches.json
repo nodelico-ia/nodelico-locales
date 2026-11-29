@@ -1,0 +1,15 @@
+{
+ "Pagina_Local.gs": [
+  ["else if (['salon', 'manifest', 'icono', 'qr'].includes(q.vista)) tipo = 'salon';", "else if (['salon', 'manifest', 'icono', 'qr', 'cocina'].includes(q.vista)) tipo = 'salon';"],
+  ["return [{ json: { ct: 'text/html; charset=utf-8', body: html } }];\n\n}\nfunction N_aviso_cliente", "return [{ json: { ct: 'text/html; charset=utf-8', body: typeof PP_panel_ === 'function' ? PP_panel_(html, V, L) : html } }];\n\n}\nfunction N_aviso_cliente"],
+  ["    return { html: r.html, titulo: L.slug };", "    return { html: typeof ppPaginaPromos_ === 'function' ? ppPaginaPromos_(r.html, ss) : r.html, titulo: L.slug };"],
+  ["    if (r.destino === 'error') return { resp: r.resp };\n    conLock(function () { nlAgregar_(ss, r.destino === 'pedido' ? 'Pedidos' : 'Mesas', r.fila, 'ID'); });", "    if (r.destino === 'error') return { resp: r.resp };\n    if (r.destino === 'pedido' && typeof ppPromoFila_ === 'function') ppPromoFila_(ss, r);\n    conLock(function () { nlAgregar_(ss, r.destino === 'pedido' ? 'Pedidos' : 'Mesas', r.fila, 'ID'); });"],
+  ["      if (r.destino === 'error') return { resp: r.resp };\n      conLock(function () { nlAgregar_(ss, 'Pedidos', r.fila, 'ID'); });", "      if (r.destino === 'error') return { resp: r.resp };\n      if (typeof ppPromoFila_ === 'function') ppPromoFila_(ss, r);\n      conLock(function () { nlAgregar_(ss, 'Pedidos', r.fila, 'ID'); });"]
+ ],
+ "Bot.gs": [
+  ["  const envio = entrega === 'Delivery' ? tuNum_(cfg.costo_envio) : 0;", "  const promo = typeof ppDescuento_ === 'function' ? ppDescuento_(ss, lineas.join(', ')) : { descuento: 0, texto: '' };\n  total = Math.max(0, total - promo.descuento);\n  const envio = entrega === 'Delivery' ? tuNum_(cfg.costo_envio) : 0;"],
+  ["    Notas: (String(b.nota || '').slice(0, 250) + (envio ? ' · Incluye envío ' + tuPlata_(envio) : '')).replace(/^ · /, '') }, 'ID'));", "    Notas: (String(b.nota || '').slice(0, 250) + (envio ? ' · Incluye envío ' + tuPlata_(envio) : '') + (promo.texto ? ' · ' + promo.texto : '')).replace(/^ · /, '') }, 'ID'));"],
+  ["  return { ok: true, id, lineas, subtotal: total, envio, total: total + envio, entrega, pago,", "  return { ok: true, id, lineas, subtotal: total, envio, total: total + envio, entrega, pago, promo: promo.texto || '', descuento: promo.descuento || 0,"],
+  ["      direccion: cfg.direccion || '', mapa: cfg.link_maps || '' };", "      direccion: cfg.direccion || '', mapa: cfg.link_maps || '', sena: typeof ppSenaReserva_ === 'function' ? ppSenaReserva_(cfg, personas) : null };"]
+ ]
+}
