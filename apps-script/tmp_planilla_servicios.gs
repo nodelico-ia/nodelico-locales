@@ -53,3 +53,24 @@ function tmpPlanillaServicios() {
   r.getRange(packs.length + 3, 1).setValue('Cómo se usa: ponés precios en Servicios (columna amarilla) y el descuento de cada pack acá (amarillo). El precio del pack se redondea a miles. Los servicios de cada pack se cambian en Packs (detalle).').setFontColor('#6F645B');
   Logger.log('PLANILLA ' + ss.getId());
 }
+
+function tmpArreglarPlanilla() {
+  const ss = SpreadsheetApp.openById('1knFi45BxV_7o2VHzhMeBECgDxlMrmucYW0ugoPGXtHk');
+  ss.setSpreadsheetLocale('en_US');
+  SpreadsheetApp.flush();
+  const p = ss.getSheetByName('Packs (detalle)'), r = ss.getSheetByName('Packs'), s = ss.getSheetByName('Servicios');
+  const nd = p.getLastRow() - 1;
+  p.getRange(2, 3, nd, 2).setFormulas(Array.from({ length: nd }, (_, i) => ['=IFERROR(VLOOKUP(B' + (i + 2) + ',Servicios!B:D,2,FALSE),"")', '=IFERROR(VLOOKUP(B' + (i + 2) + ',Servicios!B:D,3,FALSE),"")']));
+  const np = 7;
+  r.getRange(2, 3, np, 2).setFormulas(Array.from({ length: np }, (_, i) => { const f = i + 2; return [
+    "=SUMIFS('Packs (detalle)'!D:D,'Packs (detalle)'!A:A,A" + f + ",'Packs (detalle)'!C:C,\"Mensual\")",
+    "=SUMIFS('Packs (detalle)'!D:D,'Packs (detalle)'!A:A,A" + f + ",'Packs (detalle)'!C:C,\"Único\")"]; }));
+  r.getRange(2, 6, np, 3).setFormulas(Array.from({ length: np }, (_, i) => { const f = i + 2; return ['=ROUND(C' + f + '*(1-E' + f + '),-3)', '=ROUND(D' + f + '*(1-E' + f + '),-3)', '=C' + f + '-F' + f]; }));
+  SpreadsheetApp.flush();
+  ss.setSpreadsheetLocale('es_AR');
+  s.getBandings().forEach(b => b.remove());
+  s.getRange(1, 1, 1, 8).setBackground('#2B2622').setFontColor('#FFFFFF').setFontWeight('bold');
+  s.getRange(2, 4, s.getLastRow() - 1, 1).setBackground('#FFF4C2');
+  SpreadsheetApp.flush();
+  Logger.log('ARREGLO ' + r.getRange('C2:H2').getDisplayValues()[0].join(' | ') + ' // ' + p.getRange('C2:D2').getDisplayValues()[0].join(' | '));
+}
