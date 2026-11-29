@@ -8,9 +8,9 @@
 // 5. Meta Pixel y Google Analytics del local en su página (IDs en Configuración).
 //
 // Ganchos (una línea cada uno):
-//   Pagina_Local.gs › doGet y doPost: primero `var ml = mlInterceptar_(e, b); if (ml) return ml;` (en doGet b = {}).
+//   Pagina_Local.gs › doGet y doPost: primero "var ml = mlInterceptar_(e, b); if (ml) return ml;" (en doGet b = {}).
 //   Pagina_Local.gs › página del local: el html pasa por mlPagina_(html, ss, slug).
-//   Bot.gs › botManejar_: `if (acc === 'bot_carta_pdf' || acc === 'bot_envio') return mlBot_(acc, R, b);`
+//   Bot.gs › botManejar_: "if (acc === 'bot_carta_pdf' || acc === 'bot_envio') return mlBot_(acc, R, b);"
 //   Bot.gs › botPedido_: precio con mlPrecio_, envío con mlEnvio_, link de pago con mlLinkPago_.
 //   Bot.gs › botContextoResto_: suma mlContexto_(cfg) a la sección de pedidos.
 // Para preparar las planillas: correr mlPrepararTodo() una vez desde el editor.
