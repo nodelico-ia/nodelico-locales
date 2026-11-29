@@ -1,6 +1,8 @@
 // Alta de un negocio nuevo: junta los datos y los manda al backend (Apps Script), que arma todo.
 (function () {
   var API = 'https://script.google.com/macros/s/AKfycbx7qBAbwg5OuGm5tDULg-ppLI8558DyZEJayItlEAmviXvdeGHoxf6yCFvrkpmOX-AAfQ/exec';
+  // Lee fotos o un PDF de la carta con IA (n8n) y devuelve el texto para revisar.
+  var CARTA_IA = 'https://cinnamon-mastodon.pikapod.net/webhook/carta-ia';
   var DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
   var TIPOS = {
     restaurante: ['Restaurante', 'Bar', 'Cafetería', 'Pizzería / delivery', 'Heladería', 'Vinoteca', 'Otro'],
@@ -89,6 +91,9 @@
     $('bloqueProfes').hidden = rest;
     var vino = S.tipo === 'Vinoteca';
     $('listaTitulo').textContent = vino ? 'Tu catálogo' : rest ? 'Tu carta' : 'Tus servicios';
+    $('cartaBoton').textContent = 'Subir fotos o PDF';
+    $('cartaEstado').className = '';
+    $('cartaEstado').textContent = (vino ? '¿Ya tenés el catálogo armado?' : rest ? '¿Ya tenés la carta armada?' : '¿Ya tenés la lista de precios?') + ' Subí hasta 6 fotos o un PDF y la pasamos a texto. Después la revisás.';
     $('listaAyuda').textContent = vino
       ? 'Pegalo como lo tengas: un producto por línea con su precio. Los títulos (Tintos, Blancos, Espumantes…) arman las secciones.'
       : rest
@@ -197,12 +202,12 @@
 
   // ── Fotos de los platos (opcionales): se achican acá y se suben después de crear el local ──
   var FOTOS = {};
-  function achicar(f, cb) {
+  function achicar(f, cb, max) {
     var r = new FileReader();
     r.onload = function () {
       var im = new Image();
       im.onload = function () {
-        var s = Math.min(1, 1000 / Math.max(im.width, im.height)), c = document.createElement('canvas');
+        var s = Math.min(1, (max || 1000) / Math.max(im.width, im.height)), c = document.createElement('canvas');
         c.width = Math.round(im.width * s); c.height = Math.round(im.height * s);
         c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
         cb(c.toDataURL('image/jpeg', 0.8));
@@ -220,6 +225,43 @@
       FOTOS[i.getAttribute('data-p').toLowerCase()] = d; pintarLista();
     });
   });
+  // ── Carta desde fotos o PDF ──
+  function leerArchivo(f, cb) {
+    if (f.type === 'application/pdf') {
+      if (f.size > 5e6) { cb(null, 'El PDF pesa más de 5 MB. Probá con fotos.'); return; }
+      var r = new FileReader(); r.onload = function () { cb({ nombre: f.name, tipo: f.type, data: r.result }); }; r.onerror = function () { cb(null, 'No pudimos abrir el PDF.'); }; r.readAsDataURL(f);
+    } else if (/^image\//.test(f.type)) {
+      achicar(f, function (d) { cb(d ? { nombre: f.name, tipo: 'image/jpeg', data: d } : null, d ? '' : 'No pudimos leer una de las fotos.'); }, 1600);
+    } else cb(null, 'Solo fotos (JPG, PNG) o PDF.');
+  }
+  $('cartaArchivos').addEventListener('change', function () {
+    var fs = [].slice.call(this.files || []).slice(0, 6), est = $('cartaEstado'), bot = $('cartaBoton');
+    this.value = '';
+    if (!fs.length) return;
+    var arch = [], error = '', n = 0;
+    bot.setAttribute('aria-busy', 'true'); est.className = ''; est.textContent = 'Leyendo ' + (fs.length > 1 ? 'los archivos' : 'el archivo') + '… puede tardar hasta un minuto.';
+    var fin = function (msg, ok) { bot.removeAttribute('aria-busy'); est.className = ok ? 'ok' : 'mal'; est.textContent = msg; };
+    fs.forEach(function (f, i) {
+      leerArchivo(f, function (a, err) {
+        if (a) arch[i] = a; else error = error || err;
+        if (++n < fs.length) return;
+        arch = arch.filter(Boolean);
+        if (!arch.length) { fin(error || 'No pudimos leer los archivos.'); return; }
+        fetch(CARTA_IA, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ inv: INV, k: ADMIN, rubro: S.rubro, tipo: S.tipo, archivos: arch }) })
+          .then(function (r) { return r.json(); })
+          .then(function (o) {
+            if (!o || !o.ok || !o.texto) { fin((o && o.error) || 'No pudimos leerla. Probá con fotos más nítidas o pegala a mano.'); return; }
+            var txt = String(o.texto).split(/\r?\n/).map(function (l) { return l.trim(); }).join('\n').trim(), prev = $('lista').value.trim();
+            $('lista').value = prev ? prev + '\n\n' + txt : txt;
+            pintarLista(); guardarBorrador();
+            var cant = parsear($('lista').value, S.rubro === 'turnos').length;
+            fin('Listo: ' + cant + (S.rubro === 'turnos' ? ' servicios' : S.tipo === 'Vinoteca' ? ' productos' : ' platos') + '. Revisá nombres y precios antes de seguir; la IA puede equivocarse.', true);
+          })
+          .catch(function () { fin('Se cortó la conexión. Probá de nuevo o pegala a mano.'); });
+      });
+    });
+  });
+
   function subirFotos(o, listo) {
     var k = (String(o.panel || '').match(/[?&]k=([^&]+)/) || [])[1] || '';
     var items = parsear($('lista').value, false).filter(function (it) { return FOTOS[it.nombre.toLowerCase()]; });
@@ -254,6 +296,22 @@
   }
   ['delivery', 'pedido_mesa', 'retiro', 'fidelizacion'].forEach(function (id) { $(id).addEventListener('change', sync); });
 
+  // ── Medios de pago (casilleros + otro) ──
+  function juntarMedios() {
+    var m = [].slice.call(document.querySelectorAll('#pagos input:checked')).map(function (i) { return i.value; });
+    var otro = $('medios_otro').value.trim(); if (otro) m.push(otro);
+    $('medios_pago').value = m.length > 1 ? m.slice(0, -1).join(', ') + ' y ' + m[m.length - 1] : (m[0] || '');
+  }
+  function marcarMedios(v) {
+    var resto = String(v || '').split(/\s*,\s*|\s+y\s+/).filter(Boolean), cajas = [].slice.call(document.querySelectorAll('#pagos input'));
+    if (!resto.length) return;
+    cajas.forEach(function (i) { var k = resto.findIndex(function (x) { return x.toLowerCase() === i.value.toLowerCase(); }); i.checked = k >= 0; if (k >= 0) resto.splice(k, 1); });
+    $('medios_otro').value = resto.join(', ');
+    juntarMedios();
+  }
+  $('pagos').addEventListener('change', function () { juntarMedios(); guardarBorrador(); });
+  $('medios_otro').addEventListener('input', function () { juntarMedios(); guardarBorrador(); });
+
   // ── Validación por paso ──
   function tel(v) { return String(v || '').replace(/\D/g, '').length >= 8; }
   function validar(p) {
@@ -274,6 +332,7 @@
       if ($('link_resena').value && !/^https:\/\//.test($('link_resena').value.trim())) return 'El link de reseñas tiene que empezar con https://';
       if (solo() && !$('fidelizacion').checked && !$('link_resena').value.trim()) return 'Prendé la tarjeta de visitas o poné el link de reseñas de Google.';
       if (S.rubro === 'restaurante' && $('pedido_mesa').checked && !(+$('mesas').value > 0)) return 'Poné cuántas mesas tenés.';
+      if (!$('medios_pago').value) return 'Marcá al menos un medio de pago.';
     }
     return '';
   }
@@ -316,6 +375,7 @@
       if (d.horario) S.horario = d.horario;
       if (b.profes && b.profes.length) S.profes = b.profes;
       if (d.rubro) elegirRubro(d.rubro, d.tipo);
+      if (d.medios_pago) marcarMedios(d.medios_pago);
     } catch (e) {}
   }
 

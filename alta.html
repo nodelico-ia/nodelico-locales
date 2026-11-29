@@ -6,7 +6,7 @@
 <title>Alta de tu negocio · Nodelico</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="alta.css?v=3">
+<link rel="stylesheet" href="alta.css?v=4">
 </head>
 <body>
 <header class="top">
@@ -67,6 +67,7 @@
     <p class="eyebrow">Paso 4 de 6</p>
     <h1 id="listaTitulo">Tu carta</h1>
     <p class="lead" id="listaAyuda"></p>
+    <div class="subir"><label class="btn sec chico" for="cartaArchivos" id="cartaBoton">Subir fotos o PDF</label><input type="file" id="cartaArchivos" accept="image/jpeg,image/png,image/webp,application/pdf" multiple hidden><small id="cartaEstado">¿Ya la tenés armada? Subí hasta 6 fotos o un PDF y la pasamos a texto. Después la revisás.</small></div>
     <label class="campo"><textarea id="lista" rows="10" spellcheck="true"></textarea></label>
     <div class="vista" id="vistaLista" aria-live="polite"></div>
     <div id="bloqueProfes" hidden>
@@ -99,7 +100,17 @@
       <label class="campo" id="campoMesas" hidden><span>¿Cuántas mesas tenés?</span><input id="mesas" inputmode="numeric" value="10"></label>
       <label class="campo"><span>Alias para transferencias <i>opcional</i></span><input id="alias_pago" maxlength="60"></label>
     </div>
-    <label class="campo"><span>Medios de pago</span><input id="medios_pago" maxlength="120" value="Efectivo, transferencia y Mercado Pago"></label>
+    <div class="campo"><span>Medios de pago</span>
+      <div class="pagos" id="pagos">
+        <label class="pago"><input type="checkbox" value="Efectivo" checked><span>Efectivo</span></label>
+        <label class="pago"><input type="checkbox" value="Débito"><span>Débito</span></label>
+        <label class="pago"><input type="checkbox" value="Crédito"><span>Crédito</span></label>
+        <label class="pago"><input type="checkbox" value="Transferencia" checked><span>Transferencia</span></label>
+        <label class="pago"><input type="checkbox" value="Mercado Pago" checked><span>Mercado Pago</span></label>
+      </div>
+      <input id="medios_otro" maxlength="60" placeholder="Otro (opcional): Cuenta DNI, MODO…" aria-label="Otro medio de pago">
+      <input type="hidden" id="medios_pago" value="Efectivo, Transferencia y Mercado Pago">
+    </div>
     <label class="tilde"><input type="checkbox" id="fidelizacion" checked><span><b>Tarjeta de visitas</b><small>Cada visita suma un sello y al completarla hay premio.</small></span></label>
     <div class="sub" id="subFide">
       <div class="fila2">
@@ -148,5 +159,5 @@
 <footer class="pie">Hecho por Nodelico · <a href="privacidad.html">Privacidad</a></footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="alta.js?v=4"></script>
+<script src="alta.js?v=5"></script>
 </body></html>
