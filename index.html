@@ -7,6 +7,9 @@
 <script src="cargar.js?v=2"></script>
 <script>
 var p = new URLSearchParams(location.search);
+// En nombre.nodelico.com el local sale del subdominio.
+var nlSub = location.hostname.match(/^([a-z0-9-]+)\.nodelico\.com$/);
+if (nlSub && nlSub[1] !== 'local' && nlSub[1] !== 'www' && !p.get('l')) p.set('l', nlSub[1]);
 if (!p.get('l')) document.getElementById('nl-cargando').innerHTML = '<b>Falta el local</b><small>Escaneá de nuevo el QR de la mesa o del mostrador.</small>';
 else nlCargar(p);
 </script></body></html>

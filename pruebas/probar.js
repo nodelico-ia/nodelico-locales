@@ -243,6 +243,33 @@ const json = (r, o) => r.fulfill({ status: 200, contentType: 'application/json',
     await p.close();
   }
 
+  console.log('Local por subdominio');
+  {
+    const pedidos = [];
+    const p = await nav.newPage({ viewport: { width: 390, height: 844 } });
+    await p.route(/^https:\/\/[a-z0-9-]+\.nodelico\.com\//, r => {
+      const f = path.join(RAIZ, new URL(r.request().url()).pathname.replace(/\/$/, '/index.html')), ext = f.split('.').pop();
+      if (!fs.existsSync(f)) return r.fulfill({ status: 404, body: 'no' });
+      r.fulfill({ status: 200, contentType: TIPOS[ext] || 'text/plain', body: fs.readFileSync(f) });
+    });
+    await p.route(/script\.google\.com/, r => { pedidos.push(new URL(r.request().url()).searchParams); json(r, { html: '<p>ok</p>' }); });
+    await p.goto('https://la-esquina.nodelico.com/');
+    await p.waitForFunction(() => document.body.textContent === 'ok');
+    ok(pedidos[0].get('l') === 'la-esquina', 'la-esquina.nodelico.com abre La Esquina');
+    await p.goto('https://el-fortin.nodelico.com/?t=abc');
+    await p.waitForFunction(() => document.body.textContent === 'ok');
+    ok(pedidos[1].get('l') === 'el-fortin' && pedidos[1].get('t') === 'abc', 'el NFC con subdominio manda el código');
+    await p.goto('https://local.nodelico.com/?l=barberia-fierro');
+    await p.waitForFunction(() => document.body.textContent === 'ok');
+    ok(pedidos[2].get('l') === 'barberia-fierro', 'los links viejos con ?l= siguen andando');
+    await p.goto('https://la-esquina.nodelico.com/panel.html?k=abc123');
+    await p.waitForFunction(() => document.body.textContent === 'ok');
+    ok(pedidos[3].get('l') === 'la-esquina' && pedidos[3].get('k') === 'abc123', 'el panel también toma el subdominio');
+    await p.goto('https://local.nodelico.com/');
+    ok(/Falta el local/.test(await p.textContent('#nl-cargando')), 'local.nodelico.com sin local avisa');
+    await p.close();
+  }
+
   await nav.close();
   console.log('\n' + (total - fallas) + ' de ' + total + ' pruebas pasaron.');
   process.exit(fallas ? 1 : 0);
