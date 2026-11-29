@@ -73,6 +73,7 @@ section{padding:64px 0}
 .precio{font-size:32px;font-weight:700;letter-spacing:-.01em}
 .precio small{font-size:14px;font-weight:500;color:var(--suave)}
 .alta{font-size:14px;color:var(--suave);margin-top:-8px}
+.precio.consultar{font-size:22px}
 .alta.gratis{color:var(--verde);font-weight:600}
 .plan ul{margin:0;padding:0;list-style:none;display:grid;gap:8px;font-size:14px;flex:1}
 .plan li{display:flex;gap:8px}
@@ -148,7 +149,7 @@ footer .ancho{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between
     <p class="eyebrow">Para gastronomía</p>
     <h1>El empleado digital para tu <span class="rubro entra" id="rubro">restaurante</span></h1>
     <p class="lead">Contesta tu WhatsApp las 24 horas, toma pedidos y reservas, y te deja la carta con QR lista. Vos lo manejás desde el celular y una planilla de Google que es tuya.</p>
-    <p class="desde">Desde <b id="desde">—</b> por mes, sin comisiones por venta.</p>
+    <p class="desde" id="desde-p">Desde <b id="desde">—</b> por mes, sin comisiones por venta.</p>
     <div class="acciones">
       <a class="btn" data-wa="Hola, quiero probar Nodelico en mi local" href="#contacto">Probar gratis 7 días</a>
       <a class="btn claro" href="demo.html#resto">Ver la demo</a>
@@ -190,8 +191,8 @@ footer .ancho{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between
 
 <section id="planes" style="background:var(--papel);border-top:1px solid var(--linea);border-bottom:1px solid var(--linea)"><div class="ancho">
   <p class="eyebrow">Planes y precios</p>
-  <h2>Precios claros, sin letra chica</h2>
-  <p class="lead">Precios finales en pesos argentinos. Sin comisión por venta: la plata de tus clientes va directo a vos.</p>
+  <h2 id="planes-titulo">Precios claros, sin letra chica</h2>
+  <p class="lead" id="planes-lead">Precios finales en pesos argentinos. Sin comisión por venta: la plata de tus clientes va directo a vos.</p>
   <div class="planes" id="lista-planes"></div>
   <div class="extra-plan" id="extra-plan"></div>
   <div class="condiciones">
@@ -278,19 +279,20 @@ var NL = {
   // Número de WhatsApp de Nodelico, solo dígitos con código de país (ej. 5491100000000). Vacío = los botones bajan a Contacto.
   whatsapp: '',
   rubros: ['restaurante', 'pizzería', 'cafetería', 'heladería', 'bar', 'parrilla', 'rotisería'],
+  // Precios: mes y alta en pesos. null = muestra "Precio a consultar" (Facu los elige).
   planes: [
-    { nombre: 'Página del local', para: 'Para tener tu carta con QR y recibir pedidos y reservas sin comisión.', mes: 45000, alta: 0,
+    { nombre: 'Página del local', para: 'Para tener tu carta con QR y recibir pedidos y reservas sin comisión.', mes: null, alta: null,
       incluye: ['Página propia con QR y NFC', 'Carta con fotos, cargada por nosotros', 'Pedidos desde la mesa, retiro y delivery', 'Reservas de mesa', 'Opiniones y tarjeta de visitas', 'Panel del local en el celular'] },
-    { nombre: 'Recepcionista IA', para: 'Tu WhatsApp contestado las 24 horas por un bot que conoce tu carta.', mes: 90000, alta: 250000, reco: true,
+    { nombre: 'Recepcionista IA', para: 'Tu WhatsApp contestado las 24 horas por un bot que conoce tu carta.', mes: null, alta: null, reco: true,
       incluye: ['Todo lo de Página del local', 'Bot de WhatsApp las 24 horas', 'Toma pedidos y reservas por chat', 'Responde precios, horarios y opciones especiales', 'Te pasa la charla si hay un reclamo'] },
-    { nombre: 'Agendador y CRM', para: 'Para que las reservas se confirmen solas y conozcas a tus clientes.', mes: 130000, alta: 350000,
+    { nombre: 'Agendador y CRM', para: 'Para que las reservas se confirmen solas y conozcas a tus clientes.', mes: null, alta: null,
       incluye: ['Todo lo de Recepcionista IA', 'Reservas en tu Google Calendar', 'Recordatorio por WhatsApp el día antes', 'Ficha de cada cliente en tu planilla', 'Aviso de estado del pedido'] }
   ],
-  extra: { nombre: 'Reactivador comercial', mes: 180000, alta: 450000, texto: 'Todo lo de Agendador y CRM, más mensajes automáticos a clientes que no vuelven hace 30 días y seguimiento de presupuestos.' },
+  extra: { nombre: 'Reactivador comercial', mes: null, alta: null, texto: 'Todo lo de Agendador y CRM, más mensajes automáticos a clientes que no vuelven hace 30 días y seguimiento de presupuestos.' },
   // Testimonios reales, con permiso del dueño. Vacío = la sección no se muestra.
   testimonios: [],
   faq: [
-    ['¿Es el precio real o una promo que después sube?', 'Es el precio de lista. Tu cuota queda fija durante 6 meses desde que empezás. Después la ajustamos dos veces por año, siempre con aviso previo.'],
+    ['¿El precio que me pasan después sube?', 'Es el precio de lista, no una promo. Tu cuota queda fija durante 6 meses desde que empezás. Después la ajustamos dos veces por año, siempre con aviso previo.'],
     ['¿Tengo que firmar un contrato o quedarme un tiempo mínimo?', 'No. Pagás mes a mes y podés dar de baja cuando quieras, sin multa ni trámites.'],
     ['¿Cómo es la prueba gratis?', 'Te cargamos la carta y te dejamos la página con QR y el panel andando durante 7 días, sin cargo. Si no te sirve, no pagás nada. El bot de WhatsApp se conecta cuando lo contratás, porque Meta tiene que aprobar el número de tu local.'],
     ['¿Quién carga la carta?', 'Nosotros. Nos mandás una foto o el PDF de tu carta y la armamos con fotos, categorías y precios. Después la cambiás vos desde el panel cuando quieras.'],
@@ -312,18 +314,28 @@ function num(v) { var n = parseFloat(String(v).replace(/\./g, '').replace(',', '
 function waLink(txt) { return NL.whatsapp ? 'https://wa.me/' + NL.whatsapp + '?text=' + encodeURIComponent(txt) : '#contacto'; }
 var OK = '<svg width="14" height="14" aria-hidden="true"><use href="#ok"/></svg>';
 
-document.getElementById('desde').textContent = pesos(Math.min.apply(null, NL.planes.map(function (p) { return p.mes; })));
+var conPrecio = NL.planes.filter(function (p) { return typeof p.mes === 'number'; });
+if (conPrecio.length) document.getElementById('desde').textContent = pesos(Math.min.apply(null, conPrecio.map(function (p) { return p.mes; })));
+else {
+  document.getElementById('desde-p').textContent = 'Sin comisiones por venta. La plata de tus clientes va directo a vos.';
+  document.getElementById('planes-titulo').textContent = 'Planes a la medida de tu local';
+  document.getElementById('planes-lead').textContent = 'Contanos cómo trabajás y te pasamos el precio en pesos, sin letra chica. Sin comisión por venta: la plata de tus clientes va directo a vos.';
+}
+function precioHtml(p) {
+  if (typeof p.mes !== 'number') return '<div class="precio consultar">Precio a consultar</div><div class="alta">Te lo pasamos por WhatsApp en el día</div>';
+  return '<div class="precio">' + pesos(p.mes) + ' <small>/ mes</small></div>' +
+    '<div class="alta' + (p.alta ? '' : ' gratis') + '">' + (p.alta ? 'Instalación ' + pesos(p.alta) + ', una sola vez' : 'Sin costo de instalación') + '</div>';
+}
 document.getElementById('lista-planes').innerHTML = NL.planes.map(function (p) {
   var msg = 'Hola, quiero probar el plan ' + p.nombre + ' de Nodelico';
   return '<article class="plan' + (p.reco ? ' reco' : '') + '">' + (p.reco ? '<span class="sello">Recomendado</span>' : '') +
     '<div><h3>' + esc(p.nombre) + '</h3><p class="para">' + esc(p.para) + '</p></div>' +
-    '<div class="precio">' + pesos(p.mes) + ' <small>/ mes</small></div>' +
-    '<div class="alta' + (p.alta ? '' : ' gratis') + '">' + (p.alta ? 'Instalación ' + pesos(p.alta) + ', una sola vez' : 'Sin costo de instalación') + '</div>' +
+    precioHtml(p) +
     '<ul>' + p.incluye.map(function (i) { return '<li>' + OK + '<span>' + esc(i) + '</span></li>'; }).join('') + '</ul>' +
     '<a class="btn' + (p.reco ? '' : ' claro') + '" data-wa="' + esc(msg) + '" href="#contacto">Probar gratis</a></article>';
 }).join('');
 var ex = NL.extra, exEl = document.getElementById('extra-plan');
-if (ex) exEl.innerHTML = '<div><b>' + esc(ex.nombre) + ' · ' + pesos(ex.mes) + ' / mes</b>' + (ex.alta ? ' <span style="color:var(--suave)">(instalación ' + pesos(ex.alta) + ')</span>' : '') + '<p>' + esc(ex.texto) + '</p></div><a class="btn claro chico" data-wa="' + esc('Hola, quiero saber más del plan ' + ex.nombre) + '" href="#contacto">Consultar</a>';
+if (ex) exEl.innerHTML = '<div><b>' + esc(ex.nombre) + (typeof ex.mes === 'number' ? ' · ' + pesos(ex.mes) + ' / mes' : '') + '</b>' + (ex.alta ? ' <span style="color:var(--suave)">(instalación ' + pesos(ex.alta) + ')</span>' : '') + '<p>' + esc(ex.texto) + '</p></div><a class="btn claro chico" data-wa="' + esc('Hola, quiero saber más del plan ' + ex.nombre) + '" href="#contacto">Consultar</a>';
 else exEl.classList.add('oculto');
 
 document.getElementById('faq').innerHTML = NL.faq.map(function (q) { return '<details><summary>' + esc(q[0]) + '</summary><p>' + esc(q[1]) + '</p></details>'; }).join('');
