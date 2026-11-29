@@ -188,7 +188,8 @@ function ppCajaEstado_(ss) {
 }
 function ppCajaCuenta_(ss, est) {
   var desde = est.abierta ? est.abierta.t : ppInicioHoy_();
-  var peds = ppPedidos_(ss, desde).filter(function (p) { return !p.cancelado; });
+  var todos = ppPedidos_(ss, desde), peds = todos.filter(function (p) { return !p.cancelado; }), canc = todos.filter(function (p) { return p.cancelado; });
+  var porTipo = {}; peds.forEach(function (p) { var t = porTipo[p.tipo] = porTipo[p.tipo] || { tipo: p.tipo, n: 0, total: 0 }; t.n++; t.total += p.total; });
   var medios = {}; PP_PAGOS.concat(['Sin definir']).forEach(function (m) { medios[m] = { medio: m, total: 0, n: 0 }; });
   peds.forEach(function (p) { var m = medios[p.pago || 'Sin definir']; m.total += p.total; m.n++; });
   var ing = 0, egr = 0, ingEf = 0, egrEf = 0;
@@ -196,6 +197,9 @@ function ppCajaCuenta_(ss, est) {
   var inicial = est.abierta ? est.abierta.inicial : 0;
   return { desde: desde, ventas: peds.reduce(function (s, p) { return s + p.total; }, 0), n: peds.length, medios: Object.keys(medios).map(function (k) { return medios[k]; }),
     ingresos: ing, egresos: egr, inicial: inicial, esperadoEfectivo: inicial + medios.Efectivo.total + ingEf - egrEf,
+    porTipo: Object.keys(porTipo).map(function (k) { return porTipo[k]; }).sort(function (a, b) { return b.total - a.total; }),
+    cancelados: { n: canc.length, total: canc.reduce(function (s, p) { return s + p.total; }, 0) },
+    detalle: todos.slice().sort(function (a, b) { return b.t - a.t; }).slice(0, 300).map(function (p) { return { hora: p.hora, nombre: p.nombre, tipo: p.tipo, mesa: p.mesa, pedido: p.pedido, total: p.total, pago: p.pago || 'Sin definir', cancelado: p.cancelado, estado: p.estado }; }),
     sinPago: ppPedidos_(ss, Math.min(desde, ppInicioHoy_())).filter(function (p) { return !p.cancelado && !p.pago; }).slice(-30).reverse().map(function (p) { return { id: p.id, hora: p.hora, nombre: p.nombre, total: p.total, tipo: p.tipo }; }) };
 }
 function ppCaja_(b) {
@@ -756,6 +760,45 @@ function ppEquipo_(b) {
   if (!res.ok) return res;
   var out = listar(); out.codigo = res.codigo; out.maestro = res.maestro; return out;
 }
+
+// ── Historial de cambios hechos a mano en la planilla ──
+// Un activador "al editar" por planilla de local. Los cambios que hace el panel no lo disparan (los hace el script),
+// así que no se anotan dos veces. Google da el mail de quien editó solo cuando lo permite; si no, queda "Alguien con acceso".
+function ppEdicionPlanilla(e) {
+  try {
+    if (!e || !e.range) return;
+    var sh = e.range.getSheet(), nom = sh.getName(), fila = e.range.getRow();
+    if (nom === 'Historial' || fila < 4) return;
+    var quien = '';
+    try { quien = (e.user && e.user.getEmail && e.user.getEmail()) || Session.getActiveUser().getEmail() || ''; } catch (x) {}
+    var una = e.range.getNumRows() === 1 && e.range.getNumColumns() === 1;
+    var col = String(sh.getRange(3, e.range.getColumn()).getDisplayValue() || '').trim();
+    var clave = String(sh.getRange(fila, 1).getDisplayValue() || '').trim(), clave2 = String(sh.getRange(fila, 2).getDisplayValue() || '').trim();
+    var quienFila = clave && clave.length < 40 ? clave : clave2.slice(0, 40);
+    var det = una ? (col || e.range.getA1Notation()) + (quienFila ? ' (' + quienFila + ')' : '') + ': ' + (e.oldValue == null || e.oldValue === '' ? '(vacío)' : String(e.oldValue)) + ' → ' + (e.value == null || e.value === '' ? '(vacío)' : String(e.value))
+      : 'Cambió el rango ' + e.range.getA1Notation();
+    var h = ppHoja_(e.source, 'Historial', PP_HIST_COLS, 'Quién hizo cada cambio desde el panel o a mano en la planilla. Se completa solo.');
+    h.appendRow([Utilities.formatDate(new Date(), PP_TZ, 'dd/MM/yyyy HH:mm:ss'), quien || 'Alguien con acceso a la planilla', 'Planilla', 'A mano · ' + nom, nlSinFormula_(det.slice(0, 300))]);
+  } catch (err) { console.log('Historial planilla: ' + err); }
+}
+// Correr una vez desde el editor. Pone el activador en cada planilla de restaurante y se revisa solo todos los días
+// para sumar los locales nuevos. Ojo: Google permite 20 activadores por persona en este proyecto.
+function instalarHistorialPlanillas() {
+  var tr = ScriptApp.getProjectTriggers(), ya = {}, diario = false;
+  tr.forEach(function (t) { if (t.getHandlerFunction() === 'ppEdicionPlanilla') ya[t.getTriggerSourceId()] = 1; if (t.getHandlerFunction() === 'instalarHistorialPlanillas') diario = true; });
+  var locs = nlLocales_(), hechos = [], saltados = [];
+  Object.keys(locs).forEach(function (slug) {
+    var id = locs[slug].sheet; if (!id || ya[id]) return;
+    try {
+      var ss = SpreadsheetApp.openById(id); if (!ss.getSheetByName('Pedidos')) return; // solo restaurantes
+      if (tr.length + hechos.length + (diario ? 0 : 1) >= 20) { saltados.push(slug); return; }
+      ScriptApp.newTrigger('ppEdicionPlanilla').forSpreadsheet(id).onEdit().create(); ya[id] = 1; hechos.push(slug);
+    } catch (x) { saltados.push(slug + ' (' + x.message + ')'); }
+  });
+  if (!diario) ScriptApp.newTrigger('instalarHistorialPlanillas').timeBased().everyDays(1).atHour(5).create();
+  var msg = 'Historial a mano activado en: ' + (hechos.join(', ') || 'ninguno nuevo') + (saltados.length ? '. Sin activar: ' + saltados.join(', ') : '');
+  console.log(msg); return msg;
+}
 // Nodelico · Panel Pro: diseño nuevo del panel del restaurante (menú lateral, Inicio, Cocina, Caja, Promos, Costos, Clientes, Ajustes).
 // N_salon arma el panel viejo y llama a PP_panel_: se reusa su código (pedidos, mesas, carta, horarios, números) con otra cara.
 
@@ -894,6 +937,7 @@ var PP_CSS_ = [
   '.mesa .cod{font-size:28px;font-weight:800}.mesa .cod.sin{font-size:15px;color:var(--mut);font-weight:700}',
   '.mesa.reservada{border-color:#D9B36C;background:#FFF9EE}.mesa.reservada .cod{color:#9A6B12}.mesa .resv{font-size:13px;color:#7A5410;background:#FBF0D9;border-radius:10px;padding:7px 10px;margin:8px 0;display:grid;gap:2px}',
   '.pagado{background:#E3F1E6;color:#1F7A3A;font-size:12px;font-weight:800;border-radius:99px;padding:3px 10px;align-self:flex-start}',
+  'tr.clic{cursor:pointer}tr.clic:hover td,tr.sel td{background:#F7EFE9}tr.suma td{font-weight:800;border-top:2px solid var(--line)}',
   'button.link{background:none;border:0;padding:0;color:var(--acc);font:inherit;font-weight:700;cursor:pointer;text-decoration:underline}',
   'select.in.chico{padding:6px 8px;font-size:13px;min-width:104px;margin:0}select.in.mal{border-color:#C0392B}.mal-t{color:#C0392B;font-size:12px}',
   '.modal{display:none;position:fixed;inset:0;background:rgba(35,31,28,.5);z-index:50;align-items:flex-end;justify-content:center}.modal.on{display:flex}',
@@ -957,7 +1001,7 @@ function ppCliente_() {
   var TABS_ROL = { 'Encargado': ['inicio', 'ahora', 'cocina', 'mesas', 'carta', 'promos'].concat(['reservas', 'caja', 'numeros', 'clientes', 'opiniones', 'costos', 'horarios', 'ajustes'].filter(function (x) { return PERMS.indexOf(x) >= 0; })), 'Mozo': ['mesas', 'ahora', 'cocina'], 'Cocina': ['cocina'] };
   var PERMITIDAS = TABS_ROL[ROL] || null;
   var puede = function (t) { return !PERMITIDAS || PERMITIDAS.indexOf(t) >= 0; };
-  var ULTIMO = null, RSDIA = 0, CSSUB = 'platos', CS = null, PR = null, CLQ = '', CJ = null;
+  var CJF = '', ULTIMO = null, RSDIA = 0, CSSUB = 'platos', CS = null, PR = null, CLQ = '', CJ = null;
   var pesos = function (n) { return '$' + Math.round(Number(n) || 0).toLocaleString('es-AR'); };
   var aviso = function (t) { var x = $('toast'); x.textContent = t; x.classList.add('on'); clearTimeout(aviso.t); aviso.t = setTimeout(function () { x.classList.remove('on'); }, 2400); };
   var hoyTxt = function () { var d = new Date(); return d.toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' }); };
@@ -1243,12 +1287,23 @@ function ppCliente_() {
     h += '<div class="card" style="margin-bottom:18px"><div class="hero"><div class="mini"><span>' + (a ? 'Caja abierta desde ' + esc(a.desde.replace(/^\d{2}\/\d{2}\/\d{4}\s*/, '')) : 'Caja cerrada · ventas de hoy') + '</span><span class="num money">' + pesos(c.ventas) + '</span><span class="meta">' + c.n + ' pedidos</span></div>' +
       (a ? '<div class="mini"><span>Efectivo que tiene que haber</span><b>' + pesos(c.esperadoEfectivo) + '</b><span class="meta">Inicio ' + pesos(c.inicial) + ' · ingresos ' + pesos(c.ingresos) + ' · egresos ' + pesos(c.egresos) + '</span></div>' : '') +
       '<div class="btns">' + (a ? '<button class="btn sec" id="cj-in">+ Ingreso</button><button class="btn sec" id="cj-eg">− Egreso</button><button class="btn acc" id="cj-ce">Cerrar caja</button>' : '<button class="btn acc" id="cj-ab">Abrir caja</button>') + '</div></div></div>';
-    h += '<div class="dash"><div class="c6"><h2>Ventas por medio de pago</h2><div class="tw"><table class="tabla"><thead><tr><th>Medio</th><th class="r">Pedidos</th><th class="r">Total</th></tr></thead><tbody>' +
-      c.medios.filter(function (m) { return m.n || m.medio !== 'Sin definir'; }).map(function (m) { return '<tr><td class="n">' + esc(m.medio) + '</td><td class="r">' + m.n + '</td><td class="r">' + pesos(m.total) + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
+    h += '<div class="dash"><div class="c6"><h2>Ventas por medio de pago</h2><div class="tw"><table class="tabla"><thead><tr><th>Medio</th><th class="r">Pedidos</th><th class="r">Total</th><th class="r">%</th></tr></thead><tbody>' +
+      c.medios.filter(function (m) { return m.n || m.medio !== 'Sin definir'; }).map(function (m) { return '<tr class="clic' + (CJF === m.medio ? ' sel' : '') + '" data-cjf="' + esc(m.medio) + '"><td class="n">' + esc(m.medio) + '</td><td class="r">' + m.n + '</td><td class="r">' + pesos(m.total) + '</td><td class="r meta">' + (c.ventas ? Math.round(m.total / c.ventas * 100) : 0) + '%</td></tr>'; }).join('') +
+      '<tr class="suma"><td class="n">Total</td><td class="r">' + c.n + '</td><td class="r">' + pesos(c.ventas) + '</td><td></td></tr></tbody></table></div>' +
+      '<h2 style="margin-top:18px">Cómo se vendió</h2><div class="tw"><table class="tabla"><tbody>' +
+      '<tr><td class="n">Ticket promedio</td><td class="r">' + (c.n ? pesos(c.ventas / c.n) : '—') + '</td><td></td></tr>' +
+      (c.porTipo || []).map(function (t) { return '<tr><td class="n">' + esc(t.tipo) + '</td><td class="r">' + pesos(t.total) + '</td><td class="r meta">' + t.n + (t.n === 1 ? ' pedido' : ' pedidos') + '</td></tr>'; }).join('') +
+      '<tr class="clic" data-cjf="Cancelados"><td class="n">Cancelados</td><td class="r">' + pesos((c.cancelados || {}).total || 0) + '</td><td class="r meta">' + ((c.cancelados || {}).n || 0) + ' sin cobrar</td></tr>' +
+      '</tbody></table></div></div>';
     h += '<div class="c6"><h2>Pedidos sin medio de pago <b>' + c.sinPago.length + '</b></h2>' + (c.sinPago.length ? '<div class="tw"><table class="tabla"><tbody>' + c.sinPago.map(function (p) { return '<tr><td class="hora">' + esc(p.hora) + '</td><td class="n">' + esc(p.nombre) + '<div class="meta">' + esc(p.tipo) + '</div></td><td class="r">' + pesos(p.total) + '</td><td><select class="in" data-pg="' + esc(p.id) + '" style="padding:6px 8px;font-size:13px"><option value="">Cobrado con…</option>' + r.pagos.map(function (x) { return '<option>' + x + '</option>'; }).join('') + '</select></td></tr>'; }).join('') + '</tbody></table></div>' : '<div class="vacio">Todos los pedidos tienen medio de pago.</div>') + '</div></div>';
     if (a) h += '<h2>Movimientos de esta caja</h2>' + (r.movs.length ? '<div class="tw"><table class="tabla"><thead><tr><th>Hora</th><th>Tipo</th><th>Detalle</th><th>Medio</th><th class="r">Monto</th></tr></thead><tbody>' + r.movs.map(function (m) { return '<tr><td class="hora">' + esc(m.cuando) + '</td><td><span class="chip ' + (m.tipo === 'Egreso' ? 'e-No-vino' : 'e-Llegó') + '">' + m.tipo + '</span></td><td>' + esc(m.detalle) + '</td><td>' + esc(m.medio) + '</td><td class="r">' + (m.tipo === 'Egreso' ? '−' : '') + pesos(m.monto) + '</td></tr>'; }).join('') + '</tbody></table></div>' : '<div class="vacio" style="margin-bottom:22px">Sin ingresos ni egresos todavía.</div>');
+    var det = (c.detalle || []).filter(function (p) { return !CJF || (CJF === 'Cancelados' ? p.cancelado : !p.cancelado && p.pago === CJF); });
+    h += '<div class="top2" style="margin-top:22px"><h2>Detalle de ventas' + (a ? ' de esta caja' : ' de hoy') + '</h2><div class="dias">' + ['', 'Efectivo', 'Transferencia', 'Mercado Pago', 'Tarjeta', 'Sin definir', 'Cancelados'].map(function (f) { return '<button data-cjf="' + f + '"' + (f === CJF ? ' class="on"' : '') + '>' + (f || 'Todos') + '</button>'; }).join('') + '</div></div>' +
+      (det.length ? '<div class="tw"><table class="tabla"><thead><tr><th>Hora</th><th>Cliente o mesa</th><th>Pedido</th><th>Tipo</th><th>Medio</th><th class="r">Total</th></tr></thead><tbody>' + det.map(function (p) {
+        return '<tr' + (p.cancelado ? ' style="opacity:.5;text-decoration:line-through"' : '') + '><td class="hora">' + esc(p.hora) + '</td><td class="n">' + esc(p.mesa ? 'Mesa ' + p.mesa : p.nombre || 'Sin nombre') + '</td><td class="meta" style="max-width:320px">' + esc(p.pedido) + '</td><td>' + esc(p.tipo) + '</td><td>' + esc(p.pago) + '</td><td class="r">' + pesos(p.total) + '</td></tr>'; }).join('') + '</tbody></table></div>' : '<div class="vacio">No hay ventas' + (CJF ? ' con ' + esc(CJF.toLowerCase()) : '') + ' en este período.</div>');
     h += '<h2>Cierres anteriores</h2>' + (r.cierres.length ? '<div class="tw"><table class="tabla"><thead><tr><th>Cierre</th><th>Ventas</th><th class="r">Esperado</th><th class="r">Contado</th><th class="r">Diferencia</th></tr></thead><tbody>' + r.cierres.map(function (x) { var d = x.diferencia || 0; return '<tr><td class="hora">' + esc(x.cuando) + '</td><td class="meta">' + esc(x.detalle) + '</td><td class="r">' + pesos(x.esperado) + '</td><td class="r">' + pesos(x.monto) + '</td><td class="r"><span class="chip ' + (d === 0 ? 'e-Llegó' : d > 0 ? 'e-Confirmada' : 'e-No-vino') + '">' + (d > 0 ? '+' : d < 0 ? '−' : '') + pesos(Math.abs(d)) + '</span></td></tr>'; }).join('') + '</tbody></table></div>' : '<div class="vacio">Todavía no cerraste ninguna caja.</div>');
     $('cj').innerHTML = h;
+    $('cj').querySelectorAll('[data-cjf]').forEach(function (x) { x.onclick = function () { var f = x.getAttribute('data-cjf'); CJF = CJF === f && x.tagName === 'TR' ? '' : f; dibujarCaja(CJ); }; });
     var b = function (id, f) { var e = $(id); if (e) e.onclick = f; };
     b('cj-ab', function () { abrir('Abrir caja', '<label class="f" for="c-m">¿Con cuánto efectivo arrancás? (cambio)</label><input class="in" id="c-m" inputmode="numeric" placeholder="0">', function () { return api({ accion: 'salon_caja', op: 'abrir', monto: val('c-m') }).then(function (x) { if (x.ok) dibujarCaja(x); return x; }); }); });
     var mov = function (tipo) { abrir(tipo === 'Egreso' ? 'Registrar egreso' : 'Registrar ingreso', '<div class="fila2"><div><label class="f" for="c-m">Monto</label><input class="in" id="c-m" inputmode="numeric"></div><div><label class="f" for="c-md">Medio</label><select class="in" id="c-md">' + r.pagos.map(function (x) { return '<option>' + x + '</option>'; }).join('') + '</select></div></div><label class="f" for="c-d">' + (tipo === 'Egreso' ? '¿En qué se gastó?' : '¿De qué es?') + '</label><input class="in" id="c-d" maxlength="120" placeholder="' + (tipo === 'Egreso' ? 'Proveedor de verduras, hielo…' : 'Cambio extra, venta de mostrador…') + '">', function () { return api({ accion: 'salon_caja', op: 'mov', tipo: tipo, monto: val('c-m'), medio: val('c-md'), detalle: val('c-d') }).then(function (x) { if (x.ok) dibujarCaja(x); return x; }); }); };
