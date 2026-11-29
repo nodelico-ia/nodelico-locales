@@ -7,8 +7,10 @@
     turnos: ['Peluquería', 'Estética', 'Uñas', 'Spa', 'Barbería', 'Cancha / complejo', 'Otro']
   };
   // Tipos con botón propio en el paso 1: no se mezclan con la lista de peluquería y estética.
-  var PROPIOS = ['Barbería', 'Cancha / complejo', 'Vinoteca'];
+  var PROPIOS = ['Barbería', 'Cancha / complejo', 'Vinoteca', 'Opiniones y tarjeta'];
   var esCancha = function () { return S.tipo === 'Cancha / complejo'; };
+  // Solo opiniones y tarjeta: cualquier comercio, sin carta ni servicios (se saltea el paso de la lista).
+  var solo = function () { return S.tipo === 'Opiniones y tarjeta'; };
   var q = new URLSearchParams(location.search);
   var INV = (q.get('inv') || '').trim(), ADMIN = (q.get('k') || '').trim();
   var BORRADOR = 'nl_alta_' + (INV || 'admin');
@@ -31,9 +33,10 @@
   }
   document.addEventListener('click', function (e) {
     var t = e.target.closest('[data-sig],[data-atras]'); if (!t) return;
-    if (t.hasAttribute('data-atras')) { ir(orden[Math.max(0, orden.indexOf(actual) - 1)]); return; }
+    var paso = function (d) { var i = orden.indexOf(actual) + d; if (orden[i] === 'lista' && solo()) i += d; return orden[Math.max(0, i)]; };
+    if (t.hasAttribute('data-atras')) { ir(paso(-1)); return; }
     var err = validar(actual); if (err) { avisar(err); return; }
-    ir(orden[orden.indexOf(actual) + 1]);
+    ir(paso(1));
   });
   function avisar(msg) {
     var p = document.querySelector('.paso:not([hidden])'), n = p.querySelector('.aviso-paso');
@@ -81,7 +84,8 @@
 
   function prepararRubro() {
     var rest = S.rubro === 'restaurante';
-    $('funRest').hidden = !rest;
+    $('funRest').hidden = !rest || solo();
+    if (solo()) { $('fidelizacion').checked = true; sync(); }
     $('bloqueProfes').hidden = rest;
     var vino = S.tipo === 'Vinoteca';
     $('listaTitulo').textContent = vino ? 'Tu catálogo' : rest ? 'Tu carta' : 'Tus servicios';
@@ -262,12 +266,13 @@
       if ($('link_maps').value && !/^https:\/\//.test($('link_maps').value.trim())) { $('link_maps').focus(); return 'El link de Maps tiene que empezar con https://'; }
     }
     if (p === 'horario' && !DIAS.some(function (d) { var x = S.horario[d]; return x.abre && x.d1 && x.h1; })) return 'Marcá al menos un día con horario.';
-    if (p === 'lista') {
+    if (p === 'lista' && !solo()) {
       if (!parsear($('lista').value, S.rubro === 'turnos').length) return S.rubro === 'turnos' ? 'Cargá al menos un servicio.' : 'Cargá al menos un plato.';
       if (S.rubro === 'turnos' && !S.profes.some(function (x) { return x.nombre.trim(); })) return esCancha() ? 'Poné al menos una cancha.' : 'Poné al menos una persona que atienda.';
     }
     if (p === 'funciones') {
       if ($('link_resena').value && !/^https:\/\//.test($('link_resena').value.trim())) return 'El link de reseñas tiene que empezar con https://';
+      if (solo() && !$('fidelizacion').checked && !$('link_resena').value.trim()) return 'Prendé la tarjeta de visitas o poné el link de reseñas de Google.';
       if (S.rubro === 'restaurante' && $('pedido_mesa').checked && !(+$('mesas').value > 0)) return 'Poné cuántas mesas tenés.';
     }
     return '';
@@ -280,17 +285,19 @@
   function datos() {
     var d = { rubro: S.rubro, tipo: S.tipo, horario: S.horario, profesionales: S.profes.filter(function (p) { return p.nombre.trim(); }) };
     CAMPOS.forEach(function (k) { var el = $(k); d[k] = el.type === 'checkbox' ? el.checked : el.value.trim(); });
-    if (S.rubro === 'turnos') { d.reservas = d.delivery = d.retiro = d.pedido_mesa = false; d.mesas = 0; }
+    if (S.rubro === 'turnos' || solo()) { d.reservas = d.delivery = d.retiro = d.pedido_mesa = false; d.mesas = 0; }
+    if (solo()) d.lista = '';
     return d;
   }
   function pintarResumen() {
     var d = datos(), items = parsear(d.lista, S.rubro === 'turnos');
     var abiertos = DIAS.filter(function (x) { return S.horario[x].abre; });
-    var fun = S.rubro === 'restaurante'
+    var fun = solo() ? ['opiniones', d.fidelizacion && 'tarjeta de visitas'].filter(Boolean).join(' y ')
+      : S.rubro === 'restaurante'
       ? [d.reservas && 'reservas', d.delivery && 'delivery', d.retiro && 'retiro', d.pedido_mesa && ('pedidos desde ' + d.mesas + ' mesas')].filter(Boolean).join(', ') || 'solo la carta'
       : 'turnos online cada ' + d.intervalo + ' min';
-    var filas = [['Negocio', d.nombre + ' · ' + S.tipo], ['Dirección', d.direccion || '—'], ['WhatsApp', d.whatsapp_local], ['Abre', abiertos.length + ' días (' + abiertos.map(function (x) { return x.slice(0, 3); }).join(', ') + ')'],
-      [S.rubro === 'turnos' ? 'Servicios' : 'Carta', items.length + (S.rubro === 'turnos' ? ' servicios' : ' platos')]];
+    var filas = [['Negocio', d.nombre + ' · ' + S.tipo], ['Dirección', d.direccion || '—'], ['WhatsApp', d.whatsapp_local], ['Abre', abiertos.length + ' días (' + abiertos.map(function (x) { return x.slice(0, 3); }).join(', ') + ')']];
+    if (!solo()) filas.push([S.rubro === 'turnos' ? 'Servicios' : 'Carta', items.length + (S.rubro === 'turnos' ? ' servicios' : ' platos')]);
     if (S.rubro === 'turnos') filas.push(['Equipo', d.profesionales.map(function (p) { return p.nombre; }).join(', ')]);
     filas.push(['Funciones', fun]);
     if (d.fidelizacion) filas.push(['Tarjeta', d.fidelizacion_meta + ' visitas' + (d.fidelizacion_premio ? ' · ' + d.fidelizacion_premio : '')]);
@@ -344,13 +351,19 @@
     $('lnkPagina').href = o.pagina; $('lnkPagina').textContent = o.pagina.replace(/^https:\/\//, '');
     $('lnkPanel').href = o.panel; $('lnkPanel').textContent = o.panel.replace(/^https:\/\//, '');
     $('abrirPanel').href = o.panel;
-    $('panelTxt').textContent = o.rubro === 'turnos'
+    var esSolo = o.tipo === 'Opiniones y tarjeta';
+    $('panelTxt').textContent = esSolo ? 'Las opiniones de tus clientes y las visitas de la tarjeta. Abrilo en el celu y agregalo a la pantalla de inicio.'
+      : o.rubro === 'turnos'
       ? 'Tu agenda, tus clientes y tus números. Abrilo en el celu o la compu y agregalo a la pantalla de inicio.'
       : 'Pedidos, reservas, opiniones y stock. Abrilo en la tablet o la compu del local y agregalo a la pantalla de inicio.';
     if (o.qr_mesas) { $('tarjetaMesas').hidden = false; $('lnkMesas').href = o.qr_mesas; }
     $('qr').innerHTML = '';
     if (window.QRCode) new QRCode($('qr'), { text: o.pagina, width: 512, height: 512, colorDark: '#2B2622', colorLight: '#FFFFFF', correctLevel: QRCode.CorrectLevel.M });
-    var sig = [
+    var sig = esSolo ? [
+      'Imprimí el QR y ponelo en el mostrador o la vidriera.',
+      'Nodelico te deja un sticker NFC en la caja: es el que suma las visitas a la tarjeta.',
+      'El premio, las visitas y el link de reseñas se cambian desde tu planilla.'
+    ] : [
       'Imprimí el QR y ponelo en la puerta, el mostrador o las mesas.',
       'Abrí tu página y fijate que esté todo bien. Precios, horarios y ' + (o.rubro === 'turnos' ? 'servicios' : 'platos') + ' se cambian desde tu planilla o el panel.',
       'Nodelico te va a escribir para compartirte la planilla y activar el asistente de WhatsApp.'
@@ -364,14 +377,14 @@
   function cartel() {
     var o = ULTIMO || {}, qr = $('qr').querySelector('canvas') || $('qr').querySelector('img'); if (!qr) return;
     var W = 1240, H = 1748, c = document.createElement('canvas'); c.width = W; c.height = H;
-    var x = c.getContext('2d'), barber = /barber/i.test(o.tipo || ''), turnos = o.rubro === 'turnos';
+    var x = c.getContext('2d'), barber = /barber/i.test(o.tipo || ''), turnos = o.rubro === 'turnos', esSolo = o.tipo === 'Opiniones y tarjeta';
     var tinta = barber ? '#141619' : '#2B2622', acento = barber ? '#B08D57' : '#C8553D', fondo = barber ? '#F3F1EE' : '#FBF7F1';
     var f = function (peso, tam) { return peso + ' ' + tam + 'px Montserrat, system-ui, sans-serif'; };
     var partir = function (txt, max, fuente) { x.font = fuente; var pal = String(txt).split(' '), l = [], a = ''; pal.forEach(function (p) { var t = a ? a + ' ' + p : p; if (x.measureText(t).width > max && a) { l.push(a); a = p; } else a = t; }); if (a) l.push(a); return l.slice(0, 2); };
     x.fillStyle = fondo; x.fillRect(0, 0, W, H);
     x.fillStyle = tinta; x.fillRect(0, 0, W, 520);
     x.textAlign = 'center'; x.fillStyle = '#D8CCBF'; x.font = f(600, 34);
-    x.fillText(String(o.tipo || (turnos ? 'Turnos online' : 'Carta y pedidos')).toUpperCase().split('').join(String.fromCharCode(8202)), W / 2, 150);
+    x.fillText(String(esSolo ? 'Tarjeta de beneficios' : o.tipo || (turnos ? 'Turnos online' : 'Carta y pedidos')).toUpperCase().split('').join(String.fromCharCode(8202)), W / 2, 150);
     x.fillStyle = '#FFFFFF';
     var lineas = partir(o.nombre || 'Tu negocio', W - 160, f(700, 96)), y0 = lineas.length > 1 ? 270 : 320;
     lineas.forEach(function (l, i) { x.fillText(l, W / 2, y0 + i * 110); });
@@ -381,9 +394,9 @@
     var dib = function (img) {
       x.imageSmoothingEnabled = false; x.drawImage(img, cx + 70, cy + 70, card - 140, card - 140);
       x.fillStyle = tinta; x.font = f(700, 64);
-      x.fillText(turnos ? 'Escaneá y sacá tu turno' : 'Escaneá y mirá la carta', W / 2, 1400);
+      x.fillText(esSolo ? 'Escaneá y contanos' : turnos ? 'Escaneá y sacá tu turno' : 'Escaneá y mirá la carta', W / 2, 1400);
       x.fillStyle = '#7A6F66'; x.font = f(500, 38);
-      x.fillText(turnos ? 'Elegís el servicio, el día y la hora' : 'Precios, horarios y novedades de hoy', W / 2, 1468);
+      x.fillText(esSolo ? 'Tu opinión nos ayuda y tus visitas suman premios' : turnos ? 'Elegís el servicio, el día y la hora' : 'Precios, horarios y novedades de hoy', W / 2, 1468);
       x.fillStyle = acento; x.fillRect(W / 2 - 60, 1540, 120, 6);
       x.fillStyle = '#9A8F86'; x.font = f(500, 30); x.fillText('Hecho con Nodelico', W / 2, 1640);
       var a = document.createElement('a'); a.download = 'cartel-' + (o.slug || 'local') + '.png'; a.href = c.toDataURL('image/png'); a.click();

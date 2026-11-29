@@ -121,6 +121,51 @@ const json = (r, o) => r.fulfill({ status: 200, contentType: 'application/json',
     await p.close();
   }
 
+  console.log('Alta de solo opiniones y tarjeta');
+  {
+    let enviado = null;
+    const { p, errores } = await pagina(nav, r => {
+      const u = r.request().url();
+      if (/alta=alta_invitacion/.test(u)) return json(r, { ok: true, para: 'Óptica Ficticia' });
+      const b = JSON.parse(r.request().postData() || '{}');
+      if (b.accion === 'alta_crear') { enviado = b; return json(r, { ok: true, nombre: b.datos.nombre, slug: 'optica-ficticia', rubro: 'restaurante', tipo: 'Opiniones y tarjeta', pagina: 'https://nodelico.test/?l=optica-ficticia', panel: 'https://nodelico.test/panel.html?l=optica-ficticia&k=abc123', nfc: 'https://nodelico.test/?l=optica-ficticia&t=x' }); }
+      return json(r, { ok: false, error: 'acción no simulada' });
+    });
+    await p.goto(BASE + 'alta.html?inv=INV-SOLO');
+    await p.waitForFunction(() => !document.getElementById('empezar').disabled);
+    await p.click('#empezar');
+    await p.click('[data-tipo="Opiniones y tarjeta"]');
+    ok(await p.isHidden('#campoTipo'), 'no pide elegir otro tipo');
+    await p.click('[data-paso="rubro"] [data-sig]');
+    await p.fill('#whatsapp_local', '11 5555 0002');
+    await p.click('[data-paso="negocio"] [data-sig]');
+    await p.click('[data-paso="horario"] [data-sig]');
+    ok(await p.isVisible('[data-paso="funciones"]'), 'saltea la carta y va directo a funciones');
+    ok(await p.isHidden('#funRest'), 'no ofrece reservas, delivery ni mesas');
+    ok(await p.isChecked('#fidelizacion'), 'la tarjeta viene prendida');
+    await p.uncheck('#fidelizacion');
+    await p.click('[data-paso="funciones"] [data-sig]');
+    ok(/tarjeta/.test(await p.textContent('[data-paso="funciones"] .aviso-paso')), 'sin tarjeta ni reseñas no avanza');
+    await p.check('#fidelizacion');
+    await p.fill('#fidelizacion_premio', 'Limpieza de anteojos gratis');
+    await p.fill('#link_resena', 'https://g.page/r/ficticio/review');
+    await p.click('[data-paso="funciones"] [data-sig]');
+    ok(!/Carta/.test(await p.textContent('#resumen')) && /opiniones y tarjeta/.test(await p.textContent('#resumen')), 'el resumen no muestra carta');
+    await p.click('[data-paso="revisar"] [data-atras]');
+    await p.click('[data-paso="funciones"] [data-atras]');
+    ok(await p.isVisible('[data-paso="horario"]'), 'al volver también saltea la carta');
+    await p.click('[data-paso="horario"] [data-sig]');
+    await p.click('[data-paso="funciones"] [data-sig]');
+    await p.check('#acepta');
+    await p.click('#crear');
+    await p.waitForSelector('[data-paso="listo"]:not([hidden])');
+    const d = enviado && enviado.datos;
+    ok(d && d.rubro === 'restaurante' && d.tipo === 'Opiniones y tarjeta' && d.lista === '' && !d.reservas && !d.delivery && !d.retiro && !d.pedido_mesa && d.fidelizacion, 'manda solo opiniones y tarjeta, sin carta');
+    ok(/NFC/.test(await p.textContent('#sigue')), 'los pasos siguientes hablan del NFC');
+    ok(!errores.length, 'sin errores de JavaScript ' + errores.join(' | '));
+    await p.close();
+  }
+
   console.log('Elegir vinoteca');
   {
     const { p, errores } = await pagina(nav, r => json(r, { ok: true }));
