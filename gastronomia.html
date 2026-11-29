@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FBF7F1">
+<title>Nodelico · Gastronomía</title>
+<meta name="description" content="El empleado digital para tu local: atiende tu WhatsApp, toma pedidos y reservas, y te deja la carta QR lista. Sin comisiones y sin permanencia.">
+<link rel="icon" href="icono-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--fondo:#FBF7F1;--papel:#FFFFFF;--tinta:#2B2622;--suave:#6F645B;--linea:#E6DCCF;--acento:#B54A33;--acento-claro:#F6E4DC;--verde:#2F6B4F}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+html,body{margin:0;background:var(--fondo);color:var(--tinta);font-family:Montserrat,system-ui,sans-serif;font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.ancho{max-width:1080px;margin:0 auto;padding:0 16px}
+header{position:sticky;top:0;z-index:5;background:rgba(251,247,241,.94);backdrop-filter:blur(6px);border-bottom:1px solid transparent}
+header.con-borde{border-bottom-color:var(--linea)}
+header .ancho{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:64px}
+.marca{font-weight:700;letter-spacing:.02em;text-decoration:none;font-size:18px}
+nav{display:flex;align-items:center;gap:20px;font-size:14px}
+nav a{text-decoration:none;color:var(--suave)}
+nav a:hover{color:var(--tinta)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border-radius:12px;border:1px solid var(--tinta);background:var(--tinta);color:#fff;font:inherit;font-weight:600;font-size:15px;text-decoration:none;cursor:pointer}
+.btn:hover{background:#000}
+.btn.claro{background:transparent;color:var(--tinta)}
+.btn.claro:hover{background:var(--papel)}
+.btn.chico{min-height:40px;padding:0 16px;font-size:14px}
+.eyebrow{margin:0 0 10px;font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--acento)}
+h1{margin:0 0 16px;font-size:44px;line-height:1.1;letter-spacing:-.02em;max-width:17ch}
+h2{margin:0 0 12px;font-size:30px;line-height:1.15;letter-spacing:-.01em}
+h3{margin:0 0 6px;font-size:18px}
+.lead{margin:0 0 24px;color:var(--suave);font-size:18px;max-width:52ch}
+.rubro{color:var(--acento);display:inline-block;min-width:6ch}
+.rubro.sale{opacity:0;transform:translateY(6px);transition:opacity .25s,transform .25s}
+.rubro.entra{opacity:1;transform:none;transition:opacity .25s,transform .25s}
+section{padding:64px 0}
+.hero{padding:56px 0 40px}
+.hero .ancho{display:grid;grid-template-columns:1.15fr .85fr;gap:48px;align-items:center}
+.desde{font-size:15px;color:var(--suave);margin:0 0 20px}
+.desde b{color:var(--tinta);font-size:22px}
+.acciones{display:flex;flex-wrap:wrap;gap:12px}
+.chat{background:var(--papel);border:1px solid var(--linea);border-radius:20px;padding:18px;display:grid;gap:10px;box-shadow:0 24px 60px -36px rgba(43,38,34,.45)}
+.chat .cab{display:flex;align-items:center;gap:10px;padding-bottom:10px;border-bottom:1px solid var(--linea);font-size:14px}
+.chat .cab span{width:34px;height:34px;border-radius:50%;background:var(--acento-claro);color:var(--acento);display:grid;place-items:center;font-weight:700}
+.chat .cab small{display:block;color:var(--suave);font-size:12px}
+.burbuja{max-width:85%;padding:10px 12px;border-radius:14px;font-size:14px;line-height:1.4}
+.burbuja.cli{background:#EFE7DC;justify-self:start;border-bottom-left-radius:4px}
+.burbuja.bot{background:#E3EFE8;justify-self:end;border-bottom-right-radius:4px}
+.chat .pie{font-size:12px;color:var(--suave);text-align:center}
+.promesas{border-top:1px solid var(--linea);border-bottom:1px solid var(--linea);background:var(--papel)}
+.promesas .ancho{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;padding-top:24px;padding-bottom:24px}
+.promesa{display:flex;gap:12px;align-items:flex-start}
+.promesa svg{flex:none;margin-top:2px;color:var(--verde)}
+.promesa b{display:block;font-size:15px}
+.promesa small{color:var(--suave);font-size:14px}
+.dos{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-top:28px}
+.tarjeta{background:var(--papel);border:1px solid var(--linea);border-radius:16px;padding:22px}
+.tarjeta p{margin:0;color:var(--suave);font-size:15px}
+.tarjeta ul{margin:10px 0 0;padding:0;list-style:none;display:grid;gap:6px;font-size:14px;color:var(--suave)}
+.tarjeta li{padding-left:16px;position:relative}
+.tarjeta li:before{content:"";position:absolute;left:0;top:.6em;width:6px;height:6px;border-radius:2px;background:var(--acento)}
+.comparar{margin-top:28px;border:1px solid var(--linea);border-radius:16px;overflow:hidden;background:var(--papel)}
+.comparar .fila{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--linea)}
+.comparar .fila:first-child{border-top:0;font-weight:600;background:#F5EEE4}
+.comparar .fila div{padding:14px 18px;font-size:15px}
+.comparar .fila div+div{border-left:1px solid var(--linea)}
+.planes{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:28px;align-items:stretch}
+.plan{background:var(--papel);border:1px solid var(--linea);border-radius:18px;padding:24px;display:flex;flex-direction:column;gap:14px;position:relative}
+.plan.reco{border:2px solid var(--tinta)}
+.sello{position:absolute;top:-12px;left:24px;background:var(--tinta);color:#fff;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;padding:4px 10px;border-radius:99px}
+.plan .para{margin:0;color:var(--suave);font-size:14px;min-height:42px}
+.precio{font-size:32px;font-weight:700;letter-spacing:-.01em}
+.precio small{font-size:14px;font-weight:500;color:var(--suave)}
+.alta{font-size:14px;color:var(--suave);margin-top:-8px}
+.alta.gratis{color:var(--verde);font-weight:600}
+.plan ul{margin:0;padding:0;list-style:none;display:grid;gap:8px;font-size:14px;flex:1}
+.plan li{display:flex;gap:8px}
+.plan li svg{flex:none;margin-top:3px;color:var(--verde)}
+.plan .btn{width:100%}
+.extra-plan{margin-top:16px;background:var(--papel);border:1px dashed var(--linea);border-radius:16px;padding:18px 22px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;font-size:15px}
+.extra-plan p{margin:0;color:var(--suave)}
+.condiciones{margin-top:20px;display:grid;grid-template-columns:repeat(3,1fr);gap:16px;font-size:14px;color:var(--suave)}
+.condiciones b{display:block;color:var(--tinta);font-size:15px}
+.calc{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:28px}
+.calc form{display:grid;gap:14px}
+.campo{display:grid;gap:6px}
+.campo label{font-size:14px;font-weight:600}
+.campo input{font:inherit;font-size:16px;min-height:46px;padding:0 14px;border:1px solid var(--linea);border-radius:10px;background:var(--fondo);color:var(--tinta);width:100%}
+.campo input:focus{outline:2px solid var(--tinta);outline-offset:1px}
+.campo small{color:var(--suave);font-size:13px}
+.resultado{border-top:1px solid var(--linea);padding-top:14px;margin-top:4px}
+.resultado .grande{font-size:28px;font-weight:700;letter-spacing:-.01em}
+.resultado p{margin:4px 0 0;font-size:14px;color:var(--suave)}
+.demo{background:var(--tinta);color:#F4EEE7;border-radius:24px;padding:40px;display:grid;grid-template-columns:1.2fr .8fr;gap:32px;align-items:center}
+.demo p{color:#CFC5BA;margin:0 0 20px}
+.demo .btn{background:#F4EEE7;color:var(--tinta);border-color:#F4EEE7}
+.demo .rubros{display:flex;flex-wrap:wrap;gap:8px}
+.demo .rubros a{font-size:14px;padding:10px 14px;border:1px solid #5A514A;border-radius:99px;text-decoration:none}
+.demo .rubros a:hover{border-color:#F4EEE7}
+.testimonios{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:28px}
+.testimonio{background:var(--papel);border:1px solid var(--linea);border-radius:16px;padding:22px;margin:0}
+.testimonio blockquote{margin:0 0 12px;font-size:15px}
+.testimonio figcaption{font-size:14px;color:var(--suave)}
+.testimonio figcaption b{color:var(--tinta)}
+.faq{margin-top:24px;border-top:1px solid var(--linea)}
+.faq details{border-bottom:1px solid var(--linea)}
+.faq summary{list-style:none;cursor:pointer;padding:18px 40px 18px 0;font-weight:600;position:relative}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary:after{content:"";position:absolute;right:8px;top:50%;width:10px;height:10px;border-right:2px solid var(--suave);border-bottom:2px solid var(--suave);transform:translateY(-70%) rotate(45deg);transition:transform .2s}
+.faq details[open] summary:after{transform:translateY(-30%) rotate(-135deg)}
+.faq details p{margin:0 0 18px;color:var(--suave);max-width:70ch}
+.final{text-align:center}
+.final .lead{margin-left:auto;margin-right:auto}
+.final .acciones{justify-content:center}
+footer{border-top:1px solid var(--linea);padding:28px 0;font-size:14px;color:var(--suave)}
+footer .ancho{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between}
+.oculto{display:none!important}
+@media (max-width:900px){
+  h1{font-size:34px}
+  h2{font-size:26px}
+  .hero .ancho,.demo,.calc{grid-template-columns:1fr}
+  .planes,.testimonios,.condiciones{grid-template-columns:1fr}
+  .promesas .ancho{grid-template-columns:1fr;gap:16px}
+  .dos{grid-template-columns:1fr}
+  nav a.sec{display:none}
+  .demo{padding:28px 20px}
+  section{padding:48px 0}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.rubro.sale,.rubro.entra{transition:none}}
+</style></head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="ok" viewBox="0 0 16 16"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol></svg>
+
+<header id="cab"><div class="ancho">
+  <a class="marca" href="#inicio">Nodelico</a>
+  <nav aria-label="Secciones">
+    <a class="sec" href="#planes">Planes y precios</a>
+    <a class="sec" href="#calculadora">Calculadora</a>
+    <a class="sec" href="#preguntas">Preguntas</a>
+    <a class="btn chico" data-wa="Hola, quiero probar Nodelico en mi local" href="#contacto">Probar gratis</a>
+  </nav>
+</div></header>
+
+<main id="inicio">
+<section class="hero"><div class="ancho">
+  <div>
+    <p class="eyebrow">Para gastronomía</p>
+    <h1>El empleado digital para tu <span class="rubro entra" id="rubro">restaurante</span></h1>
+    <p class="lead">Contesta tu WhatsApp las 24 horas, toma pedidos y reservas, y te deja la carta con QR lista. Vos lo manejás desde el celular y una planilla de Google que es tuya.</p>
+    <p class="desde">Desde <b id="desde">—</b> por mes, sin comisiones por venta.</p>
+    <div class="acciones">
+      <a class="btn" data-wa="Hola, quiero probar Nodelico en mi local" href="#contacto">Probar gratis 7 días</a>
+      <a class="btn claro" href="demo.html#resto">Ver la demo</a>
+    </div>
+  </div>
+  <div class="chat" aria-label="Ejemplo de conversación con el bot">
+    <div class="cab"><span aria-hidden="true">L</span><div><b>La Esquina</b><small>Ejemplo con datos inventados</small></div></div>
+    <div class="burbuja cli">Hola! ¿Tienen algo sin TACC? Somos 4 para el sábado a la noche</div>
+    <div class="burbuja bot">¡Hola! Sí, la milanesa con puré y el risotto son sin TACC. Para el sábado tengo mesa para 4 a las 21:00 o 21:30. ¿Cuál te reservo?</div>
+    <div class="burbuja cli">21:30, a nombre de Laura</div>
+    <div class="burbuja bot">Listo, Laura: mesa para 4 el sábado a las 21:30. Te escribo el viernes para confirmar.</div>
+    <div class="pie">El bot responde solo con lo que está en tu carta y tus horarios.</div>
+  </div>
+</div></section>
+
+<div class="promesas"><div class="ancho">
+  <div class="promesa"><svg width="18" height="18" aria-hidden="true"><use href="#ok"/></svg><div><b>7 días de prueba gratis</b><small>Con tu carta cargada y el panel andando. Si no te sirve, no pagás nada.</small></div></div>
+  <div class="promesa"><svg width="18" height="18" aria-hidden="true"><use href="#ok"/></svg><div><b>La carga de la carta va por nuestra cuenta</b><small>Mandanos una foto o el PDF de tu carta y la armamos nosotros.</small></div></div>
+  <div class="promesa"><svg width="18" height="18" aria-hidden="true"><use href="#ok"/></svg><div><b>Sin permanencia</b><small>Mes a mes. Tu precio queda fijo 6 meses desde que empezás.</small></div></div>
+</div></div>
+
+<section id="que-hace"><div class="ancho">
+  <p class="eyebrow">Qué hace</p>
+  <h2>Un sistema te da botones. Nodelico te da quien atiende.</h2>
+  <p class="lead">Las cartas QR y los sistemas de caja ordenan el local, pero el WhatsApp lo sigue contestando alguien. Nodelico contesta por vos y te avisa cuando hace falta una persona.</p>
+  <div class="dos">
+    <div class="tarjeta"><h3>Atiende el WhatsApp solo</h3><p>Precios, horarios, ubicación, opciones sin TACC o veganas, demoras del delivery.</p><ul><li>Toma pedidos para retirar o delivery</li><li>Si un cliente se enoja o pide hablar con alguien, te pasa la charla y se calla</li></ul></div>
+    <div class="tarjeta"><h3>Carta con QR y pedidos sin comisión</h3><p>Tu página propia con la carta, fotos y precios que cambiás al instante.</p><ul><li>Pedidos desde la mesa, para retirar o delivery</li><li>Carta en PDF para mandar por WhatsApp</li></ul></div>
+    <div class="tarjeta"><h3>Reservas y opiniones</h3><p>Reservas de mesa con aviso el día antes, y opiniones al terminar la comida.</p><ul><li>Las opiniones malas te llegan a vos primero</li><li>Tarjeta de visitas con premio para los que vuelven</li></ul></div>
+    <div class="tarjeta"><h3>Tu panel en el celular</h3><p>Pedidos, reservas, cocina, caja, stock y números del día en un solo lugar.</p><ul><li>Cada empleado entra con su propio acceso</li><li>Todo queda en tu planilla de Google</li></ul></div>
+  </div>
+  <div class="comparar" role="table" aria-label="Con o sin Nodelico">
+    <div class="fila" role="row"><div role="columnheader">Sin Nodelico</div><div role="columnheader">Con Nodelico</div></div>
+    <div class="fila" role="row"><div role="cell">Contestás "¿están abiertos?" veinte veces por día</div><div role="cell">El bot responde al instante, también a la madrugada</div></div>
+    <div class="fila" role="row"><div role="cell">En hora pico los mensajes quedan sin leer</div><div role="cell">Cada consulta tiene respuesta y cada pedido queda anotado</div></div>
+    <div class="fila" role="row"><div role="cell">Las apps de delivery se llevan parte de cada venta</div><div role="cell">Los pedidos directos son 100% tuyos</div></div>
+  </div>
+</div></section>
+
+<section id="planes" style="background:var(--papel);border-top:1px solid var(--linea);border-bottom:1px solid var(--linea)"><div class="ancho">
+  <p class="eyebrow">Planes y precios</p>
+  <h2>Precios claros, sin letra chica</h2>
+  <p class="lead">Precios finales en pesos argentinos. Sin comisión por venta: la plata de tus clientes va directo a vos.</p>
+  <div class="planes" id="lista-planes"></div>
+  <div class="extra-plan" id="extra-plan"></div>
+  <div class="condiciones">
+    <div><b>Precio fijo 6 meses</b>Después lo ajustamos dos veces por año, siempre con aviso previo.</div>
+    <div><b>Sin permanencia</b>Pagás mes a mes y das de baja cuando quieras, sin multa.</div>
+    <div><b>Tus datos son tuyos</b>Si te vas, te llevás tu planilla con la carta, los clientes y las ventas.</div>
+  </div>
+</div></section>
+
+<section id="calculadora"><div class="ancho">
+  <p class="eyebrow">Calculadora</p>
+  <h2>¿Cuánto te cuesta hoy no tenerlo?</h2>
+  <p class="lead">Poné tus números. La cuenta se hace en tu teléfono y no se guarda en ningún lado.</p>
+  <div class="calc">
+    <div class="tarjeta">
+      <h3>Comisiones de las apps de delivery</h3>
+      <form id="calc-delivery" onsubmit="return false">
+        <div class="campo"><label for="ventasApp">Lo que vendés por mes en apps de delivery (ARS)</label><input id="ventasApp" inputmode="numeric" value="2.000.000"></div>
+        <div class="campo"><label for="comision">Comisión que te cobra la app (%)</label><input id="comision" inputmode="decimal" value="25"><small>Revisá tu liquidación: depende de la app y del plan que tengas.</small></div>
+        <div class="campo"><label for="pasan">Qué parte de esos pedidos podrías pasar a tu canal propio (%)</label><input id="pasan" inputmode="decimal" value="30"></div>
+        <div class="resultado" aria-live="polite"><div class="grande" id="r-delivery">—</div><p id="r-delivery-d"></p></div>
+      </form>
+    </div>
+    <div class="tarjeta">
+      <h3>Tiempo contestando WhatsApp</h3>
+      <form id="calc-tiempo" onsubmit="return false">
+        <div class="campo"><label for="msjs">Consultas por WhatsApp por día</label><input id="msjs" inputmode="numeric" value="40"></div>
+        <div class="campo"><label for="minutos">Minutos que lleva cada una, en promedio</label><input id="minutos" inputmode="decimal" value="3"></div>
+        <div class="campo"><label for="hora">Lo que te cuesta una hora de un empleado (ARS)</label><input id="hora" inputmode="numeric" value="5.000"></div>
+        <div class="resultado" aria-live="polite"><div class="grande" id="r-tiempo">—</div><p id="r-tiempo-d"></p></div>
+      </form>
+    </div>
+  </div>
+</div></section>
+
+<section id="demo-sec" style="padding-top:0"><div class="ancho">
+  <div class="demo">
+    <div>
+      <p class="eyebrow" style="color:#F0A48F">Demo interactiva</p>
+      <h2>Probalo como si fueras tu cliente</h2>
+      <p>Locales inventados, con la carta, las reservas y las opiniones funcionando. Podés tocar todo.</p>
+      <a class="btn" href="demo.html#resto">Abrir la demo</a>
+    </div>
+    <div class="rubros" aria-label="Demos por rubro">
+      <a href="demo.html#resto">Restaurante</a>
+      <a href="index.html?l=cafe-ficticio">Cafetería</a>
+      <a href="index.html?l=heladeria-ficticia">Heladería</a>
+      <a href="index.html?l=pizzeria-ficticia">Pizzería</a>
+      <a href="demo.html#vino">Vinoteca</a>
+    </div>
+  </div>
+</div></section>
+
+<section id="testimonios" class="oculto" style="padding-top:0"><div class="ancho">
+  <p class="eyebrow">Locales que ya lo usan</p>
+  <h2>Lo que dicen los dueños</h2>
+  <div class="testimonios" id="lista-testimonios"></div>
+</div></section>
+
+<section id="preguntas" style="padding-top:0"><div class="ancho">
+  <p class="eyebrow">Preguntas frecuentes</p>
+  <h2>Lo que nos preguntan antes de empezar</h2>
+  <div class="faq" id="faq"></div>
+</div></section>
+
+<section id="contacto" class="final" style="background:var(--papel);border-top:1px solid var(--linea)"><div class="ancho">
+  <h2>¿Lo probamos en tu local?</h2>
+  <p class="lead">Escribinos y en 48 horas tenés tu carta cargada, tu página con QR y el panel andando. Los primeros 7 días son gratis.</p>
+  <div class="acciones">
+    <a class="btn" data-wa="Hola, quiero probar Nodelico en mi local" href="#contacto" id="cta-final">Escribinos por WhatsApp</a>
+    <a class="btn claro" href="demo.html#resto">Ver la demo</a>
+  </div>
+</div></section>
+</main>
+
+<footer><div class="ancho">
+  <span>© <span id="anio"></span> Nodelico · Buenos Aires</span>
+  <span><a href="privacidad.html">Privacidad</a></span>
+</div></footer>
+
+<script>
+// ===== Todo lo que se cambia a mano está acá =====
+var NL = {
+  // Número de WhatsApp de Nodelico, solo dígitos con código de país (ej. 5491100000000). Vacío = los botones bajan a Contacto.
+  whatsapp: '',
+  rubros: ['restaurante', 'pizzería', 'cafetería', 'heladería', 'bar', 'parrilla', 'rotisería'],
+  planes: [
+    { nombre: 'Página del local', para: 'Para tener tu carta con QR y recibir pedidos y reservas sin comisión.', mes: 45000, alta: 0,
+      incluye: ['Página propia con QR y NFC', 'Carta con fotos, cargada por nosotros', 'Pedidos desde la mesa, retiro y delivery', 'Reservas de mesa', 'Opiniones y tarjeta de visitas', 'Panel del local en el celular'] },
+    { nombre: 'Recepcionista IA', para: 'Tu WhatsApp contestado las 24 horas por un bot que conoce tu carta.', mes: 90000, alta: 250000, reco: true,
+      incluye: ['Todo lo de Página del local', 'Bot de WhatsApp las 24 horas', 'Toma pedidos y reservas por chat', 'Responde precios, horarios y opciones especiales', 'Te pasa la charla si hay un reclamo'] },
+    { nombre: 'Agendador y CRM', para: 'Para que las reservas se confirmen solas y conozcas a tus clientes.', mes: 130000, alta: 350000,
+      incluye: ['Todo lo de Recepcionista IA', 'Reservas en tu Google Calendar', 'Recordatorio por WhatsApp el día antes', 'Ficha de cada cliente en tu planilla', 'Aviso de estado del pedido'] }
+  ],
+  extra: { nombre: 'Reactivador comercial', mes: 180000, alta: 450000, texto: 'Todo lo de Agendador y CRM, más mensajes automáticos a clientes que no vuelven hace 30 días y seguimiento de presupuestos.' },
+  // Testimonios reales, con permiso del dueño. Vacío = la sección no se muestra.
+  testimonios: [],
+  faq: [
+    ['¿Es el precio real o una promo que después sube?', 'Es el precio de lista. Tu cuota queda fija durante 6 meses desde que empezás. Después la ajustamos dos veces por año, siempre con aviso previo.'],
+    ['¿Tengo que firmar un contrato o quedarme un tiempo mínimo?', 'No. Pagás mes a mes y podés dar de baja cuando quieras, sin multa ni trámites.'],
+    ['¿Cómo es la prueba gratis?', 'Te cargamos la carta y te dejamos la página con QR y el panel andando durante 7 días, sin cargo. Si no te sirve, no pagás nada. El bot de WhatsApp se conecta cuando lo contratás, porque Meta tiene que aprobar el número de tu local.'],
+    ['¿Quién carga la carta?', 'Nosotros. Nos mandás una foto o el PDF de tu carta y la armamos con fotos, categorías y precios. Después la cambiás vos desde el panel cuando quieras.'],
+    ['¿Cómo recibo la plata de mis ventas?', 'Directo de tu cliente a vos: efectivo, transferencia, Mercado Pago o tu posnet. Nodelico no toca tu plata ni cobra comisión por venta.'],
+    ['¿Qué pasa si el bot no sabe algo o un cliente se enoja?', 'Responde solo con lo que está en tu carta y tus horarios. Si no sabe, si hay un reclamo o si el cliente pide hablar con una persona, te avisa y deja de contestar ese chat para que sigas vos.'],
+    ['¿Los mensajes de WhatsApp tienen costo?', 'WhatsApp (Meta) cobra los mensajes del bot oficial. Cada número tiene 1.000 respuestas gratis por mes a clientes que te escribieron primero; después cada respuesta cuesta unos centavos de dólar. Los recordatorios y avisos que manda el local se cobran aparte. Ese costo lo paga el local directo a Meta y te mostramos cuánto vas usando.'],
+    ['¿Sigo usando mi número de WhatsApp?', 'Sí. Conectamos el número de tu local. Te explicamos antes qué cambia en la app de WhatsApp Business para que no te lleves sorpresas.'],
+    ['¿Necesito comprar algo o instalar programas?', 'No. Funciona en el celular, la tablet o la computadora que ya tenés. El panel se puede agregar a la pantalla de inicio como una app.'],
+    ['¿Sirve si ya uso un sistema de caja?', 'Sí. Si ya usás un sistema para la caja o la facturación, Nodelico se suma como la parte que atiende a tus clientes y puede mandarles el link de pedidos que ya tenés.'],
+    ['¿Los datos de mis clientes son míos?', 'Sí. Quedan en una planilla de Google a tu nombre. Pedimos permiso al cliente antes de guardar su teléfono y le damos la opción de darse de baja, como pide la Ley 25.326.'],
+    ['¿En cuánto tiempo está listo?', 'La página, la carta y el panel, en 24 a 48 horas. El bot de WhatsApp, cuando Meta aprueba tu número, que suele llevar unos días.']
+  ]
+};
+// ===== Fin de lo editable =====
+
+function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function pesos(n) { return 'ARS ' + Math.round(n).toLocaleString('es-AR'); }
+function num(v) { var n = parseFloat(String(v).replace(/\./g, '').replace(',', '.').replace(/[^\d.]/g, '')); return isFinite(n) && n > 0 ? n : 0; }
+function waLink(txt) { return NL.whatsapp ? 'https://wa.me/' + NL.whatsapp + '?text=' + encodeURIComponent(txt) : '#contacto'; }
+var OK = '<svg width="14" height="14" aria-hidden="true"><use href="#ok"/></svg>';
+
+document.getElementById('desde').textContent = pesos(Math.min.apply(null, NL.planes.map(function (p) { return p.mes; })));
+document.getElementById('lista-planes').innerHTML = NL.planes.map(function (p) {
+  var msg = 'Hola, quiero probar el plan ' + p.nombre + ' de Nodelico';
+  return '<article class="plan' + (p.reco ? ' reco' : '') + '">' + (p.reco ? '<span class="sello">Recomendado</span>' : '') +
+    '<div><h3>' + esc(p.nombre) + '</h3><p class="para">' + esc(p.para) + '</p></div>' +
+    '<div class="precio">' + pesos(p.mes) + ' <small>/ mes</small></div>' +
+    '<div class="alta' + (p.alta ? '' : ' gratis') + '">' + (p.alta ? 'Instalación ' + pesos(p.alta) + ', una sola vez' : 'Sin costo de instalación') + '</div>' +
+    '<ul>' + p.incluye.map(function (i) { return '<li>' + OK + '<span>' + esc(i) + '</span></li>'; }).join('') + '</ul>' +
+    '<a class="btn' + (p.reco ? '' : ' claro') + '" data-wa="' + esc(msg) + '" href="#contacto">Probar gratis</a></article>';
+}).join('');
+var ex = NL.extra, exEl = document.getElementById('extra-plan');
+if (ex) exEl.innerHTML = '<div><b>' + esc(ex.nombre) + ' · ' + pesos(ex.mes) + ' / mes</b>' + (ex.alta ? ' <span style="color:var(--suave)">(instalación ' + pesos(ex.alta) + ')</span>' : '') + '<p>' + esc(ex.texto) + '</p></div><a class="btn claro chico" data-wa="' + esc('Hola, quiero saber más del plan ' + ex.nombre) + '" href="#contacto">Consultar</a>';
+else exEl.classList.add('oculto');
+
+document.getElementById('faq').innerHTML = NL.faq.map(function (q) { return '<details><summary>' + esc(q[0]) + '</summary><p>' + esc(q[1]) + '</p></details>'; }).join('');
+
+if (NL.testimonios.length) {
+  document.getElementById('testimonios').classList.remove('oculto');
+  document.getElementById('lista-testimonios').innerHTML = NL.testimonios.map(function (t) {
+    return '<figure class="testimonio"><blockquote>' + esc(t.texto) + '</blockquote><figcaption><b>' + esc(t.nombre) + '</b> · ' + esc(t.local) + '</figcaption></figure>';
+  }).join('');
+}
+
+document.querySelectorAll('[data-wa]').forEach(function (a) {
+  a.href = waLink(a.getAttribute('data-wa'));
+  if (NL.whatsapp) { a.target = '_blank'; a.rel = 'noopener'; }
+});
+if (!NL.whatsapp) document.getElementById('cta-final').textContent = 'Escribinos';
+
+function calcDelivery() {
+  var v = num(document.getElementById('ventasApp').value), c = Math.min(num(document.getElementById('comision').value), 100), p = Math.min(num(document.getElementById('pasan').value), 100);
+  var total = v * c / 100, ahorro = total * p / 100;
+  document.getElementById('r-delivery').textContent = pesos(ahorro) + ' por mes';
+  document.getElementById('r-delivery-d').textContent = 'Hoy pagás ' + pesos(total) + ' por mes en comisiones. Si el ' + p + '% de esos pedidos llega por tu canal propio, ese es el ahorro.';
+}
+function calcTiempo() {
+  var m = num(document.getElementById('msjs').value), min = num(document.getElementById('minutos').value), h = num(document.getElementById('hora').value);
+  var horas = m * min * 30 / 60;
+  document.getElementById('r-tiempo').textContent = Math.round(horas).toLocaleString('es-AR') + ' horas por mes';
+  document.getElementById('r-tiempo-d').textContent = 'Es el tiempo que alguien pasa contestando el WhatsApp. Pagado como hora de empleado, son ' + pesos(horas * h) + ' por mes.';
+}
+['ventasApp', 'comision', 'pasan'].forEach(function (id) { document.getElementById(id).addEventListener('input', calcDelivery); });
+['msjs', 'minutos', 'hora'].forEach(function (id) { document.getElementById(id).addEventListener('input', calcTiempo); });
+calcDelivery(); calcTiempo();
+
+(function () {
+  var el = document.getElementById('rubro'), i = 0, quieto = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var r = new URLSearchParams(location.search).get('rubro');
+  if (r) { el.textContent = r.slice(0, 20).toLowerCase(); return; }
+  if (quieto) return;
+  setInterval(function () {
+    el.className = 'rubro sale';
+    setTimeout(function () { i = (i + 1) % NL.rubros.length; el.textContent = NL.rubros[i]; el.className = 'rubro entra'; }, 260);
+  }, 2600);
+})();
+
+document.getElementById('anio').textContent = new Date().getFullYear();
+var cab = document.getElementById('cab');
+addEventListener('scroll', function () { cab.classList.toggle('con-borde', scrollY > 8); }, { passive: true });
+</script>
+</body></html>
