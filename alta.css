@@ -95,3 +95,18 @@ a{color:var(--acento)}
 :root{--fondo:#1E1B19;--papel:#262220;--tinta:#F1ECE6;--suave:#A99E94;--linea:#3A342F;--campo:#2A2623;--okf:#203A25;--ok:#A6D9AE;--errf:#3E201B;--err:#F2B1A6}
 .qr{background:#fff}
 }
+
+/* Carta desde fotos o PDF */
+.subir{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:0 0 12px;padding:14px;border:1px dashed var(--linea);border-radius:12px;background:var(--campo)}
+.subir small{flex:1 1 220px;font-size:13px;color:var(--suave)}
+.subir small.ok{color:var(--ok)}
+.subir small.mal{color:var(--err)}
+.subir .btn[aria-busy="true"]{opacity:.6;pointer-events:none}
+/* Medios de pago con casilleros */
+.pagos{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.pago{position:relative;cursor:pointer}
+.pago input{position:absolute;opacity:0;width:1px;height:1px}
+.pago span{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border:1px solid var(--linea);border-radius:999px;background:var(--campo);font-size:14px;font-weight:500}
+.pago input:checked+span{border-color:var(--acento);background:var(--acento);color:#fff}
+.pago input:focus-visible+span{outline:2px solid var(--acento);outline-offset:2px}
+.pagos+input{margin-top:10px}

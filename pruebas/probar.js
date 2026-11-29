@@ -166,6 +166,47 @@ const json = (r, o) => r.fulfill({ status: 200, contentType: 'application/json',
     await p.close();
   }
 
+  console.log('Carta desde fotos o PDF y medios de pago');
+  {
+    let pedido = null;
+    const { p, errores } = await pagina(nav, r => {
+      const u = r.request().url();
+      if (/alta=alta_invitacion/.test(u)) return json(r, { ok: true, para: 'Bodegón Ficticio' });
+      return json(r, { ok: false, error: 'acción no simulada' });
+    });
+    await p.route(/pikapod\.net\/webhook\/carta-ia/, r => {
+      pedido = JSON.parse(r.request().postData() || '{}');
+      return json(r, { ok: true, texto: 'ENTRADAS\nProvoleta a la parrilla - $ 9.800\nPRINCIPALES\nMilanesa napolitana con fritas - $ 17.500  ' });
+    });
+    await p.goto(BASE + 'alta.html?inv=INV-CARTA');
+    await p.waitForFunction(() => !document.getElementById('empezar').disabled);
+    await p.click('#empezar');
+    await p.click('.opcion[data-rubro="restaurante"]:not([data-tipo])');
+    await p.click('[data-paso="rubro"] [data-sig]');
+    await p.fill('#whatsapp_local', '11 5555 0003');
+    await p.click('[data-paso="negocio"] [data-sig]');
+    await p.click('[data-paso="horario"] [data-sig]');
+    ok(await p.isVisible('#cartaBoton'), 'ofrece subir fotos o PDF de la carta');
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+    await p.setInputFiles('#cartaArchivos', [{ name: 'carta.png', mimeType: 'image/png', buffer: png }, { name: 'carta.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 prueba') }]);
+    await p.waitForFunction(() => /Listo/.test(document.getElementById('cartaEstado').textContent), null, { timeout: 5000 });
+    ok(pedido && pedido.inv === 'INV-CARTA' && pedido.archivos.length === 2 && /^data:image\/jpeg/.test(pedido.archivos[0].data) && /^data:application\/pdf/.test(pedido.archivos[1].data), 'manda la foto achicada y el PDF con la invitación');
+    ok(/Provoleta/.test(await p.inputValue('#lista')) && /2 platos/.test(await p.textContent('#cartaEstado')), 'completa la carta y cuenta 2 platos');
+    ok(/2 platos/.test(await p.textContent('#vistaLista')), 'la vista previa muestra los platos leídos');
+    await p.click('[data-paso="lista"] [data-sig]');
+    ok(await p.isVisible('#pagos'), 'medios de pago con casilleros');
+    await p.click('#pagos .pago:has(input[value="Débito"])');
+    await p.click('#pagos .pago:has(input[value="Mercado Pago"])');
+    await p.fill('#medios_otro', 'Cuenta DNI');
+    ok((await p.inputValue('#medios_pago')) === 'Efectivo, Débito, Transferencia y Cuenta DNI', 'arma el texto de medios de pago');
+    for (const v of ['Efectivo', 'Débito', 'Transferencia']) await p.click('#pagos .pago:has(input[value="' + v + '"])');
+    await p.fill('#medios_otro', '');
+    await p.click('[data-paso="funciones"] [data-sig]');
+    ok(/medio de pago/.test(await p.textContent('[data-paso="funciones"] .aviso-paso')), 'sin medios de pago no avanza');
+    ok(!errores.length, 'sin errores de JavaScript ' + errores.join(' | '));
+    await p.close();
+  }
+
   console.log('Elegir vinoteca');
   {
     const { p, errores } = await pagina(nav, r => json(r, { ok: true }));
