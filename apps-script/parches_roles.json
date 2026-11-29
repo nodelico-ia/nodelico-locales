@@ -1,0 +1,17 @@
+[
+ {
+  "archivo": "Pagina_Local.gs",
+  "buscar": "function doGet(e) { var a = altaInterceptar_(e, {});",
+  "poner": "function doGet(e) { var pa = typeof ppAccesos_ === 'function' ? ppAccesos_(e, {}) : null; if (pa) return pa; var a = altaInterceptar_(e, {});"
+ },
+ {
+  "archivo": "Pagina_Local.gs",
+  "buscar": "  var b = {}; try { b = JSON.parse((e && e.postData && e.postData.contents) || '{}'); } catch (x) {}\n",
+  "poner": "  var b = {}; try { b = JSON.parse((e && e.postData && e.postData.contents) || '{}'); } catch (x) {}\n  var pa = typeof ppAccesos_ === 'function' ? ppAccesos_(e, b) : null; if (pa) return pa;\n"
+ },
+ {
+  "archivo": "Pagina_Local.gs",
+  "buscar": "const ok = !!String(cfg.codigo_salon || '').trim() && L.k === String(cfg.codigo_salon).trim();",
+  "poner": "const ok = (!!String(cfg.codigo_salon || '').trim() && L.k === String(cfg.codigo_salon).trim()) || (typeof PP_ROL !== 'undefined' && !!PP_ROL && PP_ROL.k === L.k && PP_ROL.slug === L.slug);"
+ }
+]

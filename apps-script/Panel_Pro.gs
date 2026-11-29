@@ -10,7 +10,8 @@ var PP_ACCIONES = {
   salon_costos: function (b) { return ppCostos_(b); },
   salon_reservas: function (b) { return ppReservas_(b); },
   salon_clientes: function (b) { return ppClientes_(b); },
-  salon_ajustes: function (b) { return ppAjustes_(b); }
+  salon_ajustes: function (b) { return ppAjustes_(b); },
+  salon_equipo: function (b) { return ppEquipo_(b); }
 };
 // Velocidad: en las acciones que solo leen, cada pestaña de la planilla se lee una sola vez por pedido (PP_MEMO).
 (function () {
@@ -530,6 +531,137 @@ function ppPaginaPromos_(html, ss) {
     return html.slice(0, b) + band + html.slice(b);
   } catch (err) { console.log('Promos en la página: ' + err); return html; }
 }
+
+// ── Equipo y accesos: cada persona tiene su propio link con un rol ──
+// Dueño: todo. Encargado: la operación del día (sin costos, números, ajustes ni cambios de carta).
+// Mozo: mesas y pedidos de mesa. Cocina: solo la pantalla de cocina.
+// El link principal (codigo_salon de Configuración) sigue siendo de dueño.
+var PP_ROL = null;
+var PP_ROLES = ['Dueño', 'Encargado', 'Mozo', 'Cocina'];
+var PP_EQ_COLS = ['Nombre', 'Rol', 'Código', 'Activo', 'Creado'];
+function ppRolNorm_(r) {
+  r = String(r || '').toLowerCase();
+  if (/encarg/.test(r)) return 'Encargado';
+  if (/cocin/.test(r)) return 'Cocina';
+  if (/due|admin|todo/.test(r)) return 'Dueño';
+  return 'Mozo';
+}
+function ppCodigo_() { return Utilities.getUuid().replace(/-/g, '').slice(0, 12); }
+function ppEquipoDatos_(slug) {
+  var cache = CacheService.getScriptCache(), ck = 'pp_eq_' + slug, c = cache.get(ck);
+  if (c) return JSON.parse(c);
+  var L = nlLocales_()[slug]; if (!L) return null;
+  var ss = SpreadsheetApp.openById(L.sheet), cfg = ppCfg_(ss);
+  var eq = ss.getSheetByName('Equipo') ? ppLeer_(ss, 'Equipo').filter(function (r) { return String(r['Código'] || '').trim(); }).map(function (r) {
+    return { n: String(r.Nombre || '').trim(), rol: ppRolNorm_(r.Rol), k: String(r['Código']).trim(), activo: !/^(no|false)$/i.test(String(r.Activo || '').trim()) };
+  }) : [];
+  var d = { master: String(cfg.codigo_salon || '').trim(), eq: eq };
+  cache.put(ck, JSON.stringify(d), 120);
+  return d;
+}
+function ppPuede_(rol, b) {
+  var a = String(b.accion || ''), op = String(b.op || 'ver');
+  if (rol === 'Dueño') return true;
+  if (rol === 'Encargado') {
+    if (['salon_costos', 'salon_numeros', 'salon_ajustes', 'salon_foto', 'salon_plato', 'salon_equipo'].indexOf(a) >= 0) return false;
+    if (a === 'salon_horario' && op !== 'ver') return false;
+    if (a === 'salon_promos' && (op === 'guardar' || op === 'borrar')) return false;
+    return true;
+  }
+  if (rol === 'Mozo') {
+    if (a === 'salon_datos') return ['', 'mesas', 'carta'].indexOf(String(b.parte || '')) >= 0;
+    if (a === 'salon_estado') return b.hoja === 'Mesas' || b.hoja === 'Pedidos';
+    if (a === 'salon_mesa') return true;
+    if (a === 'salon_pedido') return !!b.form && b.form.tipo === 'Mesa';
+    if (a === 'salon_reservas') return op === 'ver';
+    return false;
+  }
+  if (rol === 'Cocina') {
+    if (a === 'salon_datos') return !b.parte;
+    if (a === 'salon_estado') return b.hoja === 'Pedidos';
+    return false;
+  }
+  return false;
+}
+function ppJson_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+// Se llama al principio de doGet y doPost. Devuelve una respuesta para cortar ahí, o null para seguir como siempre.
+function ppAccesos_(e, b) {
+  PP_ROL = null;
+  var q = (e && e.parameter) || {}, a = String((b && b.accion) || ''), esPost = !!a;
+  if (esPost && !/^salon_/.test(a)) return null;
+  if (!esPost && ['salon', 'cocina', 'manifest', 'icono', 'qr'].indexOf(String(q.vista || '')) < 0) return null;
+  var slug = String((esPost ? b.slug : q.l) || '').toLowerCase().trim(), k = String((esPost ? b.k : q.k) || '').trim();
+  if (!slug || !k) return null;
+  var d; try { d = ppEquipoDatos_(slug); } catch (x) { console.log('Equipo: ' + x); return null; }
+  if (!d || !d.master || k === d.master) return null; // link principal: igual que siempre
+  var p = d.eq.filter(function (x) { return x.k === k && x.activo; })[0];
+  if (!p) return null; // código que no existe o está apagado: lo rechaza la validación de siempre
+  PP_ROL = { rol: p.rol, nombre: p.n, slug: slug, k: k };
+  if (!esPost) {
+    if (q.vista === 'qr' && ['Dueño', 'Encargado'].indexOf(p.rol) < 0) return HtmlService.createHtmlOutput('<p style="font-family:sans-serif;padding:24px">Tu acceso no incluye esta pantalla.</p>');
+    return null;
+  }
+  if (!ppPuede_(p.rol, b)) return ppJson_({ ok: false, sinPermiso: true, error: 'Tu acceso no incluye esto. Pedíselo al dueño del local.' });
+  b.k = d.master;
+  if ((p.rol === 'Mozo' || p.rol === 'Cocina') && a === 'salon_datos' && !b.parte) {
+    var out = nlManejar_({ query: q, body: b }), r = out && out.resp;
+    if (r && r.ok && r.pedidos) {
+      if (p.rol === 'Mozo') r.pedidos = r.pedidos.filter(function (x) { return x.tipo === 'Mesa'; });
+      else { r.llamados = []; r.pedidos.forEach(function (x) { if (!/^Mesa/.test(x.dir)) x.dir = ''; }); }
+    }
+    return nlSalida_(out, e);
+  }
+  if (p.rol === 'Mozo' && a === 'salon_reservas') {
+    var rr = EX_ACCIONES.salon_reservas(b);
+    if (rr && rr.ok) {
+      rr.reservas = rr.reservas.map(function (x) { return { id: x.id, hora: x.hora, nombre: x.nombre.split(' ')[0], personas: x.personas, estado: x.estado, mesa: x.mesa, sector: x.sector, choca: x.choca, notas: '', wa: '', sena: '', ocasion: '' }; });
+      rr.sena = { activa: false };
+    }
+    return ppJson_(rr);
+  }
+  return null;
+}
+function ppEquipo_(b) {
+  var c = exLocal_(b); if (c.error) return { ok: false, error: c.error };
+  var ss = c.ss, op = String(b.op || 'ver'), cache = CacheService.getScriptCache();
+  var listar = function () {
+    var sh = ss.getSheetByName('Equipo');
+    return { ok: true, roles: PP_ROLES, equipo: sh ? ppLeer_(ss, 'Equipo').filter(function (r) { return String(r['Código'] || '').trim(); }).map(function (r) {
+      return { nombre: String(r.Nombre || ''), rol: ppRolNorm_(r.Rol), codigo: String(r['Código']).trim(), activo: !/^(no|false)$/i.test(String(r.Activo || '').trim()), creado: String(r.Creado || '') };
+    }) : [] };
+  };
+  if (op === 'ver') return listar();
+  var res = ppLock_(function () {
+    var sh = ppHoja_(ss, 'Equipo', PP_EQ_COLS, 'Quién usa el panel y con qué rol. Cada código es un link distinto. Activo en No = ese link deja de andar.');
+    if (op === 'agregar') {
+      var nom = String(b.nombre || '').trim().slice(0, 40); if (!nom) return { ok: false, error: 'Falta el nombre.' };
+      var rol = PP_ROLES.indexOf(b.rol) >= 0 ? b.rol : 'Mozo', cod = ppCodigo_();
+      nlAgregar_(ss, 'Equipo', { Nombre: nom, Rol: rol, 'Código': cod, Activo: 'Sí', Creado: Utilities.formatDate(new Date(), PP_TZ, 'dd/MM/yyyy') }, 'Código');
+      return { ok: true, codigo: cod };
+    }
+    var cod2 = String(b.codigo || '').trim();
+    if (op === 'activar' || op === 'rol') {
+      var obj = { 'Código': cod2 };
+      if (op === 'activar') obj.Activo = b.activo ? 'Sí' : 'No';
+      else { if (PP_ROLES.indexOf(b.rol) < 0) return { ok: false, error: 'Rol no válido.' }; obj.Rol = b.rol; }
+      return nlActualizar_(ss, 'Equipo', 'Código', obj, false) ? { ok: true } : { ok: false, error: 'No encontré a esa persona.' };
+    }
+    if (op === 'borrar') {
+      var f = ppLeer_(ss, 'Equipo').filter(function (r) { return String(r['Código'] || '').trim() === cod2; })[0];
+      if (!f) return { ok: false, error: 'No encontré a esa persona.' };
+      sh.deleteRow(f.row_number); return { ok: true };
+    }
+    if (op === 'maestro') {
+      var nuevo = ppCodigo_();
+      if (!nlActualizar_(ss, 'Configuración', 'Clave', { Clave: 'codigo_salon', Valor: nuevo }, false)) return { ok: false, error: 'No encontré codigo_salon en Configuración.' };
+      return { ok: true, maestro: nuevo };
+    }
+    return { ok: false, error: 'Operación no válida.' };
+  });
+  cache.remove('pp_eq_' + c.slug);
+  if (!res.ok) return res;
+  var out = listar(); out.codigo = res.codigo; out.maestro = res.maestro; return out;
+}
 // Nodelico · Panel Pro: diseño nuevo del panel del restaurante (menú lateral, Inicio, Cocina, Caja, Promos, Costos, Clientes, Ajustes).
 // N_salon arma el panel viejo y llama a PP_panel_: se reusa su código (pedidos, mesas, carta, horarios, números) con otra cara.
 
@@ -541,6 +673,8 @@ function PP_panel_(viejo, V, L) {
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var nombre = esc(V.nombre), inicial = esc(String(V.nombre || 'N').trim().charAt(0).toUpperCase());
   var cocina = V.vista === 'cocina';
+  var rolP = (typeof PP_ROL !== 'undefined' && PP_ROL) ? { rol: PP_ROL.rol, nombre: PP_ROL.nombre } : { rol: 'Dueño', nombre: '' };
+  if (rolP.rol === 'Cocina') cocina = true;
   var I = PP_ICONOS_;
   var item = function (t, ico, txt, badge) { return '<button data-t="' + t + '"' + (t === 'inicio' ? ' class="on"' : '') + '>' + I[ico] + '<span>' + txt + '</span>' + (badge ? '<i id="b-' + t + '"></i>' : '') + '</button>'; };
   var nav = '<nav>' +
@@ -575,7 +709,7 @@ function PP_panel_(viejo, V, L) {
     '<div class="modal" id="modal"><div class="caja" role="dialog" aria-modal="true"><div class="mtop"><h3 id="m-t"></h3><button class="x" id="m-x" aria-label="Cerrar">×</button></div><div id="m-c"></div><p class="merr" id="m-e"></p><button class="btn acc ancho" id="m-ok">Guardar</button></div></div>' +
     '<div class="toast" id="toast"></div>';
   return head + '<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet"><style>' + PP_CSS_ + '</style></head>' + body +
-    '<script>' + guion + '</script><script>var PP_ICO=' + JSON.stringify(PP_ICONOS_) + ';(' + ppCliente_.toString() + ')();</script></body></html>';
+    '<script>' + guion + '</script><script>var PP_ROL=' + JSON.stringify(rolP).replace(/</g, '\\u003c') + ';var PP_ICO=' + JSON.stringify(PP_ICONOS_) + ';(' + ppCliente_.toString() + ')();</script></body></html>';
 }
 
 var PP_ICONOS_ = (function () {
@@ -702,7 +836,7 @@ var PP_CSS_ = [
   '.hero{display:flex;gap:18px;align-items:center;flex-wrap:wrap;justify-content:space-between}.hero .num{font-size:30px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}',
   '.mini{display:flex;flex-direction:column;gap:2px}.mini>span:first-child{font-size:11.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}.mini b{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}',
   '.dias{display:flex;gap:6px;flex-wrap:wrap}.dias button{font:inherit;font-size:13px;font-weight:700;border:1px solid var(--line);background:#fff;border-radius:99px;padding:6px 12px;cursor:pointer;color:var(--ink2)}.dias button.on{background:var(--ink);border-color:var(--ink);color:#fff}',
-  '.switch{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0}.switch b{font-size:15px}.tg{position:relative;width:44px;height:26px;flex:none}.tg input{opacity:0;width:0;height:0}',
+  '.switch{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0}.switch b{font-size:15px}.tg{position:relative;display:inline-block;width:44px;height:26px;flex:none;vertical-align:middle}.tg input{opacity:0;width:0;height:0}',
   '.tg span{position:absolute;inset:0;background:#D9D0C6;border-radius:99px;transition:.2s;cursor:pointer}.tg span:before{content:"";position:absolute;width:20px;height:20px;left:3px;top:3px;background:#fff;border-radius:99px;transition:.2s;box-shadow:0 1px 2px rgba(0,0,0,.2)}',
   '.tg input:checked+span{background:var(--acc)}.tg input:checked+span:before{transform:translateX(18px)}',
   '.marg{font-weight:800;font-variant-numeric:tabular-nums}.m-b{color:var(--redt)}.m-m{color:var(--yelt)}.m-a{color:var(--grnt)}',
@@ -722,6 +856,10 @@ function ppCliente_() {
   var I = PP_ICO;
   var TITULOS = { inicio: 'Inicio', ahora: 'Pedidos', cocina: 'Cocina', mesas: 'Mesas', reservas: 'Reservas', caja: 'Caja', numeros: 'Números', carta: 'Carta y stock', promos: 'Promociones', costos: 'Costos', clientes: 'Clientes y puntos', opiniones: 'Opiniones', horarios: 'Horarios', ajustes: 'Ajustes' };
   var SOLO_COCINA = document.body.classList.contains('solo-cocina');
+  var ROL = (window.PP_ROL && PP_ROL.rol) || 'Dueño', QUIEN = (window.PP_ROL && PP_ROL.nombre) || '';
+  var TABS_ROL = { 'Encargado': ['inicio', 'ahora', 'cocina', 'mesas', 'reservas', 'caja', 'carta', 'promos', 'clientes', 'opiniones'], 'Mozo': ['mesas', 'ahora', 'cocina'], 'Cocina': ['cocina'] };
+  var PERMITIDAS = TABS_ROL[ROL] || null;
+  var puede = function (t) { return !PERMITIDAS || PERMITIDAS.indexOf(t) >= 0; };
   var ULTIMO = null, RSDIA = 0, CSSUB = 'platos', CS = null, PR = null, CLQ = '', CJ = null;
   var pesos = function (n) { return '$' + Math.round(Number(n) || 0).toLocaleString('es-AR'); };
   var aviso = function (t) { var x = $('toast'); x.textContent = t; x.classList.add('on'); clearTimeout(aviso.t); aviso.t = setTimeout(function () { x.classList.remove('on'); }, 2400); };
@@ -731,8 +869,8 @@ function ppCliente_() {
 
   // ── Velocidad: cada pestaña muestra al instante lo último que se vio y se actualiza sola en segundo plano ──
   var apiRed = window.api, CK = 'ppc1_' + D.slug + '_', MEM = {}, VUELO = {}, FRESCO = {};
-  var LEE = { salon_resumen: 1, salon_reservas: 1, salon_caja: 1, salon_promos: 1, salon_costos: 1, salon_clientes: 1, salon_ajustes: 1, salon_datos: 1, salon_horario: 1, salon_numeros: 1 };
-  var SOLO_MEM = { salon_clientes: 1 }; // los datos de clientes (WhatsApp) no se guardan en el dispositivo
+  var LEE = { salon_resumen: 1, salon_reservas: 1, salon_caja: 1, salon_promos: 1, salon_costos: 1, salon_clientes: 1, salon_ajustes: 1, salon_datos: 1, salon_horario: 1, salon_numeros: 1, salon_equipo: 1 };
+  var SOLO_MEM = { salon_clientes: 1, salon_equipo: 1 }; // los datos de clientes (WhatsApp) no se guardan en el dispositivo
   var TAB_DE = { salon_resumen: 'inicio', salon_reservas: 'reservas', salon_caja: 'caja', salon_promos: 'promos', salon_costos: 'costos', salon_clientes: 'clientes', salon_ajustes: 'ajustes', salon_horario: 'horarios', salon_numeros: 'numeros' };
   var esLectura = function (o) { return LEE[o.accion] && (!o.op || o.op === 'ver'); };
   var clave = function (o) { return CK + JSON.stringify([o.accion, o.op || '', o.parte || '', o.dia || 0, o.dias || '']); };
@@ -766,6 +904,8 @@ function ppCliente_() {
   function precargar() {
     var cola = [{ accion: 'salon_resumen' }, { accion: 'salon_reservas', dia: 0 }, { accion: 'salon_caja', op: 'ver' }, { accion: 'salon_datos', parte: 'mesas' }, { accion: 'salon_datos', parte: 'carta' },
       { accion: 'salon_promos', op: 'ver' }, { accion: 'salon_costos', op: 'ver' }, { accion: 'salon_clientes' }, { accion: 'salon_ajustes' }, { accion: 'salon_datos', parte: 'opiniones' }, { accion: 'salon_horario', op: 'ver' }];
+    var TAB_PRE = { salon_resumen: 'inicio', salon_reservas: ROL === 'Mozo' ? 'mesas' : 'reservas', salon_caja: 'caja', salon_promos: 'promos', salon_costos: 'costos', salon_clientes: 'clientes', salon_ajustes: 'ajustes', salon_horario: 'horarios' };
+    cola = cola.filter(function (o) { var t = o.accion === 'salon_datos' ? (o.parte === 'carta' && ROL === 'Mozo' ? 'mesas' : o.parte) : TAB_PRE[o.accion]; return puede(t); });
     (function sig() { var o = cola.shift(); if (!o) return; var k = clave(o); (MEM[k] && o.accion !== 'salon_resumen' ? Promise.resolve() : traer(o, k)).catch(function () {}).then(function () { setTimeout(sig, 150); }); })();
   }
   if (!SOLO_COCINA) setTimeout(precargar, 1500);
@@ -794,7 +934,10 @@ function ppCliente_() {
     }
     cont.querySelectorAll('.card.mesa').forEach(function (c) {
       var n = (c.querySelector('.big') || {}).textContent || '', mm = n.match(/(\d+)/), q = c.querySelector('.resv'); if (q) q.remove();
-      c.classList.remove('reservada'); if (!mm || !por[+mm[1]]) return;
+      c.classList.remove('reservada');
+      var pie = c.querySelector('.pie'), abierta = c.querySelector('.cod') && !c.querySelector('.cod.sin');
+      if (mm && pie && abierta && !pie.querySelector('[data-pedir]')) { var bp = document.createElement('button'); bp.className = 'btn sec'; bp.setAttribute('data-pedir', mm[1]); bp.textContent = 'Cargar pedido'; bp.onclick = function () { pedidoMesa(+bp.getAttribute('data-pedir')); }; pie.insertBefore(bp, pie.lastChild); }
+      if (!mm || !por[+mm[1]]) return;
       var lista = por[+mm[1]], d = document.createElement('div'); d.className = 'resv';
       d.innerHTML = lista.map(function (x) { return '<div><b>Reservada ' + esc(x.hora) + '</b> · ' + esc(x.nombre.split(' ')[0] || 'Sin nombre') + ' · ' + x.personas + ' p.</div>'; }).join('');
       var cod = c.querySelector('.cod'); if (cod && cod.classList.contains('sin')) { cod.textContent = 'Reservada'; c.classList.add('reservada'); }
@@ -802,10 +945,49 @@ function ppCliente_() {
     });
   }
 
+  // Pedido para una mesa: abre el formulario con la mesa puesta (el mozo solo elige platos).
+  function pedidoMesa(n) {
+    nuevoPedido();
+    var b = document.querySelector('#p-tipo button[data-v="Mesa"]'); if (b) b.click();
+    var m = $('p-m'); if (m && n) m.value = n;
+    if (ROL === 'Mozo') { var sg = $('p-tipo'); if (sg) sg.style.display = 'none'; var w = $('p-w'); if (w) { w.style.display = 'none'; var lw = document.querySelector('label[for="p-w"]'); if (lw) lw.style.display = 'none'; } }
+    $('m-t').textContent = n ? 'Pedido · Mesa ' + n : 'Pedido de mesa';
+    $('m-ok').textContent = 'Mandar a la cocina';
+  }
+
+  // ── Equipo y accesos (solo dueño) ──
+  var ROL_TXT = { 'Dueño': 'Ve y cambia todo.', 'Encargado': 'Pedidos, cocina, mesas, reservas, caja, stock, promos y clientes. No ve costos, números ni ajustes.', 'Mozo': 'Solo mesas y pedidos de mesa. No ve plata ni datos de clientes.', 'Cocina': 'Solo la pantalla de cocina.' };
+  var linkDe = function (cod) { return D.panel.replace(/([?&]k=)[^&]*/, function (m, a) { return a + encodeURIComponent(cod); }); };
+  function cargarEquipo() { if (ROL !== 'Dueño' || !$('eq')) return; api({ accion: 'salon_equipo' }).then(dibujarEquipo).catch(function () {}); }
+  function dibujarEquipo(r) {
+    var c = $('eq'); if (!c) return;
+    if (!r.ok) { c.innerHTML = '<div class="meta">' + esc(r.error || 'No se pudo cargar el equipo.') + '</div>'; return; }
+    var h = '<h2>Equipo y accesos</h2><p class="meta" style="margin:-4px 0 12px">Cada persona tiene su propio link. Si alguien deja de trabajar, apagalo y su link deja de andar en unos 2 minutos.</p>';
+    h += r.equipo.length ? '<div class="tw"><table class="tabla"><thead><tr><th>Nombre</th><th>Rol</th><th>Activo</th><th></th></tr></thead><tbody>' + r.equipo.map(function (x) {
+      var l = linkDe(x.codigo), msj = 'Hola ' + x.nombre.split(' ')[0] + ', este es tu acceso al panel de ' + D.nombre + ': ' + l;
+      return '<tr' + (x.activo ? '' : ' style="opacity:.55"') + '><td><span class="n">' + esc(x.nombre) + '</span>' + (x.creado ? '<div class="meta">Desde ' + esc(x.creado) + '</div>' : '') + '</td>' +
+        '<td><select class="in chico" data-eqrol="' + esc(x.codigo) + '">' + r.roles.map(function (o) { return '<option' + (o === x.rol ? ' selected' : '') + '>' + o + '</option>'; }).join('') + '</select><div class="meta" style="max-width:260px">' + esc(ROL_TXT[x.rol]) + '</div></td>' +
+        '<td><label class="tg"><input type="checkbox" data-eqon="' + esc(x.codigo) + '"' + (x.activo ? ' checked' : '') + '><span></span></label></td>' +
+        '<td><div class="btns" style="justify-content:flex-end"><button class="btn sec chico" data-eqcp="' + esc(l) + '">Copiar link</button><a class="btn sec chico" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(msj) + '">Mandar por WhatsApp</a><button class="btn sec chico" data-eqx="' + esc(x.codigo) + '">Quitar</button></div></td></tr>';
+    }).join('') + '</tbody></table></div>' : '<div class="vacio" style="margin-bottom:12px">Todavía no agregaste a nadie. Sumá a tus mozos, encargados y a la cocina para que cada uno vea solo lo suyo.</div>';
+    h += '<div class="fila3" style="align-items:end;margin-top:12px"><div><label class="f" for="eq-n">Nombre</label><input class="in" id="eq-n" maxlength="40" placeholder="Ej: Juan"></div><div><label class="f" for="eq-r">Rol</label><select class="in" id="eq-r">' + r.roles.map(function (o) { return '<option' + (o === 'Mozo' ? ' selected' : '') + '>' + o + '</option>'; }).join('') + '</select></div><div><button class="btn acc" id="eq-a" style="width:100%">Agregar persona</button></div></div>';
+    h += '<div class="switch" style="margin-top:18px;border-top:1px solid var(--line);padding-top:14px"><span><b>Link principal del dueño</b><br><span class="meta">Ve todo. Si lo compartiste con alguien que no tendría que verlo todo, generá uno nuevo: el viejo deja de andar y este panel se abre con el nuevo.</span></span><button class="btn sec" id="eq-m">Generar link nuevo</button></div>';
+    c.innerHTML = h;
+    var hecho = function (x, txt) { if (!x.ok) { aviso(x.error); cargarEquipo(); return; } if (txt) aviso(txt); dibujarEquipo(x); };
+    $('eq-a').onclick = function () { var b = this, n = val('eq-n'); if (!n) { $('eq-n').focus(); return; } b.disabled = true; api({ accion: 'salon_equipo', op: 'agregar', nombre: n, rol: $('eq-r').value }).then(function (x) { b.disabled = false; hecho(x, n + ' agregado. Mandale su link.'); }).catch(function () { b.disabled = false; aviso('Sin conexión. Probá de nuevo.'); }); };
+    c.querySelectorAll('[data-eqrol]').forEach(function (s) { s.onchange = function () { s.disabled = true; api({ accion: 'salon_equipo', op: 'rol', codigo: s.getAttribute('data-eqrol'), rol: s.value }).then(function (x) { hecho(x, 'Rol cambiado'); }); }; });
+    c.querySelectorAll('[data-eqon]').forEach(function (s) { s.onchange = function () { s.disabled = true; api({ accion: 'salon_equipo', op: 'activar', codigo: s.getAttribute('data-eqon'), activo: s.checked }).then(function (x) { hecho(x, s.checked ? 'Acceso prendido' : 'Acceso apagado'); }); }; });
+    c.querySelectorAll('[data-eqcp]').forEach(function (b) { b.onclick = function () { var l = b.getAttribute('data-eqcp'); (navigator.clipboard ? navigator.clipboard.writeText(l) : Promise.reject()).then(function () { aviso('Link copiado'); }, function () { prompt('Copiá el link:', l); }); }; });
+    c.querySelectorAll('[data-eqx]').forEach(function (b) { b.onclick = function () { if (b.getAttribute('data-ok') !== '1') { b.setAttribute('data-ok', '1'); b.textContent = 'Tocá de nuevo para quitar'; return; } b.disabled = true; api({ accion: 'salon_equipo', op: 'borrar', codigo: b.getAttribute('data-eqx') }).then(function (x) { hecho(x, 'Quitado'); }); }; });
+    $('eq-m').onclick = function () { var b = this; if (b.getAttribute('data-ok') !== '1') { b.setAttribute('data-ok', '1'); b.textContent = 'Tocá de nuevo para confirmar'; return; } b.disabled = true;
+      api({ accion: 'salon_equipo', op: 'maestro' }).then(function (x) { if (!x.ok) { b.disabled = false; aviso(x.error); return; } aviso('Listo. Abriendo el link nuevo…'); setTimeout(function () { location.href = location.href.replace(/([?&]k=)[^&]*/, function (m, a) { return a + x.maestro; }); }, 1200); }); };
+  }
+
   // Navegación
   var tabViejo = window.tab;
   window.tab = function (t) {
     if (!TITULOS[t]) t = 'inicio';
+    if (!puede(t)) t = PERMITIDAS[0];
     TAB = t;
     document.querySelectorAll('nav button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-t') === t); });
     document.querySelectorAll('.tab').forEach(function (s) { s.classList.toggle('on', s.id === 't-' + t); });
@@ -1082,7 +1264,9 @@ function ppCliente_() {
       '<div class="fila2">' + inp('a-pc', 'Pesos por cada punto', v.puntos_cada, '1000', 'numeric') + inp('a-pn', 'Puntos para el premio', v.puntos_canje, '100', 'numeric') + '</div>' +
       inp('a-pp', 'Premio', v.puntos_premio, 'Postre o café gratis') + '</div>' +
       '<div class="card c12"><h2>Pantallas</h2><div class="btns"><a class="btn sec" id="a-kds" target="_blank" rel="noopener">' + I.pantalla + 'Pantalla de cocina</a><a class="btn sec" id="a-qr" target="_blank" rel="noopener">' + I.qr + 'Imprimir QR de mesas</a></div><p class="meta">La pantalla de cocina muestra solo las comandas, en grande. Abrila en la tablet de la cocina y agregala a la pantalla de inicio.</p></div>' +
-      '</div><div class="acc" style="margin-top:16px"><button class="btn acc" id="a-g">Guardar ajustes</button></div>';
+      '</div><div class="acc" style="margin-top:16px"><button class="btn acc" id="a-g">Guardar ajustes</button></div>' +
+      '<div class="card" id="eq" style="margin-top:18px"><div class="meta">Cargando el equipo…</div></div>';
+    cargarEquipo();
     $('a-kds').href = D.panel + '&vista=cocina'; $('a-qr').href = D.panel + '&vista=qr';
     $('a-g').onclick = function () {
       var b = this; b.disabled = true; b.textContent = 'Guardando…';
@@ -1104,6 +1288,13 @@ function ppCliente_() {
   var iq = $('imp-qr'); if (iq) iq.href = D.panel + '&vista=qr';
   setInterval(function () { if (ULTIMO) dibujarCocina(ULTIMO); }, 30000);
   setInterval(function () { if (TAB === 'inicio' && !document.hidden) cargarParte('inicio'); }, 60000);
+  if (PERMITIDAS) {
+    document.querySelectorAll('nav button').forEach(function (b) { if (!puede(b.getAttribute('data-t'))) b.style.display = 'none'; });
+    document.querySelectorAll('nav .grupo').forEach(function (g) { var x = g.nextElementSibling, alguno = false; while (x && !x.classList.contains('grupo')) { if (x.style.display !== 'none') alguno = true; x = x.nextElementSibling; } if (!alguno) g.style.display = 'none'; });
+    var sm = document.querySelector('.marca small'); if (sm) sm.textContent = ROL + (QUIEN ? ' · ' + QUIEN : '');
+    if (ROL === 'Encargado') ['nuevo-pl', 'nueva-pr'].forEach(function (id) { var x = $(id); if (x) x.style.display = 'none'; });
+    if (ROL === 'Mozo') { var iq2 = $('imp-qr'); if (iq2) iq2.style.display = 'none'; var np = $('nuevo-pd'); if (np) np.onclick = function () { pedidoMesa(0); }; var ac = $('abrir-cocina'); if (ac) ac.style.display = 'none'; }
+  }
   if (SOLO_COCINA) { TAB = 'cocina'; $('titulo').textContent = 'Cocina · ' + D.nombre; }
-  else { var t0 = 'inicio'; try { t0 = sessionStorage.getItem('tab') || 'inicio'; } catch (e) {} tab(TITULOS[t0] ? t0 : 'inicio'); }
+  else { var t0 = 'inicio'; try { t0 = sessionStorage.getItem('tab') || 'inicio'; } catch (e) {} tab(TITULOS[t0] && puede(t0) ? t0 : (PERMITIDAS ? PERMITIDAS[0] : 'inicio')); }
 }
