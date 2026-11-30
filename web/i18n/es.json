@@ -13,7 +13,8 @@
     "rubros": "Rubros",
     "preguntas": "Preguntas",
     "cta": "Pedí una demo",
-    "menu": "Menú"
+    "menu": "Menú",
+    "servicios": "Servicios"
   },
   "hero": {
     "eyebrow": "Atención por WhatsApp, llave en mano",
@@ -525,5 +526,153 @@
     "titulo": "Hola, soy Facu.",
     "texto": "Armo cada Nodelico yo, desde Buenos Aires. Me siento con vos, aprendo cómo atendés y lo dejo hablando como tu local. Si algo no te cierra, me escribís a mí.",
     "firma": "Facundo Luna · Fundador"
+  },
+  "servicios": {
+    "eyebrow": "Servicios",
+    "titulo": "Todo lo que Nodelico puede hacer por tu negocio.",
+    "intro": "Elegís lo que te sirve hoy y sumás el resto cuando quieras. Todo se arma a la medida de tu local y lo instalamos nosotros.",
+    "muestra": "Ver una web de muestra",
+    "grupos": [
+      {
+        "t": "Atención por WhatsApp e Instagram",
+        "v": "Ningún mensaje queda sin respuesta, ni a la noche ni un domingo.",
+        "items": [
+          [
+            "Empleado digital en tu WhatsApp",
+            "Contesta precios, horarios, ubicación y catálogo con las palabras de tu local."
+          ],
+          [
+            "Entiende audios",
+            "Tus clientes mandan audio como siempre y les responde por escrito."
+          ],
+          [
+            "Habla como una persona",
+            "Mensajes cortos y pausas de 15 a 30 segundos, como alguien que está atendiendo."
+          ],
+          [
+            "Mensajes de Instagram",
+            "El mismo asistente contesta los mensajes directos de tu cuenta."
+          ],
+          [
+            "Te pasa el chat cuando hace falta",
+            "Ante un reclamo, un enojo o algo fuera de lo común, frena y te avisa."
+          ]
+        ]
+      },
+      {
+        "t": "Turnos y reservas",
+        "v": "Tu agenda se llena sola y se pierden menos turnos.",
+        "items": [
+          [
+            "Turnos online",
+            "Da turnos con la disponibilidad real de tu Google Calendar, por profesional y por servicio."
+          ],
+          [
+            "Recordatorio un día antes",
+            "Le escribe al cliente para que no se olvide y confirme."
+          ],
+          [
+            "Cambiar o cancelar solo",
+            "El cliente reprograma desde el chat y el lugar queda libre para otro."
+          ],
+          [
+            "Reservas de mesa y de cancha",
+            "Con seña cuando la pedís, y la mesa la asignás vos."
+          ]
+        ]
+      },
+      {
+        "t": "Pedidos y gastronomía",
+        "v": "Más pedidos con menos teléfono y menos errores en la cocina.",
+        "items": [
+          [
+            "Carta digital con QR o NFC",
+            "En la mesa o el mostrador, con fotos, precios y categorías."
+          ],
+          [
+            "Pedidos de mesa, retiro y delivery",
+            "Llegan ordenados al panel y al cliente le avisa cuando está listo o en camino."
+          ],
+          [
+            "Pantalla de cocina",
+            "La cocina ve cada pedido apenas entra, sin papelitos."
+          ],
+          [
+            "Promociones y stock",
+            "Prendés una promo o marcás algo sin stock en un toque y se actualiza en la carta."
+          ]
+        ]
+      },
+      {
+        "t": "Clientes y ventas",
+        "v": "Recuperás ventas que hoy se pierden solas.",
+        "items": [
+          [
+            "Base de clientes en tu planilla",
+            "Cada persona que escribe queda anotada con lo que pidió y cuándo."
+          ],
+          [
+            "Clientes que vuelven",
+            "Les escribe a quienes hace un mes que no vienen, solo si aceptaron recibir mensajes."
+          ],
+          [
+            "Seguimiento de presupuestos",
+            "A las 48 horas pregunta por el presupuesto que quedó sin respuesta."
+          ],
+          [
+            "Puntos y fidelización",
+            "Tus clientes suman puntos con cada compra y los canjean en el local."
+          ],
+          [
+            "Opiniones de clientes",
+            "Pide la opinión después de cada visita y te avisa enseguida si algo salió mal."
+          ]
+        ]
+      },
+      {
+        "t": "Gestión del local",
+        "v": "Ves todo desde el celular, estés o no en el local.",
+        "items": [
+          [
+            "Panel en el celular",
+            "Pedidos, reservas, opiniones y stock en una app que se instala sin tienda."
+          ],
+          [
+            "Equipo con permisos",
+            "Mozo, cocina, encargado y dueño, cada uno ve solo lo suyo."
+          ],
+          [
+            "Caja y costos",
+            "Ventas por medio de pago y cuánto te cuesta cada plato."
+          ],
+          [
+            "Historial de cambios",
+            "Sabés quién cambió qué y cuándo, en el panel o en la planilla."
+          ],
+          [
+            "Resumen de tus números",
+            "Cómo vienen las consultas, los turnos y las ventas, sin armar nada."
+          ]
+        ]
+      },
+      {
+        "t": "Tu web",
+        "v": "Te encuentran en Google y tus clientes llegan a vos sin intermediarios.",
+        "items": [
+          [
+            "Página de tu local incluida",
+            "tunegocio.nodelico.com, con carta, turnos o reservas y botón de WhatsApp."
+          ],
+          [
+            "Web a medida con dominio propio",
+            "Diseño propio con tu marca, por un abono mensual y sin costo de instalación."
+          ],
+          [
+            "Mantenimiento incluido",
+            "Si tenés el asistente de WhatsApp, la web no paga mantenimiento."
+          ]
+        ]
+      }
+    ]
   }
 }

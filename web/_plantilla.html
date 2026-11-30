@@ -32,6 +32,7 @@
   <div class="ancho barra-in">
     <a class="logo" href="{{@inicio}}" aria-label="Nodelico">{{@logo}}</a>
     <nav class="nav" id="nav" aria-label="{{nav.menu}}">
+      <a href="#servicios">{{nav.servicios}}</a>
       <a href="#como">{{nav.como}}</a>
       <a href="#planes">{{nav.planes}}</a>
             <a href="#preguntas">{{nav.preguntas}}</a>
@@ -85,6 +86,17 @@
 </section>
 
 
+
+<section class="servicios" id="servicios">
+  <div class="ancho">
+    <div class="serv-cab">
+      <div><p class="eyebrow">{{servicios.eyebrow}}</p>
+      <h2 class="h2-ancho">{{servicios.titulo}}</h2></div>
+      <p class="serv-intro">{{servicios.intro}}</p>
+    </div>
+    {{@servicios}}
+  </div>
+</section>
 
 <section class="como" id="como">
   <div class="ancho">
@@ -206,6 +218,7 @@
     </div>
     <nav aria-label="{{pie.producto}}">
       <h4>{{pie.producto}}</h4>
+      <a href="#servicios">{{nav.servicios}}</a>
       <a href="#como">{{nav.como}}</a>
       <a href="#planes">{{nav.planes}}</a>
       <a href="{{@demos}}">{{pie.demos}}</a>
