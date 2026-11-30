@@ -1,0 +1,11 @@
+{
+  "base": "https://nodelico.com/",
+  "demos": "https://local.nodelico.com/demo.html",
+  "leadUrl": "",
+  "whatsapp": "",
+  "email": "",
+  "proximos_idiomas": [
+    { "lang": "pt", "nombre": "Português" },
+    { "lang": "en", "nombre": "English" }
+  ]
+}
