@@ -4,7 +4,7 @@
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
 const RAIZ = path.join(__dirname, '..'), BASE = 'http://nodelico.test/';
-const TIPOS = { html: 'text/html', js: 'application/javascript', css: 'text/css', png: 'image/png', webmanifest: 'application/manifest+json' };
+const TIPOS = { html: 'text/html', js: 'application/javascript', css: 'text/css', png: 'image/png', webp: 'image/webp', svg: 'image/svg+xml', webmanifest: 'application/manifest+json' };
 const QR_FALSO = 'window.QRCode=function(el,o){var c=document.createElement("canvas");c.width=c.height=64;el.appendChild(c)};window.QRCode.CorrectLevel={M:0};';
 
 let fallas = 0, total = 0;
@@ -14,7 +14,7 @@ async function pagina(navegador, api) {
   const p = await navegador.newPage({ viewport: { width: 390, height: 844 } });
   const errores = []; p.on('pageerror', e => errores.push(e.message));
   await p.route(/^http:\/\/nodelico\.test\//, r => {
-    const f = path.join(RAIZ, decodeURIComponent(new URL(r.request().url()).pathname)), ext = f.split('.').pop();
+    const f = path.join(RAIZ, decodeURIComponent(new URL(r.request().url()).pathname).replace(/\/$/, '/index.html')), ext = f.split('.').pop();
     if (!fs.existsSync(f)) return r.fulfill({ status: 404, body: 'no' });
     r.fulfill({ status: 200, contentType: TIPOS[ext] || 'text/plain', body: fs.readFileSync(f) });
   });
@@ -268,11 +268,40 @@ const json = (r, o) => r.fulfill({ status: 200, contentType: 'application/json',
     await p.close();
   }
 
-  console.log('Demos');
+  console.log('Demos por plan');
+  {
+    const { p, errores } = await pagina(nav, r => json(r, { html: '<body>Demo</body>' }));
+    await p.goto(BASE + 'demo.html');
+    ok(await p.$$eval('.tabs button', b => b.length) === 6, 'muestra los 6 planes y agregados');
+    ok((await p.getAttribute('#vista', 'src')) === 'index.html?l=estudio-bruma', 'arranca en el Plan Página con Estudio Bruma');
+    await p.click('[data-d="n1"]');
+    await p.waitForSelector('.wa .msg');
+    ok(/Pizzería Ficticia/.test(await p.textContent('.ficha-local')), 'Nivel 1 es la pizzería con charla de WhatsApp');
+    await p.click('[data-d="n3"]');
+    await p.click('[data-v="lista"]');
+    ok(await p.$$eval('.lista .fila', f => f.length) === 7, 'Nivel 3 muestra la lista del reactivador');
+    ok(/#n3\/lista$/.test(p.url()), 'la vista queda en el link');
+    await p.click('[data-d="salon"]');
+    await p.click('.guia [data-ir="panel"][data-foto="3"]');
+    ok(/Costos/.test(await p.textContent('.carrusel-pie')), 'la guía lleva a la captura de costos');
+    await p.click('[data-d="web"]');
+    ok((await p.getAttribute('#vista', 'src')) === 'muestras/casa-ombu/', 'web a medida abre Casa Ombú');
+    await p.click('#modo');
+    ok(await p.isHidden('.guia'), 'modo presentación oculta la guía de venta');
+    await p.click('#modo');
+    ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'sin scroll horizontal en el celular');
+    await p.goto(BASE + 'demo.html#barber');
+    await p.waitForURL(/rubros\.html#barber/);
+    ok(true, 'los links viejos por rubro van a rubros.html');
+    ok(!errores.length, 'sin errores de JavaScript ' + errores.join(' | '));
+    await p.close();
+  }
+
+  console.log('Demos por rubro');
   {
     const pedidas = [];
     const { p, errores } = await pagina(nav, r => { pedidas.push(new URL(r.request().url()).searchParams.get('l')); return json(r, { html: '<body>Demo</body>' }); });
-    await p.goto(BASE + 'demo.html#barber');
+    await p.goto(BASE + 'rubros.html#barber');
     await p.waitForTimeout(800);
     ok((await p.getAttribute('#vista', 'src')) === 'index.html?l=barberia-fierro', 'abre la barbería desde el link');
     await p.click('[data-r="resto"]');
