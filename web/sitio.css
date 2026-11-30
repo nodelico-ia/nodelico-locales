@@ -221,6 +221,8 @@ details p { padding: 0 40px 24px 0; color: var(--tinta-2); max-width: 62ch; }
 .consent { grid-template-columns: auto 1fr !important; align-items: start; gap: 10px !important; font-size: 13px !important; color: var(--gris) !important; }
 .consent input { width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--verde-osc); }
 .form .btn { width: 100%; }
+.trampa { position: absolute !important; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.form { position: relative; }
 .form-estado { font-size: 14px; min-height: 1.4em; color: var(--gris); }
 .form-estado.ok { color: var(--verde-osc); }
 .form-estado.mal { color: #B3261E; }

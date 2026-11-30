@@ -1,11 +1,17 @@
 {
   "base": "https://nodelico.com/",
   "demos": "https://local.nodelico.com/demo.html",
-  "leadUrl": "",
+  "leadUrl": "https://script.google.com/macros/s/AKfycbx7qBAbwg5OuGm5tDULg-ppLI8558DyZEJayItlEAmviXvdeGHoxf6yCFvrkpmOX-AAfQ/exec",
   "whatsapp": "",
   "email": "",
   "proximos_idiomas": [
-    { "lang": "pt", "nombre": "Português" },
-    { "lang": "en", "nombre": "English" }
+    {
+      "lang": "pt",
+      "nombre": "Português"
+    },
+    {
+      "lang": "en",
+      "nombre": "English"
+    }
   ]
 }
