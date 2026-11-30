@@ -7,9 +7,70 @@
   function linea() { if (barra) barra.classList.toggle('con-linea', window.scrollY > 8); }
   window.addEventListener('scroll', linea, { passive: true }); linea();
 
-  // Escena del hero: se anima una vez, solo si el usuario no pidió menos movimiento
-  var escena = document.querySelector('.escena');
-  if (escena && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) escena.classList.add('animar');
+  // Demo del hero: chat por rubro que se escribe como una persona
+  (function () {
+    var datosEl = document.getElementById('d-datos'), chat = document.getElementById('d-chat');
+    if (!datosEl || !chat) return;
+    var D = JSON.parse(datosEl.textContent), quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var $ = function (id) { return document.getElementById(id); };
+    var estado = $('d-estado'), chips = $('d-chips'), turno = 0, actual = D.orden[0], visto = false;
+    function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+    function burbuja(m) {
+      var el = document.createElement(m[0] === 'audio' ? 'div' : 'p');
+      if (m[0] === 'audio') { el.className = 'msj in msj-audio'; el.innerHTML = '<span class="audio-play" aria-hidden="true"></span><span class="audio-onda" aria-hidden="true"></span><span class="mono">' + esc(m[1]) + '</span><small>' + esc(D.escuchado) + ': “' + esc(m[2]) + '”</small>'; }
+      else { el.className = 'msj ' + m[0]; el.textContent = m[1]; }
+      return el;
+    }
+    function bajar() { chat.scrollTop = chat.scrollHeight; }
+    function escribiendo(on) {
+      estado.lastElementChild.textContent = on ? estado.dataset.esc : estado.dataset.en;
+      estado.classList.toggle('esc', on);
+      var p = chat.querySelector('.msj-puntos');
+      if (on && !p) { p = document.createElement('p'); p.className = 'msj out msj-puntos'; p.innerHTML = '<i></i><i></i><i></i>'; chat.appendChild(p); bajar(); }
+      if (!on && p) p.remove();
+    }
+    function espera(ms, t) { return new Promise(function (ok, no) { setTimeout(function () { t === turno ? ok() : no(); }, quieto ? 0 : ms); }); }
+    // Demora proporcional al largo (acelerada para la web: en WhatsApp es 15 a 30 s)
+    function demora(m) { return Math.min(3200, 900 + String(m[1]).length * 28); }
+    function reproducir(lista, t, limpiar) {
+      if (limpiar) chat.innerHTML = '';
+      var p = Promise.resolve();
+      lista.forEach(function (m) {
+        p = p.then(function () {
+          if (m[0] === 'out') { escribiendo(true); return espera(demora(m), t).then(function () { escribiendo(false); chat.appendChild(burbuja(m)); bajar(); return espera(350, t); }); }
+          return espera(m[0] === 'audio' ? 900 : 700, t).then(function () { chat.appendChild(burbuja(m)); bajar(); return espera(500, t); });
+        });
+      });
+      return p.catch(function () {});
+    }
+    function tabla(e) {
+      var fila = function (f, nueva) { return '<div class="hf' + (nueva ? ' hf-nueva' : '') + '" role="row">' + f.map(function (v, i) { return '<span>' + (i === 4 ? '<i class="chip' + (nueva ? ' chip-nuevo' : '') + '">' + esc(v) + '</i>' : esc(v)) + '</span>'; }).join('') + '</div>'; };
+      return '<div class="hf hf-cab" role="row">' + e.cols.map(function (c) { return '<span role="columnheader">' + esc(c) + '</span>'; }).join('') + '</div>' + fila(e.fila) + fila(e.nueva, true);
+    }
+    function elegir(k, animar) {
+      var e = D[k]; if (!e) return; actual = k; var t = ++turno;
+      document.querySelectorAll('.demo-tabs [data-r]').forEach(function (b) { b.setAttribute('aria-selected', b.dataset.r === k ? 'true' : 'false'); });
+      $('d-av').textContent = e.inicial; $('d-contacto').textContent = e.contacto; $('d-hora').textContent = e.hora; $('d-hoja').textContent = e.hoja;
+      var link = $('d-link'); if (link) { link.hidden = k === 'taller'; link.href = link.href.split('#')[0] + '#' + k; }
+      chips.querySelectorAll('.chip-p').forEach(function (b) { b.remove(); });
+      e.chips.forEach(function (ch, i) { var b = document.createElement('button'); b.type = 'button'; b.className = 'chip-p'; b.dataset.i = i; b.textContent = ch[0]; chips.appendChild(b); });
+      chips.classList.remove('listo');
+      var tb = $('d-tabla'); tb.innerHTML = tabla(e); tb.classList.remove('llego');
+      escribiendo(false);
+      if (!animar) { chat.innerHTML = ''; e.msjs.forEach(function (m) { chat.appendChild(burbuja(m)); }); chips.classList.add('listo'); tb.classList.add('llego'); bajar(); return; }
+      reproducir(e.msjs, t, true).then(function () { if (t !== turno) return; tb.classList.add('llego'); chips.classList.add('listo'); });
+    }
+    document.querySelectorAll('.demo-tabs [data-r]').forEach(function (b) { b.addEventListener('click', function () { elegir(b.dataset.r, true); }); });
+    chips.addEventListener('click', function (ev) {
+      var b = ev.target.closest('.chip-p'); if (!b) return;
+      var ch = D[actual].chips[+b.dataset.i]; b.remove(); var t = ++turno;
+      reproducir([['in', ch[0]]].concat(ch[1].map(function (x) { return ['out', x]; })), t, false);
+    });
+    // Arranca cuando el chat se ve (en el celular queda más abajo)
+    if (quieto || !('IntersectionObserver' in window)) { chips.classList.add('listo'); $('d-tabla').classList.add('llego'); return; }
+    var io = new IntersectionObserver(function (es) { if (!visto && es[0].isIntersecting) { visto = true; io.disconnect(); elegir(actual, true); } }, { threshold: .35 });
+    io.observe(chat);
+  })();
 
   // "Consultar" en un plan deja anotado cuál
   document.querySelectorAll('[data-plan]').forEach(function (a) {

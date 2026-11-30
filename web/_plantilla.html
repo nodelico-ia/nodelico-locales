@@ -34,8 +34,7 @@
     <nav class="nav" id="nav" aria-label="{{nav.menu}}">
       <a href="#como">{{nav.como}}</a>
       <a href="#planes">{{nav.planes}}</a>
-      <a href="#rubros">{{nav.rubros}}</a>
-      <a href="#preguntas">{{nav.preguntas}}</a>
+            <a href="#preguntas">{{nav.preguntas}}</a>
     </nav>
     <a class="btn btn-chico" href="#contacto">{{nav.cta}}</a>
   </div>
@@ -56,30 +55,25 @@
       <p class="nota">{{hero.nota}}</p>
     </div>
 
-    <figure class="escena" aria-label="{{escena.pie}}">
-      <div class="chat">
-        <div class="chat-cab">
-          <span class="chat-av" aria-hidden="true">B</span>
-          <div><b>{{escena.contacto}}</b><small><span class="punto punto-chico"></span>{{escena.estado}}</small></div>
-          <span class="chat-hora">{{escena.hora}}</span>
+    <div class="demo" id="demo">
+      <div class="demo-tabs" role="tablist" aria-label="{{demo.elegir}}">{{@tabs}}</div>
+      <figure class="escena" aria-label="{{demo.pie}}">
+        <div class="chat">
+          <div class="chat-cab">
+            <span class="chat-av" aria-hidden="true" id="d-av">{{@d_inicial}}</span>
+            <div><b id="d-contacto">{{@d_contacto}}</b><small id="d-estado" data-en="{{demo.estado}}" data-esc="{{demo.escribiendo}}"><span class="punto punto-chico"></span><span>{{demo.estado}}</span></small></div>
+            <span class="chat-hora mono" id="d-hora">{{@d_hora}}</span>
+          </div>
+          <div class="chat-cuerpo" id="d-chat" aria-live="polite">{{@d_msjs}}</div>
+          <div class="chat-chips" id="d-chips" aria-label="{{demo.probar}}"><span class="chips-tit">{{demo.probar}}</span>{{@d_chips}}</div>
         </div>
-        <div class="chat-cuerpo">
-          <p class="msj in" style="--d:0">{{escena.m1}}<time>23:47</time></p>
-          <p class="msj out" style="--d:1">{{escena.m2}}<time>23:47</time></p>
-          <p class="msj in" style="--d:2">{{escena.m3}}<time>23:48</time></p>
-          <p class="msj out" style="--d:3">{{escena.m4}}<time>23:48</time></p>
+        <div class="hoja">
+          <div class="hoja-cab"><span class="hoja-ico" aria-hidden="true"></span><span id="d-hoja">{{@d_hoja}}</span></div>
+          <div class="hoja-tabla" role="table" id="d-tabla">{{@d_tabla}}</div>
         </div>
-      </div>
-      <div class="hoja" style="--d:4">
-        <div class="hoja-cab"><span class="hoja-ico" aria-hidden="true"></span>{{escena.planilla}}</div>
-        <div class="hoja-tabla" role="table">
-          <div class="hf hf-cab" role="row"><span role="columnheader">{{escena.col_fecha}}</span><span role="columnheader">{{escena.col_hora}}</span><span role="columnheader">{{escena.col_cliente}}</span><span role="columnheader">{{escena.col_servicio}}</span><span role="columnheader">{{escena.col_estado}}</span></div>
-          <div class="hf" role="row"><span>{{escena.fila_fecha}}</span><span class="mono">09:00</span><span>{{escena.otra_cliente}}</span><span>{{escena.otra_servicio}}</span><span><i class="chip">{{escena.fila_estado}}</i></span></div>
-          <div class="hf hf-nueva" role="row"><span>{{escena.fila_fecha}}</span><span class="mono">10:30</span><span>Lucía</span><span>{{escena.fila_servicio}}</span><span><i class="chip chip-nuevo">{{escena.nueva}}</i></span></div>
-        </div>
-      </div>
-      <figcaption>{{escena.pie}}</figcaption>
-    </figure>
+        <figcaption><span>{{demo.pie}} {{demo.pausa}}</span><a id="d-link" href="{{@demos}}#pelu">{{rubros.ver}} →</a></figcaption>
+      </figure>
+    </div>
   </div>
 </section>
 
@@ -90,22 +84,7 @@
   </div>
 </section>
 
-<section class="problema">
-  <div class="ancho problema-in">
-    <div>
-      <p class="eyebrow">{{problema.eyebrow}}</p>
-      <h2>{{problema.titulo}}</h2>
-    </div>
-    <div>
-      <p class="texto">{{problema.texto}}</p>
-      <dl class="datos">
-        <div><dt>{{problema.d1_num}}</dt><dd>{{problema.d1_txt}}</dd></div>
-        <div><dt>{{problema.d2_num}}</dt><dd>{{problema.d2_txt}}</dd></div>
-        <div><dt>{{problema.d3_num}}</dt><dd>{{problema.d3_txt}}</dd></div>
-      </dl>
-    </div>
-  </div>
-</section>
+
 
 <section class="como" id="como">
   <div class="ancho">
@@ -165,56 +144,15 @@
       <li><h3>{{planilla.b2_t}}</h3><p>{{planilla.b2_d}}</p></li>
       <li><h3>{{planilla.b3_t}}</h3><p>{{planilla.b3_d}}</p></li>
     </ul>
+    <ul class="seguridad">{{#each planilla.seguridad}}<li><b>{{.0}}</b><span>{{.1}}</span></li>{{/each}}</ul>
   </div>
 </section>
 
-<section class="rubros" id="rubros">
-  <div class="ancho">
-    <p class="eyebrow">{{rubros.eyebrow}}</p>
-    <h2 class="h2-ancho">{{rubros.titulo}}</h2>
-    <div class="rubros-grilla">
-      <a class="rubro" href="{{@demos}}#pelu"><h3>{{rubros.r_pelu_t}}</h3><p>{{rubros.r_pelu_d}}</p><span class="ir">{{rubros.ver}}</span></a>
-      <a class="rubro" href="{{@demos}}#resto"><h3>{{rubros.r_resto_t}}</h3><p>{{rubros.r_resto_d}}</p><span class="ir">{{rubros.ver}}</span></a>
-      <a class="rubro" href="{{@demos}}#cancha"><h3>{{rubros.r_cancha_t}}</h3><p>{{rubros.r_cancha_d}}</p><span class="ir">{{rubros.ver}}</span></a>
-      <a class="rubro" href="{{@demos}}#barber"><h3>{{rubros.r_barber_t}}</h3><p>{{rubros.r_barber_d}}</p><span class="ir">{{rubros.ver}}</span></a>
-      <a class="rubro" href="{{@demos}}#vino"><h3>{{rubros.r_vino_t}}</h3><p>{{rubros.r_vino_d}}</p><span class="ir">{{rubros.ver}}</span></a>
-      <a class="rubro" href="#contacto"><h3>{{rubros.r_servicios_t}}</h3><p>{{rubros.r_servicios_d}}</p><span class="ir">{{rubros.a_medida}}</span></a>
-    </div>
-  </div>
-</section>
 
-<section class="comparar">
-  <div class="ancho comparar-in">
-    <div>
-      <p class="eyebrow">{{comparar.eyebrow}}</p>
-      <h2>{{comparar.titulo}}</h2>
-    </div>
-    <div class="tabla-envoltura">
-      <table class="tabla">
-        <thead><tr><th scope="col"><span class="oculto">—</span></th><th scope="col">{{comparar.col_1}}</th><th scope="col" class="col-n">{{comparar.col_2}}</th></tr></thead>
-        <tbody>
-          <tr><th scope="row">{{comparar.f1.0}}</th><td>{{comparar.f1.1}}</td><td class="col-n">{{comparar.f1.2}}</td></tr>
-          <tr><th scope="row">{{comparar.f2.0}}</th><td>{{comparar.f2.1}}</td><td class="col-n">{{comparar.f2.2}}</td></tr>
-          <tr><th scope="row">{{comparar.f3.0}}</th><td>{{comparar.f3.1}}</td><td class="col-n">{{comparar.f3.2}}</td></tr>
-          <tr><th scope="row">{{comparar.f4.0}}</th><td>{{comparar.f4.1}}</td><td class="col-n">{{comparar.f4.2}}</td></tr>
-          <tr><th scope="row">{{comparar.f5.0}}</th><td>{{comparar.f5.1}}</td><td class="col-n">{{comparar.f5.2}}</td></tr>
-        </tbody>
-      </table>
-    </div>
-  </div>
-</section>
 
-<section class="confianza">
-  <div class="ancho">
-    <p class="eyebrow">{{confianza.eyebrow}}</p>
-    <h2 class="h2-ancho">{{confianza.titulo}}</h2>
-    <ul class="confianza-lista">
-      <li><h3>{{confianza.c1_t}}</h3><p>{{confianza.c1_d}}</p></li>
-      <li><h3>{{confianza.c2_t}}</h3><p>{{confianza.c2_d}}</p></li>
-      <li><h3>{{confianza.c3_t}}</h3><p>{{confianza.c3_d}}</p></li>
-    </ul>
-  </div>
-</section>
+
+
+
 
 <section class="faq" id="preguntas">
   <div class="ancho faq-in">
@@ -234,6 +172,10 @@
       <h2>{{cierre.titulo}}</h2>
       <p>{{cierre.texto}}</p>
       <a class="enlace-claro" href="{{@demos}}">{{cierre.cta_2}} →</a>
+      <div class="facu">
+        <span class="facu-foto" aria-hidden="true">{{@facu_foto}}</span>
+        <div><p class="eyebrow eyebrow-claro">{{facu.eyebrow}}</p><h3>{{facu.titulo}}</h3><p>{{facu.texto}}</p><p class="facu-firma">{{facu.firma}}</p></div>
+      </div>
     </div>
     <form class="form" id="form" novalidate data-ok="{{form.ok}}" data-error="{{form.error}}" data-falta="{{form.falta}}" data-enviando="{{form.enviando}}" data-lang="{{lang}}">
       <h3>{{form.titulo}}</h3>
@@ -281,6 +223,7 @@
 </footer>
 
 <script>window.NODELICO = {{@config}};</script>
+<script type="application/json" id="d-datos">{{@demo_json}}</script>
 <script src="{{@raiz}}sitio.js?v={{@version}}" defer></script>
 </body>
 </html>
