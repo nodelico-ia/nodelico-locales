@@ -141,7 +141,15 @@ h1 { font-size: clamp(42px, 5.6vw, 76px); line-height: .98; letter-spacing: -0.0
 .tira { padding-block: 28px; border-block: 1px solid var(--linea); background: var(--papel); }
 .tira-in { display: grid; gap: 14px; }
 .tira p { font-size: 14px; color: var(--gris); flex: none; }
-.tira ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 18px; font: 500 16px/1.4 var(--display); letter-spacing: -0.01em; color: var(--tinta-2); }
+.tira ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 0; font: 500 16px/1.4 var(--display); letter-spacing: -0.01em; color: var(--tinta-2); }
+/* Rubros en cuatro tonos que rotan, separados por el punto verde de la marca */
+.tira li { display: inline-flex; align-items: center; }
+.tira ul { margin-left: -33px; clip-path: inset(0 0 0 33px); justify-content: flex-start; }
+.tira li::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--verde); margin: 0 14px; opacity: .85; flex: none; }
+.tira li:nth-child(4n+1) { color: var(--tinta); }
+.tira li:nth-child(4n+2) { color: var(--verde-osc); }
+.tira li:nth-child(4n+3) { color: #9A5B2E; }
+.tira li:nth-child(4n+4) { color: #3E5873; }
 
 /* Problema */
 .problema-in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 64px; align-items: start; }
@@ -305,7 +313,7 @@ details p { padding: 0 40px 24px 0; color: var(--tinta-2); max-width: 62ch; }
   .facu { flex-direction: column; }
   .hf { grid-template-columns: 76px 58px minmax(0,1fr) minmax(0,1.1fr); }
   .hf span { padding: 8px 7px; }
-  .tira ul { justify-content: flex-start; gap: 4px 18px; font-size: 16px; }
+  .tira ul { justify-content: flex-start; gap: 4px 0; font-size: 16px; }
   .hoja { left: auto; }
   .hf span:nth-child(5) { display: none; }
   .pasos { grid-template-columns: minmax(0, 1fr); }
