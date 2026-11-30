@@ -23,7 +23,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..700&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="sitio.css?v=mx3irxwa">
+<link rel="stylesheet" href="sitio.css?v=mx3jc683">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"Nodelico","url":"https://nodelico.com/","logo":"https://nodelico.com/marca/icono-512.png","areaServed":"AR","address":{"@type":"PostalAddress","addressLocality":"Buenos Aires","addressCountry":"AR"}}</script>
 </head>
 <body>
@@ -35,8 +35,7 @@
     <nav class="nav" id="nav" aria-label="Menú">
       <a href="#como">Cómo funciona</a>
       <a href="#planes">Planes</a>
-      <a href="#rubros">Rubros</a>
-      <a href="#preguntas">Preguntas</a>
+            <a href="#preguntas">Preguntas</a>
     </nav>
     <a class="btn btn-chico" href="#contacto">Pedí una demo</a>
   </div>
@@ -54,33 +53,28 @@
         <a class="btn" href="https://local.nodelico.com/demo.html">Probá una demo</a>
         <a class="btn btn-linea" href="#como">Ver cómo funciona</a>
       </div>
-      <p class="nota">Sin instalar nada nuevo en el local. Lo dejamos andando nosotros.</p>
+      <p class="nota">Lo instalamos nosotros. Vos seguís usando tu WhatsApp y tu Google.</p>
     </div>
 
-    <figure class="escena" aria-label="Ejemplo con datos inventados.">
-      <div class="chat">
-        <div class="chat-cab">
-          <span class="chat-av" aria-hidden="true">B</span>
-          <div><b>Peluquería Bruma</b><small><span class="punto punto-chico"></span>en línea</small></div>
-          <span class="chat-hora">23:47</span>
+    <div class="demo" id="demo">
+      <div class="demo-tabs" role="tablist" aria-label="Elegí tu rubro"><button type="button" role="tab" data-r="pelu" aria-selected="true">Peluquería</button><button type="button" role="tab" data-r="taller" aria-selected="false">Taller</button><button type="button" role="tab" data-r="resto" aria-selected="false">Restaurante</button><button type="button" role="tab" data-r="cancha" aria-selected="false">Canchas</button></div>
+      <figure class="escena" aria-label="Ejemplo con datos inventados.">
+        <div class="chat">
+          <div class="chat-cab">
+            <span class="chat-av" aria-hidden="true" id="d-av">B</span>
+            <div><b id="d-contacto">Estudio Bruma</b><small id="d-estado" data-en="en línea" data-esc="escribiendo…"><span class="punto punto-chico"></span><span>en línea</span></small></div>
+            <span class="chat-hora mono" id="d-hora">23:47</span>
+          </div>
+          <div class="chat-cuerpo" id="d-chat" aria-live="polite"><p class="msj in">hola! tenés turno para corte y color el sábado?</p><p class="msj out">Hola! Sí, el sábado me queda 10:30 o 15:00 con Caro</p><p class="msj out">Corte y color son unas 2 hs y sale $38.000</p><p class="msj in">10:30 dale. soy Lucía</p><p class="msj out">Listo Lucía, te anoto sábado 10:30 😊</p><p class="msj out">El viernes te mando un mensajito para recordarte</p></div>
+          <div class="chat-chips" id="d-chips" aria-label="Preguntale algo"><span class="chips-tit">Preguntale algo</span><button type="button" class="chip-p" data-i="0">Cuánto sale el brushing?</button><button type="button" class="chip-p" data-i="1">Puedo cambiar el turno?</button><button type="button" class="chip-p" data-i="2">Quiero hablar con alguien</button></div>
         </div>
-        <div class="chat-cuerpo">
-          <p class="msj in" style="--d:0">Hola! Tienen turno para corte y color el sábado?<time>23:47</time></p>
-          <p class="msj out" style="--d:1">¡Hola! El sábado tengo a las 10:30 y a las 15:00 con Caro. Corte y color dura 2 h y sale $38.000. ¿Te reservo alguno?<time>23:47</time></p>
-          <p class="msj in" style="--d:2">10:30 porfa. Soy Lucía<time>23:48</time></p>
-          <p class="msj out" style="--d:3">Listo, Lucía. Te espero el sábado 10:30. El viernes te mando un recordatorio por acá.<time>23:48</time></p>
+        <div class="hoja">
+          <div class="hoja-cab"><span class="hoja-ico" aria-hidden="true"></span><span id="d-hoja">Turnos</span></div>
+          <div class="hoja-tabla" role="table" id="d-tabla"><div class="hf hf-cab" role="row"><span role="columnheader">Fecha</span><span role="columnheader">Hora</span><span role="columnheader">Cliente</span><span role="columnheader">Servicio</span><span role="columnheader">Estado</span></div><div class="hf" role="row"><span>Sáb 5/12</span><span>09:00</span><span>Martina G.</span><span>Brushing</span><span><i class="chip">Confirmado</i></span></div><div class="hf hf-nueva" role="row"><span>Sáb 5/12</span><span>10:30</span><span>Lucía</span><span>Corte y color</span><span><i class="chip chip-nuevo">Nuevo</i></span></div></div>
         </div>
-      </div>
-      <div class="hoja" style="--d:4">
-        <div class="hoja-cab"><span class="hoja-ico" aria-hidden="true"></span>Turnos</div>
-        <div class="hoja-tabla" role="table">
-          <div class="hf hf-cab" role="row"><span role="columnheader">Fecha</span><span role="columnheader">Hora</span><span role="columnheader">Cliente</span><span role="columnheader">Servicio</span><span role="columnheader">Estado</span></div>
-          <div class="hf" role="row"><span>Sáb 5/12</span><span class="mono">09:00</span><span>Martina G.</span><span>Brushing</span><span><i class="chip">Confirmado</i></span></div>
-          <div class="hf hf-nueva" role="row"><span>Sáb 5/12</span><span class="mono">10:30</span><span>Lucía</span><span>Corte y color</span><span><i class="chip chip-nuevo">Nuevo</i></span></div>
-        </div>
-      </div>
-      <figcaption>Ejemplo con datos inventados.</figcaption>
-    </figure>
+        <figcaption><span>Ejemplo con datos inventados. En tu WhatsApp contesta con las pausas de una persona: entre 15 y 30 segundos.</span><a id="d-link" href="https://local.nodelico.com/demo.html#pelu">Ver demo →</a></figcaption>
+      </figure>
+    </div>
   </div>
 </section>
 
@@ -91,22 +85,7 @@
   </div>
 </section>
 
-<section class="problema">
-  <div class="ancho problema-in">
-    <div>
-      <p class="eyebrow">El problema</p>
-      <h2>Cada mensaje sin contestar es un cliente que le escribe a otro.</h2>
-    </div>
-    <div>
-      <p class="texto">Mientras atendés, cocinás o estás con un paciente, el teléfono no para. La gente pregunta precios, horarios y si hay lugar, y espera una respuesta en minutos. Nodelico la da al instante, de día y de noche, con tu información y tu forma de hablar.</p>
-      <dl class="datos">
-        <div><dt>24/7</dt><dd>responde aunque el local esté cerrado</dd></div>
-        <div><dt>1</dt><dd>planilla de Google con todo: turnos, pedidos y clientes</dd></div>
-        <div><dt>0</dt><dd>sistemas nuevos para aprender</dd></div>
-      </dl>
-    </div>
-  </div>
-</section>
+
 
 <section class="como" id="como">
   <div class="ancho">
@@ -166,56 +145,15 @@
       <li><h3>Cambiás todo vos</h3><p>Precios, horarios, servicios y feriados se editan como cualquier planilla.</p></li>
       <li><h3>Panel en el celular</h3><p>Ves lo que entra en el día, confirmás y mirás tus números.</p></li>
     </ul>
+    <ul class="seguridad"><li><b>WhatsApp oficial</b><span>Usamos la API oficial de Meta, no aplicaciones no oficiales que pueden bloquear tu número.</span></li><li><b>Una persona cuando hace falta</b><span>Ante enojo, reclamos o algo fuera de lo común, se frena y te avisa.</span></li><li><b>Datos cuidados</b><span>Lo mínimo, con consentimiento y baja, según la Ley 25.326.</span></li></ul>
   </div>
 </section>
 
-<section class="rubros" id="rubros">
-  <div class="ancho">
-    <p class="eyebrow">Rubros</p>
-    <h2 class="h2-ancho">Cada rubro tiene su versión, con su forma de trabajar.</h2>
-    <div class="rubros-grilla">
-      <a class="rubro" href="https://local.nodelico.com/demo.html#pelu"><h3>Peluquerías y estética</h3><p>Turnos por servicio y profesional, fichas técnicas y lista de espera.</p><span class="ir">Ver demo</span></a>
-      <a class="rubro" href="https://local.nodelico.com/demo.html#resto"><h3>Restaurantes y delivery</h3><p>Carta con QR, pedidos para retirar o enviar, reservas y opiniones.</p><span class="ir">Ver demo</span></a>
-      <a class="rubro" href="https://local.nodelico.com/demo.html#cancha"><h3>Canchas y complejos</h3><p>Reservas por hora y por cancha, sin llamadas ni planillas en papel.</p><span class="ir">Ver demo</span></a>
-      <a class="rubro" href="https://local.nodelico.com/demo.html#barber"><h3>Barberías</h3><p>Turnos en tres toques, fotos de cortes y clientes que vuelven.</p><span class="ir">Ver demo</span></a>
-      <a class="rubro" href="https://local.nodelico.com/demo.html#vino"><h3>Vinotecas y tiendas</h3><p>Catálogo por WhatsApp, recomendaciones y pedidos con envío.</p><span class="ir">Ver demo</span></a>
-      <a class="rubro" href="#contacto"><h3>Clínicas, talleres e inmobiliarias</h3><p>Consultas, presupuestos y seguimiento. Lo armamos a medida.</p><span class="ir">A medida</span></a>
-    </div>
-  </div>
-</section>
 
-<section class="comparar">
-  <div class="ancho comparar-in">
-    <div>
-      <p class="eyebrow">Por qué Nodelico</p>
-      <h2>Lo que cambia en el día a día</h2>
-    </div>
-    <div class="tabla-envoltura">
-      <table class="tabla">
-        <thead><tr><th scope="col"><span class="oculto">—</span></th><th scope="col">Hoy</th><th scope="col" class="col-n">Con Nodelico</th></tr></thead>
-        <tbody>
-          <tr><th scope="row">Mensajes de noche</th><td>Se contestan al otro día</td><td class="col-n">Se contestan en el momento</td></tr>
-          <tr><th scope="row">Turnos</th><td>Ida y vuelta de mensajes</td><td class="col-n">El cliente elige y queda en tu agenda</td></tr>
-          <tr><th scope="row">Ausencias</th><td>Te enterás cuando no viene</td><td class="col-n">Recordatorio un día antes</td></tr>
-          <tr><th scope="row">Clientes</th><td>En el chat, sin orden</td><td class="col-n">Anotados en tu planilla</td></tr>
-          <tr><th scope="row">Reclamos</th><td>Se mezclan con todo</td><td class="col-n">Te llegan a vos, aparte</td></tr>
-        </tbody>
-      </table>
-    </div>
-  </div>
-</section>
 
-<section class="confianza">
-  <div class="ancho">
-    <p class="eyebrow">Tranquilidad</p>
-    <h2 class="h2-ancho">Hecho con cuidado, desde el primer mensaje.</h2>
-    <ul class="confianza-lista">
-      <li><h3>WhatsApp oficial</h3><p>Usamos la API oficial de WhatsApp de Meta, no aplicaciones no oficiales que pueden bloquear tu número.</p></li>
-      <li><h3>Una persona cuando hace falta</h3><p>Ante enojo, reclamos o un pedido fuera de lo común, el bot se frena y te avisa.</p></li>
-      <li><h3>Datos cuidados</h3><p>Guardamos lo mínimo, con consentimiento y opción de baja, según la Ley 25.326 de Protección de Datos Personales.</p></li>
-    </ul>
-  </div>
-</section>
+
+
+
 
 <section class="faq" id="preguntas">
   <div class="ancho faq-in">
@@ -224,7 +162,7 @@
       <h2>Lo que nos preguntan antes de empezar</h2>
     </div>
     <div class="faq-lista">
-      <details><summary>¿Tengo que cambiar mi número de WhatsApp?</summary><p>No hace falta cambiar de número. Te ayudamos a conectar el que ya usás o uno nuevo, según lo que te convenga. Te lo explicamos en la primera charla.</p></details><details><summary>¿Y si el bot no sabe qué contestar?</summary><p>Responde solo con la información que cargamos con vos. Si algo no está, lo dice y te pasa el chat. No inventa precios ni promete cosas que no ofrecés.</p></details><details><summary>¿Puedo cambiar precios y horarios yo?</summary><p>Sí. Están en tu planilla de Google. Cambiás la celda y el bot lo usa al instante.</p></details><details><summary>¿Mis clientes se dan cuenta de que es un bot?</summary><p>Habla como tu local y con tus palabras. Igual, si alguien pide hablar con una persona, te lo pasa enseguida.</p></details><details><summary>¿Cuánto cuesta?</summary><p>Depende del plan y de tu rubro. Hay una instalación y un abono mensual. Escribinos y te pasamos el número exacto para tu caso.</p></details><details><summary>¿Trabajan fuera de Argentina?</summary><p>Arrancamos en Argentina y estamos preparando la llegada a otros países de Hispanoamérica. Si estás afuera, escribinos igual.</p></details>
+      <details><summary>Tengo que cambiar mi número de WhatsApp?</summary><p>No hace falta cambiar de número. Te ayudamos a conectar el que ya usás o uno nuevo, según lo que te convenga. Te lo explicamos en la primera charla.</p></details><details><summary>Y si el bot no sabe qué contestar?</summary><p>Responde solo con la información que cargamos con vos. Si algo no está, lo dice y te pasa el chat. No inventa precios ni promete cosas que no ofrecés.</p></details><details><summary>Puedo cambiar precios y horarios yo?</summary><p>Sí. Están en tu planilla de Google. Cambiás la celda y el bot lo usa al instante.</p></details><details><summary>Mis clientes se dan cuenta de que es un bot?</summary><p>Habla como tu local y con tus palabras. Igual, si alguien pide hablar con una persona, te lo pasa enseguida.</p></details><details><summary>Cuánto cuesta?</summary><p>Depende del plan y de tu rubro. Hay una instalación y un abono mensual. Escribinos y te pasamos el número exacto para tu caso.</p></details><details><summary>Trabajan fuera de Argentina?</summary><p>Arrancamos en Argentina y estamos preparando la llegada a otros países de Hispanoamérica. Si estás afuera, escribinos igual.</p></details>
     </div>
   </div>
 </section>
@@ -235,8 +173,12 @@
       <h2>Vení a ver cómo atendería tu local.</h2>
       <p>Te mostramos una demo con tu rubro en 20 minutos. Sin compromiso.</p>
       <a class="enlace-claro" href="https://local.nodelico.com/demo.html">Probar una demo ahora →</a>
+      <div class="facu">
+        <span class="facu-foto" aria-hidden="true">FL</span>
+        <div><p class="eyebrow eyebrow-claro">Quién está detrás</p><h3>Hola, soy Facu.</h3><p>Armo cada Nodelico yo, desde Buenos Aires. Me siento con vos, aprendo cómo atendés y lo dejo hablando como tu local. Si algo no te cierra, me escribís a mí.</p><p class="facu-firma">Facundo Luna · Fundador</p></div>
+      </div>
     </div>
-    <form class="form" id="form" novalidate data-ok="¡Gracias! Te vamos a escribir a la brevedad." data-error="No se pudo enviar. Probá de nuevo en un rato." data-falta="Completá nombre, negocio y un contacto." data-enviando="Enviando…" data-lang="es">
+    <form class="form" id="form" novalidate data-ok="Gracias! Te vamos a escribir a la brevedad." data-error="No se pudo enviar. Probá de nuevo en un rato." data-falta="Completá nombre, negocio y un contacto." data-enviando="Enviando…" data-lang="es">
       <h3>Dejanos tus datos y te escribimos</h3>
       <div class="campos">
         <label for="f-nombre">Tu nombre<input id="f-nombre" name="nombre" autocomplete="name" required></label>
@@ -284,6 +226,7 @@
 </footer>
 
 <script>window.NODELICO = {"leadUrl":"https://script.google.com/macros/s/AKfycbx7qBAbwg5OuGm5tDULg-ppLI8558DyZEJayItlEAmviXvdeGHoxf6yCFvrkpmOX-AAfQ/exec","whatsapp":"","email":""};</script>
-<script src="sitio.js?v=mx3irxwa" defer></script>
+<script type="application/json" id="d-datos">{"elegir":"Elegí tu rubro","estado":"en línea","escribiendo":"escribiendo…","audio":"Audio","escuchado":"Transcripción","probar":"Preguntale algo","pie":"Ejemplo con datos inventados.","pausa":"En tu WhatsApp contesta con las pausas de una persona: entre 15 y 30 segundos.","orden":["pelu","taller","resto","cancha"],"pelu":{"tab":"Peluquería","contacto":"Estudio Bruma","inicial":"B","hora":"23:47","msjs":[["in","hola! tenés turno para corte y color el sábado?"],["out","Hola! Sí, el sábado me queda 10:30 o 15:00 con Caro"],["out","Corte y color son unas 2 hs y sale $38.000"],["in","10:30 dale. soy Lucía"],["out","Listo Lucía, te anoto sábado 10:30 😊"],["out","El viernes te mando un mensajito para recordarte"]],"hoja":"Turnos","cols":["Fecha","Hora","Cliente","Servicio","Estado"],"fila":["Sáb 5/12","09:00","Martina G.","Brushing","Confirmado"],"nueva":["Sáb 5/12","10:30","Lucía","Corte y color","Nuevo"],"chips":[["Cuánto sale el brushing?",["El brushing sale $12.000","Si querés te lo sumo al turno del sábado"]],["Puedo cambiar el turno?",["Sí, obvio. Qué día te queda mejor?","El link para cambiarlo también te llega en el recordatorio"]],["Quiero hablar con alguien",["Dale, le aviso a Caro y te escribe ella en un ratito"]]]},"taller":{"tab":"Taller","contacto":"Taller Ficticio Hugo","inicial":"T","hora":"07:52","msjs":[["in","buen día, les mando un audio"],["audio","0:21","Tengo un Gol 2015 y cuando doblo hace un ruido como un golpecito adelante, me lo pueden ver esta semana?"],["out","Buen día! Ya te escuché"],["out","Ese golpecito al doblar lo tiene que ver Hugo, puede ser algo del tren delantero"],["out","Te puedo dar jueves 9:00 o viernes 14:00 para revisarlo. Cuál te sirve?"],["in","jueves 9 perfecto, soy Martín"],["out","Listo Martín, jueves 9:00. Traé el auto un ratito antes si podés"]],"hoja":"Turnos taller","cols":["Fecha","Hora","Cliente","Vehículo","Estado"],"fila":["Jue 3/12","08:00","Raúl P.","Fiat Cronos","Confirmado"],"nueva":["Jue 3/12","09:00","Martín","Gol 2015","Nuevo"],"chips":[["Cuánto sale el service?",["El service de 10.000 km arranca en $95.000 con aceite y filtros","Depende del auto, si me decís cuál te paso el número exacto"]],["Me pasan un presupuesto?",["Sí. Mandame fotos o un audio contando qué le pasa","Hugo lo mira y te pasamos el presupuesto por acá"]],["Quiero hablar con alguien",["Dale, le aviso a Hugo y te llama apenas se libere"]]]},"resto":{"tab":"Restaurante","contacto":"Bodegón Ficticio","inicial":"F","hora":"21:14","msjs":[["in","hola hacen envíos a Caballito?"],["out","Hola! Sí, hasta las 23:30. El envío a Caballito sale $1.500"],["in","2 milanesas napolitanas con fritas"],["out","Genial, son $27.000 más el envío"],["out","Pagás en efectivo o transferencia?"],["in","transferencia"],["out","Perfecto. Te paso el alias y en unos 40 min está en tu casa"]],"hoja":"Pedidos","cols":["Hora","Cliente","Pedido","Entrega","Estado"],"fila":["20:58","Sofía R.","Ravioles x2","Retira","Listo"],"nueva":["21:15","Caballito","Milanesa napo x2","Envío","Nuevo"],"chips":[["Tienen opciones sin TACC?",["Sí, tenemos tres platos sin TACC","Te paso la carta con eso marcado"]],["Puedo reservar para el sábado?",["Sí. Para cuántos sería y a qué hora?"]],["Quiero hablar con alguien",["Dale, le aviso al encargado y te escribe enseguida"]]]},"cancha":{"tab":"Canchas","contacto":"Complejo Ficticio","inicial":"C","hora":"18:03","msjs":[["in","hay cancha de 5 hoy a las 21?"],["out","A las 21 no me quedó nada"],["out","Tengo 20:00 o 22:00. Te sirve alguna?"],["in","22 dale"],["out","Listo, cancha 2 a las 22:00. Sale $36.000"],["out","Para dejarla fija es una seña de $10.000 por transferencia"]],"hoja":"Reservas","cols":["Hora","Cancha","Cliente","Tipo","Estado"],"fila":["20:00","Cancha 1","Nico F.","Fútbol 5","Pagada"],"nueva":["22:00","Cancha 2","Martín","Fútbol 5","Seña"],"chips":[["Tienen pádel?",["Sí, dos canchas de pádel. La hora sale $24.000"]],["Puedo dejarla fija todos los martes?",["Sí, se puede. Te la dejo a nombre tuyo y te aviso cada lunes"]],["Quiero hablar con alguien",["Dale, le aviso a Juan y te escribe en un rato"]]]}}</script>
+<script src="sitio.js?v=mx3jc683" defer></script>
 </body>
 </html>

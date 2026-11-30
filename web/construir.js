@@ -11,6 +11,16 @@ const logo = fs.readFileSync(path.join(DIR, 'marca/nodelico-logo.svg'), 'utf8')
   .replace('role="img" aria-label="Nodelico"', 'aria-hidden="true" focusable="false"');
 const version = Date.now().toString(36);
 
+// Demo del hero: el mismo HTML que arma sitio.js, para que la página se vea completa sin JS
+function msjHtml(m, t) {
+  if (m[0] === 'audio') return `<div class="msj in msj-audio"><span class="audio-play" aria-hidden="true"></span><span class="audio-onda" aria-hidden="true"></span><span class="mono">${esc(m[1])}</span><small>${esc(t.demo.escuchado)}: “${esc(m[2])}”</small></div>`;
+  return `<p class="msj ${m[0]}">${esc(m[1])}</p>`;
+}
+function tablaHtml(e) {
+  const fila = (f, cls) => `<div class="hf${cls}" role="row">${f.map((v, i) => `<span${i === 4 ? '' : ''}>${i === 4 ? `<i class="chip${cls ? ' chip-nuevo' : ''}">${esc(v)}</i>` : esc(v)}</span>`).join('')}</div>`;
+  return `<div class="hf hf-cab" role="row">${e.cols.map(c => `<span role="columnheader">${esc(c)}</span>`).join('')}</div>` + fila(e.fila, '') + fila(e.nueva, ' hf-nueva');
+}
+
 const idiomas = fs.readdirSync(path.join(DIR, 'i18n')).filter(f => f.endsWith('.json'))
   .map(f => JSON.parse(fs.readFileSync(path.join(DIR, 'i18n', f), 'utf8')))
   .sort((a, b) => (a.ruta === '' ? -1 : b.ruta === '' ? 1 : a.lang.localeCompare(b.lang)));
@@ -53,6 +63,16 @@ for (const t of idiomas) {
     '@demos': CONFIG.demos,
     '@version': version,
     '@saltar': esc(t.saltar || 'Ir al contenido'),
+    '@tabs': t.demo.orden.map((k, i) => `<button type="button" role="tab" data-r="${k}" aria-selected="${i === 0}">${esc(t.demo[k].tab)}</button>`).join(''),
+    '@d_inicial': esc(t.demo[t.demo.orden[0]].inicial),
+    '@d_contacto': esc(t.demo[t.demo.orden[0]].contacto),
+    '@d_hora': esc(t.demo[t.demo.orden[0]].hora),
+    '@d_msjs': t.demo[t.demo.orden[0]].msjs.map(m => msjHtml(m, t)).join(''),
+    '@d_chips': t.demo[t.demo.orden[0]].chips.map((ch, i) => `<button type="button" class="chip-p" data-i="${i}">${esc(ch[0])}</button>`).join(''),
+    '@d_hoja': esc(t.demo[t.demo.orden[0]].hoja),
+    '@d_tabla': tablaHtml(t.demo[t.demo.orden[0]]),
+    '@demo_json': JSON.stringify(t.demo).replace(/</g, '\\u003c'),
+    '@facu_foto': CONFIG.foto_facu ? `<img src="${raiz}${CONFIG.foto_facu}" alt="" width="96" height="96">` : 'FL',
     '@config': JSON.stringify({ leadUrl: CONFIG.leadUrl || '', whatsapp: CONFIG.whatsapp || '', email: CONFIG.email || '' }),
   });
   const salida = path.join(DIR, t.ruta, 'index.html');
