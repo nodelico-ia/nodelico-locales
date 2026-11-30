@@ -30,6 +30,7 @@
       <button type="button" class="opcion" data-rubro="restaurante"><b>Restaurante, bar o café</b><span>Carta, reservas, pedidos y pedidos desde la mesa</span></button>
       <button type="button" class="opcion" data-rubro="turnos" data-tipo="Peluquería"><b>Peluquería o estética</b><span>Turnos online, fichas de clientes y lista de espera</span></button>
       <button type="button" class="opcion" data-rubro="turnos" data-tipo="Barbería"><b>Barbería</b><span>Turnos online con diseño propio para barberías</span></button>
+      <button type="button" class="opcion" data-rubro="turnos" data-tipo="Clases / estudio"><b>Clases, estudio o masajes</b><span>Yoga, pilates, gimnasio, idiomas, cerámica o masajes: grilla con cupos, packs de clases y turnos individuales</span></button>
       <button type="button" class="opcion" data-rubro="turnos" data-tipo="Cancha / complejo"><b>Cancha o complejo</b><span>Reservas de fútbol, pádel o tenis por cancha y horario</span></button>
       <button type="button" class="opcion" data-rubro="restaurante" data-tipo="Vinoteca"><b>Vinoteca o tienda de bebidas</b><span>Catálogo, pedidos por WhatsApp y aviso de venta solo a mayores de 18</span></button>
       <button type="button" class="opcion" data-rubro="restaurante" data-tipo="Opiniones y tarjeta"><b>Solo opiniones y tarjeta de beneficios</b><span>Para cualquier comercio: QR o NFC en el mostrador, opiniones y premio por visitas, sin carta</span></button>
@@ -70,6 +71,14 @@
     <div class="subir"><label class="btn sec chico" for="cartaArchivos" id="cartaBoton">Subir fotos o PDF</label><input type="file" id="cartaArchivos" accept="image/jpeg,image/png,image/webp,application/pdf" multiple hidden><small id="cartaEstado">¿Ya la tenés armada? Subí hasta 6 fotos o un PDF y la pasamos a texto. Después la revisás.</small></div>
     <label class="campo"><textarea id="lista" rows="10" spellcheck="true"></textarea></label>
     <div class="vista" id="vistaLista" aria-live="polite"></div>
+    <div id="bloqueClases" hidden>
+      <h2>Clases grupales</h2>
+      <p class="lead chico" id="clasesAyuda">Una fila por clase de la semana, con su cupo. Si la misma clase se da en dos horarios, cargala dos veces.</p>
+      <div id="clases"></div>
+      <button type="button" class="link" id="masClase">Sumar otra clase</button>
+      <label class="tilde"><input type="checkbox" id="clases_codigo_si"><span><b>Solo mis alumnos</b><small>Para crear la cuenta hace falta el link con código que les mandás.</small></span></label>
+      <label class="tilde"><input type="checkbox" id="clases_pack"><span><b>Trabajo con packs de clases</b><small>Sin clases disponibles en su pack, el alumno no puede reservar.</small></span></label>
+    </div>
     <div id="bloqueProfes" hidden>
       <h2 id="profesTitulo">¿Quiénes atienden?</h2>
       <p class="lead chico" id="profesAyuda">Cada persona tiene su agenda. Si atendés solo vos, poné tu nombre.</p>

@@ -61,6 +61,12 @@ input.mal{border-color:var(--err)}
 .vista .ft img{width:100%;height:100%;object-fit:cover}
 .vista .cat td{padding-top:12px;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--acento);border-bottom:0}
 .profe{display:grid;grid-template-columns:1fr 1fr 36px;gap:8px;margin:0 0 8px}
+.clase{display:grid;gap:8px;margin:0 0 12px;padding:0 0 14px;border-bottom:1px solid var(--linea)}
+.clase .c1{display:grid;grid-template-columns:1fr 40px;gap:8px}
+.clase .c3{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:8px}
+.clase .c3 small{display:block;font-size:12px;color:var(--suave);margin:0 0 4px 2px}
+.clase button{border:1px solid var(--linea);border-radius:10px;background:var(--papel);color:var(--suave);font-size:18px;cursor:pointer}
+#bloqueClases{margin-bottom:22px}
 .profe button{border:1px solid var(--linea);border-radius:10px;background:var(--papel);color:var(--suave);font-size:18px;cursor:pointer}
 .tilde{display:flex;gap:12px;align-items:flex-start;padding:14px 0;border-bottom:1px solid var(--linea);cursor:pointer}
 .tilde input{flex:none;width:20px;height:20px;margin-top:2px;accent-color:var(--acento)}
