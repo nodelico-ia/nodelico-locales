@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Casa Ombú · Cocina de fuego en Chacarita</title>
+<meta name="description" content="Parrilla de quebracho, vinos de productores chicos y una mesa larga para compartir. Reservá tu mesa en Chacarita.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#F4EFE6">
+<meta property="og:title" content="Casa Ombú · Cocina de fuego en Chacarita">
+<meta property="og:description" content="Sitio de muestra de Nodelico con datos ficticios.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231F1B17'/%3E%3Ccircle cx='16' cy='17' r='6' fill='%23C2522F'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=Hanken+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+
+<div class="muestra">
+  <span>Web de muestra hecha por <a href="https://nodelico.com">Nodelico</a>. Casa Ombú no existe: todos los datos son ficticios.</span>
+</div>
+
+<header class="barra" id="arriba">
+  <div class="ancho barra-in">
+    <a class="marca" href="#arriba" aria-label="Casa Ombú, inicio">
+      <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M20 31V19M20 23c-3-1-6-3-7-7M20 21c3-1 5-3 6-6" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/><circle cx="20" cy="13" r="2.2" fill="var(--brasa)"/></svg>
+      <span>Casa Ombú</span>
+    </a>
+    <nav class="menu" aria-label="Secciones">
+      <a href="#carta">Carta</a>
+      <a href="#casa">La casa</a>
+      <a href="#jueves">Jueves</a>
+      <a href="#llegar">Cómo llegar</a>
+    </nav>
+    <a class="boton boton-chico" href="#reservar">Reservar</a>
+  </div>
+</header>
+
+<main>
+
+<section class="portada">
+  <div class="ancho portada-in">
+    <div class="portada-texto">
+      <p class="estado" id="estado"><i></i><span>Calculando horario…</span></p>
+      <h1>Cocina de fuego lento, <em>en Chacarita.</em></h1>
+      <p class="bajada">Brasas de quebracho, vinos de productores chicos y una mesa larga para compartir. Abrimos de miércoles a domingo, a la noche.</p>
+      <div class="acciones">
+        <a class="boton" href="#reservar">Reservar una mesa</a>
+        <a class="enlace" href="#carta">Ver la carta <span aria-hidden="true">→</span></a>
+      </div>
+    </div>
+
+    <aside class="pizarra" aria-label="Hoy en la parrilla">
+      <div class="pizarra-cab">
+        <span>Hoy en la parrilla</span>
+        <span id="hoy-fecha"></span>
+      </div>
+      <ol id="pizarra-lista"></ol>
+      <p class="pizarra-pie">Los cortes cambian según lo que llega del campo. Si algo se termina, sale de esta lista solo.</p>
+    </aside>
+  </div>
+</section>
+
+<section class="datos-rapidos" aria-label="Datos del local">
+  <div class="ancho datos-in">
+    <div><span class="rotulo">Dirección</span><p>Calle Ejemplo 1450, Chacarita</p></div>
+    <div><span class="rotulo">Horario</span><p>Mié a dom, 20 a 00:30 h</p></div>
+    <div><span class="rotulo">WhatsApp</span><p>11 0000-0000</p></div>
+    <div><span class="rotulo">Reservas</span><p>Hasta 8 personas online</p></div>
+  </div>
+</section>
+
+<section class="carta" id="carta">
+  <div class="ancho">
+    <div class="titulo-seccion">
+      <span class="numero">01</span>
+      <h2>La carta</h2>
+      <p>Precios con IVA incluido. Avisanos si tenés alguna alergia: la cocina adapta casi todo.</p>
+    </div>
+    <div class="pestanas" role="tablist" id="pestanas"></div>
+    <div class="carta-lista" id="carta-lista" role="tabpanel"></div>
+    <p class="carta-nota"><span class="etq">STACC</span> sin TACC <span class="etq">VEG</span> vegetariano · Los precios y la disponibilidad se actualizan desde la planilla del local.</p>
+  </div>
+</section>
+
+<section class="casa" id="casa">
+  <div class="ancho casa-in">
+    <div class="titulo-seccion claro">
+      <span class="numero">02</span>
+      <h2>La casa</h2>
+    </div>
+    <div class="casa-texto">
+      <p class="grande">Una casa chorizo de 1928, una parrilla de tres metros y doce mesas. Nada más.</p>
+      <p>Abrimos en 2014 con la idea de cocinar como en el campo de la familia: fuego de leña dura, tiempo y pocos ingredientes. La carne viene de dos productores de la Cuenca del Salado y las verduras, de una huerta en Escobar.</p>
+      <p>El patio tiene un ombú que plantó el primer dueño de la casa. De ahí el nombre.</p>
+    </div>
+    <dl class="cifras">
+      <div><dt>12</dt><dd>mesas, adentro y en el patio</dd></div>
+      <div><dt>3 m</dt><dd>de parrilla a leña de quebracho</dd></div>
+      <div><dt>46</dt><dd>etiquetas de vino, todas de bodegas chicas</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="reservar" id="reservar">
+  <div class="ancho reservar-in">
+    <div class="titulo-seccion">
+      <span class="numero">03</span>
+      <h2>Reservá tu mesa</h2>
+      <p>Elegí día y horario. Te confirmamos al instante y te recordamos por WhatsApp el día anterior. Para grupos de más de 8, escribinos.</p>
+    </div>
+
+    <form class="ficha" id="ficha" novalidate>
+      <fieldset>
+        <legend>Día</legend>
+        <div class="dias" id="dias"></div>
+      </fieldset>
+      <fieldset>
+        <legend>Horario</legend>
+        <div class="horas" id="horas"></div>
+      </fieldset>
+      <fieldset class="fila">
+        <label>Personas
+          <span class="contador">
+            <button type="button" id="menos" aria-label="Una persona menos">−</button>
+            <output id="personas">2</output>
+            <button type="button" id="mas" aria-label="Una persona más">+</button>
+          </span>
+        </label>
+        <label>Sector
+          <select id="sector"><option>Salón</option><option>Patio</option><option>Barra frente a la parrilla</option></select>
+        </label>
+      </fieldset>
+      <fieldset class="fila">
+        <label>Nombre<input id="nombre" autocomplete="name" placeholder="Como figura la reserva" required></label>
+        <label>WhatsApp<input id="tel" inputmode="tel" autocomplete="tel" placeholder="11 5555 5555" required></label>
+      </fieldset>
+      <label class="check"><input type="checkbox" id="acepto" required> Acepto que Casa Ombú guarde mi nombre y WhatsApp para esta reserva. Puedo pedir la baja cuando quiera.</label>
+      <button class="boton boton-ancho" type="submit">Confirmar reserva</button>
+      <p class="error" id="error" role="alert"></p>
+    </form>
+
+    <div class="confirmada" id="confirmada" hidden>
+      <span class="sello">Reserva confirmada</span>
+      <p id="conf-texto"></p>
+      <p class="chico">Esta es una muestra: no se guardó ninguna reserva. En la web real, la reserva entra al panel del local y a su planilla.</p>
+      <button class="enlace" type="button" id="otra">Hacer otra reserva</button>
+    </div>
+  </div>
+</section>
+
+<section class="jueves" id="jueves">
+  <div class="ancho jueves-in">
+    <div>
+      <span class="numero">04</span>
+      <h2>Los jueves, <em>mesa larga.</em></h2>
+    </div>
+    <div class="jueves-texto">
+      <p>Una sola mesa de catorce, un menú de pasos que arma el parrillero y vinos que elige el sommelier. Se comparte con quien toque al lado.</p>
+      <ul class="lista-fina">
+        <li><span>Llegada</span><span>21 h</span></li>
+        <li><span>Pasos</span><span>Siete, con maridaje</span></li>
+        <li><span>Lugares</span><span id="lugares-jueves">Quedan 5 para este jueves</span></li>
+      </ul>
+      <a class="boton boton-claro" href="#reservar" data-sector="Mesa larga del jueves">Quiero un lugar</a>
+    </div>
+  </div>
+</section>
+
+<section class="llegar" id="llegar">
+  <div class="ancho llegar-in">
+    <div>
+      <div class="titulo-seccion">
+        <span class="numero">05</span>
+        <h2>Cómo llegar</h2>
+      </div>
+      <dl class="info">
+        <div><dt>Dirección</dt><dd>Calle Ejemplo 1450, Chacarita, CABA</dd></div>
+        <div><dt>Subte</dt><dd>Línea B, estación Dorrego, a cuatro cuadras</dd></div>
+        <div><dt>Estacionamiento</dt><dd>Convenio con la cochera de la esquina</dd></div>
+        <div><dt>Accesibilidad</dt><dd>Entrada sin escalones y baño adaptado</dd></div>
+      </dl>
+      <div class="horario" id="horario"></div>
+    </div>
+    <figure class="mapa" aria-label="Mapa ilustrado de la zona">
+      <svg viewBox="0 0 400 320" role="img">
+        <title>Mapa ilustrado: Casa Ombú en Calle Ejemplo, cerca de la estación Dorrego</title>
+        <rect width="400" height="320" fill="var(--papel-2)"/>
+        <g stroke="var(--linea)" stroke-width="14" fill="none" stroke-linecap="square">
+          <path d="M0 70H400M0 170H400M0 270H400M70 0V320M190 0V320M310 0V320"/>
+        </g>
+        <path d="M-10 330L420 -10" stroke="var(--linea)" stroke-width="22"/>
+        <rect x="205" y="185" width="90" height="70" fill="var(--oliva-claro)"/>
+        <text x="250" y="224" text-anchor="middle" class="m-txt">Plaza</text>
+        <text x="200" y="250" class="m-calle" transform="rotate(-90 200 250)">Calle Ejemplo</text>
+        <text x="320" y="164" class="m-calle">Av. Muestra</text>
+        <circle cx="88" cy="290" r="9" fill="var(--tinta)"/><text x="88" y="294" text-anchor="middle" class="m-sub">B</text>
+        <text x="104" y="306" class="m-txt">Dorrego</text>
+        <circle cx="190" cy="120" r="16" fill="var(--brasa)"/><circle cx="190" cy="120" r="5" fill="var(--papel)"/>
+        <text x="214" y="116" class="m-lugar">Casa Ombú</text>
+        <text x="214" y="132" class="m-txt">1450</text>
+      </svg>
+      <a class="enlace" href="#llegar">Abrir en Google Maps <span aria-hidden="true">→</span></a>
+    </figure>
+  </div>
+</section>
+
+</main>
+
+<footer class="pie">
+  <div class="ancho pie-in">
+    <div class="marca marca-pie"><span>Casa Ombú</span></div>
+    <p>Calle Ejemplo 1450, Chacarita · Mié a dom de 20 a 00:30 h</p>
+    <p class="chico">Web de muestra de <a href="https://nodelico.com">Nodelico</a>. Reservas, carta y horarios conectados a la planilla del local. Datos ficticios.</p>
+  </div>
+</footer>
+
+<button class="chat-boton" id="chat-boton" aria-expanded="false" aria-controls="chat">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+  <span>Escribinos</span>
+</button>
+<div class="chat" id="chat" hidden>
+  <div class="chat-cab">
+    <div><b>Casa Ombú</b><small>Contesta en un ratito, a toda hora</small></div>
+    <button type="button" id="chat-cerrar" aria-label="Cerrar">×</button>
+  </div>
+  <div class="chat-cuerpo" id="chat-cuerpo" aria-live="polite"></div>
+  <div class="chat-opciones" id="chat-opciones"></div>
+</div>
+
+<script src="sitio.js"></script>
+</body>
+</html>
