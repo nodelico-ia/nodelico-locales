@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FBF7F1">
+<title>Nodelico · Demos por rubro</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--fondo:#FBF7F1;--papel:#FFFFFF;--tinta:#2B2622;--suave:#7A6F66;--linea:#E6DCCF;--acento:#C8553D}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--fondo);color:var(--tinta);font-family:Montserrat,system-ui,sans-serif;font-size:16px;line-height:1.45;-webkit-font-smoothing:antialiased}
+header{max-width:1040px;margin:0 auto;padding:22px 16px 0;display:flex;justify-content:space-between;align-items:center}
+.marca{font-weight:700;letter-spacing:.02em}
+header a{color:var(--suave);font-size:14px}
+main{max-width:1040px;margin:0 auto;padding:28px 16px 48px;display:grid;grid-template-columns:1fr 390px;gap:48px;align-items:start}
+.eyebrow{margin:0 0 6px;font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--acento)}
+h1{margin:0 0 12px;font-size:32px;line-height:1.15;letter-spacing:-.01em}
+.lead{margin:0 0 24px;color:var(--suave);max-width:46ch}
+.rubros{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:24px}
+.rubros button{font:inherit;font-size:14px;font-weight:600;padding:10px 16px;border-radius:99px;border:1px solid var(--linea);background:var(--papel);color:var(--tinta);cursor:pointer}
+.rubros button[aria-pressed="true"]{background:var(--tinta);border-color:var(--tinta);color:#fff}
+.que h2{font-size:15px;margin:0 0 10px}
+.que ul{margin:0 0 22px;padding:0;list-style:none;display:grid;gap:8px}
+.que li{padding-left:18px;position:relative;font-size:15px}
+.que li:before{content:"";position:absolute;left:0;top:.6em;width:7px;height:7px;border-radius:2px;background:var(--acento)}
+.nota{font-size:13px;color:var(--suave);border-top:1px solid var(--linea);padding-top:14px;max-width:52ch}
+.tel{position:sticky;top:20px}
+.marco{width:390px;height:780px;border-radius:44px;border:10px solid #1F1B18;background:#1F1B18;overflow:hidden;box-shadow:0 24px 60px -30px rgba(43,38,34,.45)}
+.marco iframe{width:100%;height:100%;border:0;border-radius:34px;background:var(--fondo)}
+.abrir{display:block;text-align:center;margin-top:12px;font-size:14px;color:var(--suave)}
+@media (max-width:860px){
+  main{grid-template-columns:1fr;gap:24px;padding-top:20px}
+  h1{font-size:26px}
+  .tel{position:static}
+  .marco{width:100%;height:76vh;border-radius:24px;border-width:6px}
+  .marco iframe{border-radius:18px}
+}
+</style></head>
+<body>
+<header><div class="marca">Nodelico</div><span><a href="demo.html" style="margin-right:16px">Demos por plan</a><a href="#" id="abrir-top" target="_blank" rel="noopener">Abrir en pantalla completa</a></span></header>
+<main>
+  <section>
+    <p class="eyebrow">Demos con datos inventados</p>
+    <h1>Así lo ven tus clientes</h1>
+    <p class="lead">Una página que se abre con un QR, sin instalar nada. Probala acá al lado: podés tocar todo, nada de esto es un local real.</p>
+    <div class="rubros" role="group" aria-label="Elegí un rubro">
+      <button data-r="resto" aria-pressed="true">Restaurante</button>
+      <button data-r="pelu" aria-pressed="false">Peluquería y estética</button>
+      <button data-r="barber" aria-pressed="false">Barbería</button>
+      <button data-r="estetica" aria-pressed="false">Estética</button>
+      <button data-r="cancha" aria-pressed="false">Canchas</button>
+      <button data-r="clases" aria-pressed="false">Clases y masajes</button>
+      <button data-r="vino" aria-pressed="false">Vinoteca</button>
+    </div>
+    <div class="que" id="que"></div>
+    <p class="nota">El dueño maneja todo desde un panel en su celular: ve lo que entra, cambia precios y horarios, y mira sus números. Los datos quedan en una planilla de Google que es suya.</p>
+  </section>
+  <aside class="tel">
+    <div class="marco"><iframe id="vista" title="Página de demo" loading="lazy"></iframe></div>
+    <a class="abrir" id="abrir" href="#" target="_blank" rel="noopener">Abrir en pantalla completa</a>
+  </aside>
+</main>
+<script>
+var R = {
+  resto: { l: 'la-esquina', t: 'Para el cliente', i: ['Carta con fotos, etiquetas y filtro (vegano, sin TACC)', 'Se ve en inglés si el teléfono está en otro idioma', 'Pedido desde la mesa, para retirar o delivery', 'Reserva de mesa', 'Opinión en un minuto, al terminar'] },
+  pelu: { l: 'estudio-bruma', t: 'Para la clienta', i: ['Servicios con precio y duración', 'Turno online: servicio, profesional, día y hora', 'Fotos de trabajos del local', 'Cambiar o cancelar el turno sin llamar', 'Lista de espera si no hay lugar'] },
+  barber: { l: 'barberia-fierro', t: 'Para el cliente', i: ['Diseño propio para barberías', 'Turno online en tres toques', 'Fotos de cortes y barbas', 'Link para cambiar o cancelar el turno', 'Opinión después del corte'] },
+  estetica: { l: 'salvia-estetica', t: 'Para la clienta', i: ['Diseño propio para estética, uñas y spa', 'Tratamientos con precio y duración', 'Elegís con quién te atendés', 'Cambiar o cancelar el turno sin llamar', 'Opinión después del turno'] },
+  cancha: { l: 'complejo-ficticio', t: 'Para el jugador', i: ['Fútbol 5, fútbol 7 y pádel con precio por hora', 'Elegís la cancha o la primera libre', 'Reserva en tres toques, sin llamar', 'Link para cambiar o cancelar', 'Premio por partidos jugados'] },
+  clases: { l: 'estudio-lumbre', a: 'lumbre', t: 'Para el alumno', i: ['Grilla de la semana con los lugares libres de cada clase', 'Cuenta con su WhatsApp y un PIN, sin contraseñas', 'Reserva, cancela y se anota en la lista de espera', 'Ve cuántas clases le quedan del pack', 'Masajes y clases particulares con turno'] },
+  vino: { l: 'vinoteca-ficticia', t: 'Para el cliente', i: ['Catálogo por tintos, blancos, espumantes y regalos', 'Pide por WhatsApp, para retirar o con envío', 'Confirma que es mayor de 18 antes de mostrar el catálogo', 'Recomendaciones solo con lo que hay en el catálogo', 'Opinión después de la compra'] }
+};
+function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function elegir(k) {
+  var r = R[k] || R.resto, url = 'index.html?l=' + r.l + (r.a ? '&a=' + r.a : '');
+  document.querySelectorAll('.rubros button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.r === k ? 'true' : 'false'); });
+  document.getElementById('que').innerHTML = '<h2>' + esc(r.t) + '</h2><ul>' + r.i.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>';
+  document.getElementById('vista').src = url;
+  document.getElementById('abrir').href = url; document.getElementById('abrir-top').href = url;
+  try { history.replaceState(null, '', '#' + k); } catch (e) {}
+}
+document.querySelectorAll('.rubros button').forEach(function (b) { b.onclick = function () { elegir(b.dataset.r); }; });
+elegir((location.hash || '').slice(1) || 'resto');
+</script>
+</body></html>
