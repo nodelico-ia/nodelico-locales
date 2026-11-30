@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="{{lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{{meta.titulo}}</title>
+<meta name="description" content="{{meta.descripcion}}">
+<meta name="theme-color" content="#FAFAF8">
+<link rel="canonical" href="{{@url}}">
+{{@hreflang}}
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Nodelico">
+<meta property="og:title" content="{{meta.titulo}}">
+<meta property="og:description" content="{{meta.descripcion}}">
+<meta property="og:url" content="{{@url}}">
+<meta property="og:image" content="{{@base}}marca/og.png">
+<meta property="og:locale" content="{{locale}}">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="{{@raiz}}marca/nodelico-icono.svg" type="image/svg+xml">
+<link rel="icon" href="{{@raiz}}marca/icono-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="{{@raiz}}marca/icono-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..700&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="{{@raiz}}sitio.css?v={{@version}}">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"Nodelico","url":"https://nodelico.com/","logo":"https://nodelico.com/marca/icono-512.png","areaServed":"AR","address":{"@type":"PostalAddress","addressLocality":"Buenos Aires","addressCountry":"AR"}}</script>
+</head>
+<body>
+<a class="saltar" href="#contenido">{{@saltar}}</a>
+
+<header class="barra" id="barra">
+  <div class="ancho barra-in">
+    <a class="logo" href="{{@inicio}}" aria-label="Nodelico">{{@logo}}</a>
+    <nav class="nav" id="nav" aria-label="{{nav.menu}}">
+      <a href="#como">{{nav.como}}</a>
+      <a href="#planes">{{nav.planes}}</a>
+      <a href="#rubros">{{nav.rubros}}</a>
+      <a href="#preguntas">{{nav.preguntas}}</a>
+    </nav>
+    <a class="btn btn-chico" href="#contacto">{{nav.cta}}</a>
+  </div>
+</header>
+
+<main id="contenido">
+
+<section class="hero">
+  <div class="ancho hero-in">
+    <div class="hero-txt">
+      <p class="eyebrow"><span class="punto" aria-hidden="true"></span>{{hero.eyebrow}}</p>
+      <h1>{{hero.titulo_1}} <span class="h1-b">{{hero.titulo_2}}</span></h1>
+      <p class="bajada">{{hero.bajada}}</p>
+      <div class="acciones">
+        <a class="btn" href="{{@demos}}">{{hero.cta_1}}</a>
+        <a class="btn btn-linea" href="#como">{{hero.cta_2}}</a>
+      </div>
+      <p class="nota">{{hero.nota}}</p>
+    </div>
+
+    <figure class="escena" aria-label="{{escena.pie}}">
+      <div class="chat">
+        <div class="chat-cab">
+          <span class="chat-av" aria-hidden="true">B</span>
+          <div><b>{{escena.contacto}}</b><small><span class="punto punto-chico"></span>{{escena.estado}}</small></div>
+          <span class="chat-hora">{{escena.hora}}</span>
+        </div>
+        <div class="chat-cuerpo">
+          <p class="msj in" style="--d:0">{{escena.m1}}<time>23:47</time></p>
+          <p class="msj out" style="--d:1">{{escena.m2}}<time>23:47</time></p>
+          <p class="msj in" style="--d:2">{{escena.m3}}<time>23:48</time></p>
+          <p class="msj out" style="--d:3">{{escena.m4}}<time>23:48</time></p>
+        </div>
+      </div>
+      <div class="hoja" style="--d:4">
+        <div class="hoja-cab"><span class="hoja-ico" aria-hidden="true"></span>{{escena.planilla}}</div>
+        <div class="hoja-tabla" role="table">
+          <div class="hf hf-cab" role="row"><span role="columnheader">{{escena.col_fecha}}</span><span role="columnheader">{{escena.col_hora}}</span><span role="columnheader">{{escena.col_cliente}}</span><span role="columnheader">{{escena.col_servicio}}</span><span role="columnheader">{{escena.col_estado}}</span></div>
+          <div class="hf" role="row"><span>{{escena.fila_fecha}}</span><span class="mono">09:00</span><span>{{escena.otra_cliente}}</span><span>{{escena.otra_servicio}}</span><span><i class="chip">{{escena.fila_estado}}</i></span></div>
+          <div class="hf hf-nueva" role="row"><span>{{escena.fila_fecha}}</span><span class="mono">10:30</span><span>Lucía</span><span>{{escena.fila_servicio}}</span><span><i class="chip chip-nuevo">{{escena.nueva}}</i></span></div>
+        </div>
+      </div>
+      <figcaption>{{escena.pie}}</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="tira" aria-label="{{rubros_tira.titulo}}">
+  <div class="ancho tira-in">
+    <p>{{rubros_tira.titulo}}</p>
+    <ul>{{#each rubros_tira.lista}}<li>{{.}}</li>{{/each}}</ul>
+  </div>
+</section>
+
+<section class="problema">
+  <div class="ancho problema-in">
+    <div>
+      <p class="eyebrow">{{problema.eyebrow}}</p>
+      <h2>{{problema.titulo}}</h2>
+    </div>
+    <div>
+      <p class="texto">{{problema.texto}}</p>
+      <dl class="datos">
+        <div><dt>{{problema.d1_num}}</dt><dd>{{problema.d1_txt}}</dd></div>
+        <div><dt>{{problema.d2_num}}</dt><dd>{{problema.d2_txt}}</dd></div>
+        <div><dt>{{problema.d3_num}}</dt><dd>{{problema.d3_txt}}</dd></div>
+      </dl>
+    </div>
+  </div>
+</section>
+
+<section class="como" id="como">
+  <div class="ancho">
+    <p class="eyebrow">{{como.eyebrow}}</p>
+    <h2 class="h2-ancho">{{como.titulo}}</h2>
+    <ol class="pasos">
+      <li><span class="paso-n">1</span><h3>{{como.p1_t}}</h3><p>{{como.p1_d}}</p></li>
+      <li><span class="paso-n">2</span><h3>{{como.p2_t}}</h3><p>{{como.p2_d}}</p></li>
+      <li><span class="paso-n">3</span><h3>{{como.p3_t}}</h3><p>{{como.p3_d}}</p></li>
+      <li><span class="paso-n">4</span><h3>{{como.p4_t}}</h3><p>{{como.p4_d}}</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="planes" id="planes">
+  <div class="ancho">
+    <p class="eyebrow">{{planes.eyebrow}}</p>
+    <h2 class="h2-ancho">{{planes.titulo}}</h2>
+    <div class="escalera">
+      <article class="plan">
+        <p class="plan-nivel">{{planes.n1_nivel}}</p>
+        <h3>{{planes.n1_t}}</h3>
+        <p class="plan-d">{{planes.n1_d}}</p>
+        <ul>{{#each planes.n1_i}}<li>{{.}}</li>{{/each}}</ul>
+        <div class="plan-pie"><span class="precio">{{planes.precio}}</span><a class="btn btn-linea btn-chico" href="#contacto" data-plan="1">{{planes.cta}}</a></div>
+      </article>
+      <article class="plan plan-reco">
+        <p class="plan-nivel">{{planes.n2_nivel}} <span class="sello">{{planes.reco}}</span></p>
+        <h3>{{planes.n2_t}}</h3>
+        <p class="plan-d">{{planes.n2_d}}</p>
+        <p class="plan-mas">{{planes.incluye_anterior}}</p>
+        <ul>{{#each planes.n2_i}}<li>{{.}}</li>{{/each}}</ul>
+        <div class="plan-pie"><span class="precio">{{planes.precio}}</span><a class="btn btn-chico" href="#contacto" data-plan="2">{{planes.cta}}</a></div>
+      </article>
+      <article class="plan">
+        <p class="plan-nivel">{{planes.n3_nivel}}</p>
+        <h3>{{planes.n3_t}}</h3>
+        <p class="plan-d">{{planes.n3_d}}</p>
+        <p class="plan-mas">{{planes.incluye_anterior}}</p>
+        <ul>{{#each planes.n3_i}}<li>{{.}}</li>{{/each}}</ul>
+        <div class="plan-pie"><span class="precio">{{planes.precio}}</span><a class="btn btn-linea btn-chico" href="#contacto" data-plan="3">{{planes.cta}}</a></div>
+      </article>
+    </div>
+    <p class="extras"><b>{{planes.extras_t}}.</b> {{planes.extras_d}}</p>
+  </div>
+</section>
+
+<section class="planilla">
+  <div class="ancho planilla-in">
+    <div class="planilla-txt">
+      <p class="eyebrow eyebrow-claro">{{planilla.eyebrow}}</p>
+      <h2>{{planilla.titulo}}</h2>
+      <p class="texto">{{planilla.texto}}</p>
+    </div>
+    <ul class="beneficios">
+      <li><h3>{{planilla.b1_t}}</h3><p>{{planilla.b1_d}}</p></li>
+      <li><h3>{{planilla.b2_t}}</h3><p>{{planilla.b2_d}}</p></li>
+      <li><h3>{{planilla.b3_t}}</h3><p>{{planilla.b3_d}}</p></li>
+    </ul>
+  </div>
+</section>
+
+<section class="rubros" id="rubros">
+  <div class="ancho">
+    <p class="eyebrow">{{rubros.eyebrow}}</p>
+    <h2 class="h2-ancho">{{rubros.titulo}}</h2>
+    <div class="rubros-grilla">
+      <a class="rubro" href="{{@demos}}#pelu"><h3>{{rubros.r_pelu_t}}</h3><p>{{rubros.r_pelu_d}}</p><span class="ir">{{rubros.ver}}</span></a>
+      <a class="rubro" href="{{@demos}}#resto"><h3>{{rubros.r_resto_t}}</h3><p>{{rubros.r_resto_d}}</p><span class="ir">{{rubros.ver}}</span></a>
+      <a class="rubro" href="{{@demos}}#cancha"><h3>{{rubros.r_cancha_t}}</h3><p>{{rubros.r_cancha_d}}</p><span class="ir">{{rubros.ver}}</span></a>
+      <a class="rubro" href="{{@demos}}#barber"><h3>{{rubros.r_barber_t}}</h3><p>{{rubros.r_barber_d}}</p><span class="ir">{{rubros.ver}}</span></a>
+      <a class="rubro" href="{{@demos}}#vino"><h3>{{rubros.r_vino_t}}</h3><p>{{rubros.r_vino_d}}</p><span class="ir">{{rubros.ver}}</span></a>
+      <a class="rubro" href="#contacto"><h3>{{rubros.r_servicios_t}}</h3><p>{{rubros.r_servicios_d}}</p><span class="ir">{{rubros.a_medida}}</span></a>
+    </div>
+  </div>
+</section>
+
+<section class="comparar">
+  <div class="ancho comparar-in">
+    <div>
+      <p class="eyebrow">{{comparar.eyebrow}}</p>
+      <h2>{{comparar.titulo}}</h2>
+    </div>
+    <div class="tabla-envoltura">
+      <table class="tabla">
+        <thead><tr><th scope="col"><span class="oculto">—</span></th><th scope="col">{{comparar.col_1}}</th><th scope="col" class="col-n">{{comparar.col_2}}</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">{{comparar.f1.0}}</th><td>{{comparar.f1.1}}</td><td class="col-n">{{comparar.f1.2}}</td></tr>
+          <tr><th scope="row">{{comparar.f2.0}}</th><td>{{comparar.f2.1}}</td><td class="col-n">{{comparar.f2.2}}</td></tr>
+          <tr><th scope="row">{{comparar.f3.0}}</th><td>{{comparar.f3.1}}</td><td class="col-n">{{comparar.f3.2}}</td></tr>
+          <tr><th scope="row">{{comparar.f4.0}}</th><td>{{comparar.f4.1}}</td><td class="col-n">{{comparar.f4.2}}</td></tr>
+          <tr><th scope="row">{{comparar.f5.0}}</th><td>{{comparar.f5.1}}</td><td class="col-n">{{comparar.f5.2}}</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="confianza">
+  <div class="ancho">
+    <p class="eyebrow">{{confianza.eyebrow}}</p>
+    <h2 class="h2-ancho">{{confianza.titulo}}</h2>
+    <ul class="confianza-lista">
+      <li><h3>{{confianza.c1_t}}</h3><p>{{confianza.c1_d}}</p></li>
+      <li><h3>{{confianza.c2_t}}</h3><p>{{confianza.c2_d}}</p></li>
+      <li><h3>{{confianza.c3_t}}</h3><p>{{confianza.c3_d}}</p></li>
+    </ul>
+  </div>
+</section>
+
+<section class="faq" id="preguntas">
+  <div class="ancho faq-in">
+    <div>
+      <p class="eyebrow">{{faq.eyebrow}}</p>
+      <h2>{{faq.titulo}}</h2>
+    </div>
+    <div class="faq-lista">
+      {{#each faq.q}}<details><summary>{{.0}}</summary><p>{{.1}}</p></details>{{/each}}
+    </div>
+  </div>
+</section>
+
+<section class="cierre" id="contacto">
+  <div class="ancho cierre-in">
+    <div class="cierre-txt">
+      <h2>{{cierre.titulo}}</h2>
+      <p>{{cierre.texto}}</p>
+      <a class="enlace-claro" href="{{@demos}}">{{cierre.cta_2}} →</a>
+    </div>
+    <form class="form" id="form" novalidate data-ok="{{form.ok}}" data-error="{{form.error}}" data-falta="{{form.falta}}" data-enviando="{{form.enviando}}" data-lang="{{lang}}">
+      <h3>{{form.titulo}}</h3>
+      <div class="campos">
+        <label for="f-nombre">{{form.nombre}}<input id="f-nombre" name="nombre" autocomplete="name" required></label>
+        <label for="f-negocio">{{form.negocio}}<input id="f-negocio" name="negocio" autocomplete="organization" required></label>
+        <label for="f-rubro">{{form.rubro}}<select id="f-rubro" name="rubro"><option value="">{{form.rubro_elegir}}</option>{{#each rubros_tira.lista}}<option>{{.}}</option>{{/each}}</select></label>
+        <label for="f-pais">{{form.pais}}<input id="f-pais" name="pais" value="{{form.pais_def}}" autocomplete="country-name"></label>
+        <label for="f-contacto" class="campo-ancho">{{form.contacto}}<input id="f-contacto" name="contacto" autocomplete="tel" required></label>
+      </div>
+      <input type="hidden" name="plan" id="f-plan">
+      <label class="consent" for="f-consent"><input type="checkbox" id="f-consent" name="consentimiento" required> <span>{{form.consentimiento}}</span></label>
+      <button class="btn btn-verde" type="submit">{{form.enviar}}</button>
+      <p class="form-estado" id="form-estado" role="status" aria-live="polite"></p>
+    </form>
+  </div>
+</section>
+
+</main>
+
+<footer class="pie">
+  <div class="ancho pie-in">
+    <div class="pie-marca">
+      <span class="logo logo-pie">{{@logo}}</span>
+      <p>{{pie.frase}}</p>
+      <p class="pie-ciudad">{{pie.ciudad}} · © 2026</p>
+    </div>
+    <nav aria-label="{{pie.producto}}">
+      <h4>{{pie.producto}}</h4>
+      <a href="#como">{{nav.como}}</a>
+      <a href="#planes">{{nav.planes}}</a>
+      <a href="{{@demos}}">{{pie.demos}}</a>
+    </nav>
+    <nav aria-label="{{pie.empresa}}">
+      <h4>{{pie.empresa}}</h4>
+      <a href="#contacto">{{nav.cta}}</a>
+      <a href="https://local.nodelico.com/privacidad.html">{{pie.privacidad}}</a>
+    </nav>
+    <div>
+      <h4>{{pie.idioma}}</h4>
+      {{@idiomas}}
+    </div>
+  </div>
+</footer>
+
+<script>window.NODELICO = {{@config}};</script>
+<script src="{{@raiz}}sitio.js?v={{@version}}" defer></script>
+</body>
+</html>

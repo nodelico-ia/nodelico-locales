@@ -1,0 +1,258 @@
+{
+  "lang": "es",
+  "locale": "es_AR",
+  "ruta": "",
+  "nombre_idioma": "Español",
+  "meta": {
+    "titulo": "Nodelico · Tu negocio atiende WhatsApp a toda hora",
+    "descripcion": "Empleados digitales para comercios: responden WhatsApp, agendan turnos y toman pedidos, y te dejan todo anotado en Google Sheets y Calendar. Instalación llave en mano."
+  },
+  "nav": {
+    "como": "Cómo funciona",
+    "planes": "Planes",
+    "rubros": "Rubros",
+    "preguntas": "Preguntas",
+    "cta": "Pedí una demo",
+    "menu": "Menú"
+  },
+  "hero": {
+    "eyebrow": "Atención por WhatsApp, llave en mano",
+    "titulo_1": "Tu negocio contesta",
+    "titulo_2": "aunque vos no estés.",
+    "bajada": "Nodelico instala en tu WhatsApp un empleado digital que responde consultas, da turnos y toma pedidos. Todo queda anotado en una planilla de Google que ya sabés usar.",
+    "cta_1": "Probá una demo",
+    "cta_2": "Ver cómo funciona",
+    "nota": "Sin instalar nada nuevo en el local. Lo dejamos andando nosotros."
+  },
+  "escena": {
+    "hora": "23:47",
+    "contacto": "Peluquería Bruma",
+    "estado": "en línea",
+    "m1": "Hola! Tienen turno para corte y color el sábado?",
+    "m2": "¡Hola! El sábado tengo a las 10:30 y a las 15:00 con Caro. Corte y color dura 2 h y sale $38.000. ¿Te reservo alguno?",
+    "m3": "10:30 porfa. Soy Lucía",
+    "m4": "Listo, Lucía. Te espero el sábado 10:30. El viernes te mando un recordatorio por acá.",
+    "planilla": "Turnos",
+    "col_fecha": "Fecha",
+    "col_hora": "Hora",
+    "col_cliente": "Cliente",
+    "col_servicio": "Servicio",
+    "col_estado": "Estado",
+    "fila_fecha": "Sáb 5/12",
+    "fila_servicio": "Corte y color",
+    "fila_estado": "Confirmado",
+    "otra_cliente": "Martina G.",
+    "otra_servicio": "Brushing",
+    "nueva": "Nuevo",
+    "pie": "Ejemplo con datos inventados."
+  },
+  "rubros_tira": {
+    "titulo": "Hecho para comercios que viven de su WhatsApp",
+    "lista": [
+      "Peluquerías",
+      "Estética y uñas",
+      "Barberías",
+      "Clínicas dentales",
+      "Talleres",
+      "Restaurantes",
+      "Delivery",
+      "Canchas",
+      "Vinotecas",
+      "Inmobiliarias"
+    ]
+  },
+  "problema": {
+    "eyebrow": "El problema",
+    "titulo": "Cada mensaje sin contestar es un cliente que le escribe a otro.",
+    "texto": "Mientras atendés, cocinás o estás con un paciente, el teléfono no para. La gente pregunta precios, horarios y si hay lugar, y espera una respuesta en minutos. Nodelico la da al instante, de día y de noche, con tu información y tu forma de hablar.",
+    "d1_num": "24/7",
+    "d1_txt": "responde aunque el local esté cerrado",
+    "d2_num": "1",
+    "d2_txt": "planilla de Google con todo: turnos, pedidos y clientes",
+    "d3_num": "0",
+    "d3_txt": "sistemas nuevos para aprender"
+  },
+  "como": {
+    "eyebrow": "Cómo funciona",
+    "titulo": "De la primera charla a tu WhatsApp atendiendo, sin que toques nada técnico.",
+    "p1_t": "Charlamos 20 minutos",
+    "p1_d": "Nos contás cómo trabajás: qué vendés, cuánto sale, tus horarios y qué preguntan siempre.",
+    "p2_t": "Lo armamos con tu información",
+    "p2_d": "Cargamos precios, servicios, horarios y preguntas frecuentes en tu planilla, y le enseñamos a hablar como tu local.",
+    "p3_t": "Lo probás antes de salir",
+    "p3_d": "Le escribís vos y tu equipo, lo ajustamos y recién ahí lo conectamos a tu número.",
+    "p4_t": "Atiende y te avisa",
+    "p4_d": "Contesta, agenda y anota. Si alguien se enoja o pide hablar con una persona, se frena y te avisa a vos."
+  },
+  "planes": {
+    "eyebrow": "Planes",
+    "titulo": "Empezá por lo que más te duele y sumá cuando lo necesites.",
+    "precio": "Precio a consultar",
+    "incluye_anterior": "Todo lo del plan anterior, más:",
+    "reco": "Recomendado",
+    "cta": "Consultar",
+    "n1_nivel": "Nivel 1",
+    "n1_t": "Recepcionista",
+    "n1_d": "Responde al instante lo que siempre te preguntan.",
+    "n1_i": [
+      "Precios, horarios, ubicación y catálogo",
+      "Preguntas frecuentes con tus palabras",
+      "Pasa el chat a vos ante reclamos o casos raros",
+      "Atiende las 24 horas, todos los días"
+    ],
+    "n2_nivel": "Nivel 2",
+    "n2_t": "Agenda y clientes",
+    "n2_d": "Da turnos solo y te arma la base de clientes.",
+    "n2_i": [
+      "Turnos con disponibilidad real en Google Calendar",
+      "Cada cliente anotado en tu planilla",
+      "Recordatorio por WhatsApp un día antes",
+      "Cambiar o cancelar sin que tengas que llamar"
+    ],
+    "n3_nivel": "Nivel 3",
+    "n3_t": "Reactivador",
+    "n3_d": "Recupera ventas que hoy se pierden solas.",
+    "n3_i": [
+      "Seguimiento de presupuestos a las 48 horas",
+      "Mensaje a clientes que hace 30 días no vuelven",
+      "Avisos de promociones a quien aceptó recibirlas",
+      "Resumen de cómo vienen tus números"
+    ],
+    "extras_t": "También para tu local",
+    "extras_d": "Página con QR para la mesa o el mostrador, carta digital, pedidos, opiniones de clientes y panel en el celular."
+  },
+  "planilla": {
+    "eyebrow": "Tus datos, en tu planilla",
+    "titulo": "Lo manejás desde Google Sheets y tu celular.",
+    "texto": "No te pedimos que aprendas un sistema nuevo. Los turnos van a tu Google Calendar, los clientes y pedidos a una planilla que es tuya, y si querés cambiar un precio lo cambiás en una celda. El bot lo toma en el momento.",
+    "b1_t": "Es tuyo",
+    "b1_d": "La planilla está en tu cuenta de Google. Si un día te vas, te la llevás.",
+    "b2_t": "Cambiás todo vos",
+    "b2_d": "Precios, horarios, servicios y feriados se editan como cualquier planilla.",
+    "b3_t": "Panel en el celular",
+    "b3_d": "Ves lo que entra en el día, confirmás y mirás tus números."
+  },
+  "rubros": {
+    "eyebrow": "Rubros",
+    "titulo": "Cada rubro tiene su versión, con su forma de trabajar.",
+    "ver": "Ver demo",
+    "r_pelu_t": "Peluquerías y estética",
+    "r_pelu_d": "Turnos por servicio y profesional, fichas técnicas y lista de espera.",
+    "r_resto_t": "Restaurantes y delivery",
+    "r_resto_d": "Carta con QR, pedidos para retirar o enviar, reservas y opiniones.",
+    "r_cancha_t": "Canchas y complejos",
+    "r_cancha_d": "Reservas por hora y por cancha, sin llamadas ni planillas en papel.",
+    "r_barber_t": "Barberías",
+    "r_barber_d": "Turnos en tres toques, fotos de cortes y clientes que vuelven.",
+    "r_vino_t": "Vinotecas y tiendas",
+    "r_vino_d": "Catálogo por WhatsApp, recomendaciones y pedidos con envío.",
+    "r_servicios_t": "Clínicas, talleres e inmobiliarias",
+    "r_servicios_d": "Consultas, presupuestos y seguimiento. Lo armamos a medida.",
+    "a_medida": "A medida"
+  },
+  "comparar": {
+    "eyebrow": "Por qué Nodelico",
+    "titulo": "Lo que cambia en el día a día",
+    "col_0": "",
+    "col_1": "Hoy",
+    "col_2": "Con Nodelico",
+    "f1": [
+      "Mensajes de noche",
+      "Se contestan al otro día",
+      "Se contestan en el momento"
+    ],
+    "f2": [
+      "Turnos",
+      "Ida y vuelta de mensajes",
+      "El cliente elige y queda en tu agenda"
+    ],
+    "f3": [
+      "Ausencias",
+      "Te enterás cuando no viene",
+      "Recordatorio un día antes"
+    ],
+    "f4": [
+      "Clientes",
+      "En el chat, sin orden",
+      "Anotados en tu planilla"
+    ],
+    "f5": [
+      "Reclamos",
+      "Se mezclan con todo",
+      "Te llegan a vos, aparte"
+    ]
+  },
+  "confianza": {
+    "eyebrow": "Tranquilidad",
+    "titulo": "Hecho con cuidado, desde el primer mensaje.",
+    "c1_t": "WhatsApp oficial",
+    "c1_d": "Usamos la API oficial de WhatsApp de Meta, no aplicaciones no oficiales que pueden bloquear tu número.",
+    "c2_t": "Una persona cuando hace falta",
+    "c2_d": "Ante enojo, reclamos o un pedido fuera de lo común, el bot se frena y te avisa.",
+    "c3_t": "Datos cuidados",
+    "c3_d": "Guardamos lo mínimo, con consentimiento y opción de baja, según la Ley 25.326 de Protección de Datos Personales."
+  },
+  "faq": {
+    "eyebrow": "Preguntas",
+    "titulo": "Lo que nos preguntan antes de empezar",
+    "q": [
+      [
+        "¿Tengo que cambiar mi número de WhatsApp?",
+        "No hace falta cambiar de número. Te ayudamos a conectar el que ya usás o uno nuevo, según lo que te convenga. Te lo explicamos en la primera charla."
+      ],
+      [
+        "¿Y si el bot no sabe qué contestar?",
+        "Responde solo con la información que cargamos con vos. Si algo no está, lo dice y te pasa el chat. No inventa precios ni promete cosas que no ofrecés."
+      ],
+      [
+        "¿Puedo cambiar precios y horarios yo?",
+        "Sí. Están en tu planilla de Google. Cambiás la celda y el bot lo usa al instante."
+      ],
+      [
+        "¿Mis clientes se dan cuenta de que es un bot?",
+        "Habla como tu local y con tus palabras. Igual, si alguien pide hablar con una persona, te lo pasa enseguida."
+      ],
+      [
+        "¿Cuánto cuesta?",
+        "Depende del plan y de tu rubro. Hay una instalación y un abono mensual. Escribinos y te pasamos el número exacto para tu caso."
+      ],
+      [
+        "¿Trabajan fuera de Argentina?",
+        "Arrancamos en Argentina y estamos preparando la llegada a otros países de Hispanoamérica. Si estás afuera, escribinos igual."
+      ]
+    ]
+  },
+  "cierre": {
+    "titulo": "Vení a ver cómo atendería tu local.",
+    "texto": "Te mostramos una demo con tu rubro en 20 minutos. Sin compromiso.",
+    "cta_1": "Pedí una demo",
+    "cta_2": "Probar una demo ahora"
+  },
+  "form": {
+    "titulo": "Dejanos tus datos y te escribimos",
+    "nombre": "Tu nombre",
+    "negocio": "Nombre del negocio",
+    "rubro": "Rubro",
+    "rubro_elegir": "Elegí uno",
+    "contacto": "WhatsApp o email",
+    "pais": "País",
+    "pais_def": "Argentina",
+    "consentimiento": "Acepto que Nodelico me contacte por este medio. Puedo pedir la baja cuando quiera.",
+    "enviar": "Enviar",
+    "enviando": "Enviando…",
+    "ok": "¡Gracias! Te vamos a escribir a la brevedad.",
+    "error": "No se pudo enviar. Probá de nuevo en un rato.",
+    "falta": "Completá nombre, negocio y un contacto."
+  },
+  "pie": {
+    "frase": "Empleados digitales para comercios de barrio y PyMEs de servicios.",
+    "producto": "Producto",
+    "empresa": "Nodelico",
+    "demos": "Demos",
+    "alta": "Alta de clientes",
+    "privacidad": "Privacidad",
+    "ciudad": "Hecho en Buenos Aires",
+    "idioma": "Idioma",
+    "pronto": "pronto"
+  }
+}
