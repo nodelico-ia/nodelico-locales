@@ -31,10 +31,10 @@
       "Peluquerías",
       "Estética y uñas",
       "Barberías",
+      "Clases y masajes",
       "Clínicas dentales",
       "Talleres",
       "Restaurantes",
-      "Delivery",
       "Canchas",
       "Vinotecas",
       "Inmobiliarias"
@@ -574,6 +574,10 @@
           [
             "Cambiar o cancelar solo",
             "El cliente reprograma desde el chat y el lugar queda libre para otro."
+          ],
+          [
+            "Clases, packs y masajes",
+            "Grilla semanal con cupos, packs de clases, lista de espera y turnos de masaje. El alumno entra con su WhatsApp y un PIN."
           ],
           [
             "Reservas de mesa y de cancha",
