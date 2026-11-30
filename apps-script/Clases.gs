@@ -989,12 +989,14 @@ function clBot_(R, acc, b) {
   const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
   if (acc === 'bot_clases') {
     const ins = clInscripciones_(ss), f = typeof botIso_ === 'function' && b.fecha ? botIso_(b.fecha) : '', q = norm(b.clase);
-    const xs = occ().filter(o => (!f || o.iso === f) && (!q || norm(o.clase).indexOf(q) >= 0 || norm(o.profe).indexOf(q) >= 0)).slice(0, 12).map(o => {
+    const dia = occ().filter(o => !f || o.iso === f), pega = o => !q || norm([o.clase, o.profe, o.desc, o.nivel, o.sala].join(' ')).indexOf(q) >= 0;
+    const otras = q && !dia.some(pega) && dia.length > 0;
+    const xs = (otras ? dia : dia.filter(pega)).slice(0, 12).map(o => {
       const oc = ins.filter(i => i.k === o.k && clOcupa_(i)).length;
-      return { k: o.k, dia: tuEtiqueta_(o.iso), fecha: o.iso, hora: o.hora, clase: o.clase, profe: o.profe, libres: o.susp ? 0 : Math.max(o.cupo - oc, 0), suspendida: o.susp || '' };
+      return { k: o.k, dia: tuEtiqueta_(o.iso), fecha: o.iso, hora: o.hora, clase: o.clase, profe: o.profe, nivel: o.nivel, de_que_se_trata: o.desc.slice(0, 120), libres: o.susp ? 0 : Math.max(o.cupo - oc, 0), suspendida: o.susp || '' };
     });
     const a = tel ? clAlumno_(ss, tel) : null;
-    return { ok: true, clases: xs, alumno: a ? { nombre: a.nombre, creditos: clCreditos_(a) } : null, link: nlLinkLocal_(nlProp_('PUB_URL'), R.slug, D.cfg.clases_codigo && /c[oó]digo/i.test(String(D.cfg.clases_acceso)) ? 'a=' + D.cfg.clases_codigo : ''),
+    return { ok: true, clases: xs, nota: otras ? 'No hay una clase con ese nombre ese día; estas son todas las de ese día. Fijate si alguna es lo que busca (Hatha o Vinyasa son yoga, por ejemplo).' : '', alumno: a ? { nombre: a.nombre, creditos: clCreditos_(a) } : null, link: nlLinkLocal_(nlProp_('PUB_URL'), R.slug, D.cfg.clases_codigo && /c[oó]digo/i.test(String(D.cfg.clases_acceso)) ? 'a=' + D.cfg.clases_codigo : ''),
       regla: 'Ofrecé como mucho 4 clases. Para anotar, usá k. Si no tiene cuenta, se le crea con su WhatsApp; para entrar a la página va a elegir un PIN.' };
   }
   if (acc === 'bot_clase_anotar') {
