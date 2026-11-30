@@ -245,6 +245,7 @@
         <label for="f-contacto" class="campo-ancho">{{form.contacto}}<input id="f-contacto" name="contacto" autocomplete="tel" required></label>
       </div>
       <input type="hidden" name="plan" id="f-plan">
+      <label class="trampa" aria-hidden="true">Web<input id="f-web" name="web" tabindex="-1" autocomplete="off"></label>
       <label class="consent" for="f-consent"><input type="checkbox" id="f-consent" name="consentimiento" required> <span>{{form.consentimiento}}</span></label>
       <button class="btn btn-verde" type="submit">{{form.enviar}}</button>
       <p class="form-estado" id="form-estado" role="status" aria-live="polite"></p>
