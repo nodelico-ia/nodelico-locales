@@ -121,6 +121,51 @@ const json = (r, o) => r.fulfill({ status: 200, contentType: 'application/json',
     await p.close();
   }
 
+  console.log('Alta de un estudio de clases ficticio');
+  {
+    let enviado = null;
+    const { p, errores } = await pagina(nav, r => {
+      const u = r.request().url();
+      if (/alta=alta_invitacion/.test(u)) return json(r, { ok: true, para: 'Estudio Prueba', rubro: 'Yoga' });
+      const b = JSON.parse(r.request().postData() || '{}');
+      if (b.accion === 'alta_crear') { enviado = b; return json(r, { ok: true, nombre: b.datos.nombre, slug: 'estudio-prueba', rubro: 'turnos', pagina: 'https://nodelico.test/?l=estudio-prueba&a=abc123', panel: 'https://nodelico.test/panel.html?l=estudio-prueba&k=abc123' }); }
+      return json(r, { ok: false, error: 'acción no simulada' });
+    });
+    await p.goto(BASE + 'alta.html?inv=INV-CLASES');
+    await p.waitForFunction(() => !document.getElementById('empezar').disabled);
+    await p.click('#empezar');
+    ok(await p.evaluate(() => document.querySelector('[data-tipo="Clases / estudio"]').classList.contains('on')), 'la invitación de yoga marca Clases, estudio o masajes');
+    ok(await p.evaluate(() => [].map.call(document.querySelectorAll('#tipo option'), o => o.value).join(',')) === 'Clases / estudio,Masajes / terapias', 'ofrece clases o masajes');
+    await p.click('[data-paso="rubro"] [data-sig]');
+    await p.fill('#whatsapp_local', '11 5555 0002');
+    await p.click('[data-paso="negocio"] [data-sig]');
+    await p.click('[data-paso="horario"] [data-sig]');
+    ok(await p.isVisible('#bloqueClases'), 'muestra el bloque de clases');
+    await p.fill('#lista', '');
+    await p.click('[data-paso="lista"] [data-sig]');
+    ok(/clase/.test(await p.textContent('[data-paso="lista"] .aviso-paso')), 'sin clases ni servicios no avanza');
+    await p.fill('#clases .clase >> nth=0 >> [data-k=clase]', 'Yoga');
+    await p.click('[data-paso="lista"] [data-sig]');
+    ok(/días/.test(await p.textContent('[data-paso="lista"] .aviso-paso')), 'pide los días de la clase');
+    await p.fill('#clases .clase >> nth=0 >> [data-k=dias]', 'Lunes y miércoles');
+    await p.fill('#clases .clase >> nth=0 >> [data-k=hora]', '19:00');
+    await p.click('#masClase');
+    await p.fill('#clases .clase >> nth=1 >> [data-k=clase]', 'Pilates');
+    await p.fill('#clases .clase >> nth=1 >> [data-k=dias]', 'Martes a jueves');
+    await p.fill('#clases .clase >> nth=1 >> [data-k=hora]', '18:30');
+    await p.fill('#clases .clase >> nth=1 >> [data-k=cupo]', '6');
+    await p.check('#clases_codigo_si');
+    await p.click('[data-paso="lista"] [data-sig]');
+    await p.click('[data-paso="funciones"] [data-sig]');
+    ok(/2 clases por semana · solo con código/.test(await p.textContent('[data-paso="revisar"]')), 'el resumen cuenta las clases');
+    await p.check('#acepta');
+    await p.click('#crear');
+    await p.waitForFunction(() => !document.querySelector('[data-paso="listo"]').hidden, null, { timeout: 5000 }).catch(() => {});
+    ok(enviado && enviado.datos.tipo === 'Clases / estudio' && enviado.datos.clases.length === 2 && enviado.datos.clases[1].cupo === '6' && enviado.datos.clases_codigo_si === true, 'manda las clases con cupo y el código');
+    ok(!errores.length, 'sin errores de JavaScript ' + errores.join(' | '));
+    await p.close();
+  }
+
   console.log('Alta de solo opiniones y tarjeta');
   {
     let enviado = null;
@@ -236,6 +281,8 @@ const json = (r, o) => r.fulfill({ status: 200, contentType: 'application/json',
     ok((await p.getAttribute('#vista', 'src')) === 'index.html?l=complejo-ficticio', 'muestra la demo de canchas');
     await p.click('[data-r="estetica"]');
     ok((await p.getAttribute('#vista', 'src')) === 'index.html?l=salvia-estetica', 'muestra la demo de estética');
+    await p.click('[data-r="clases"]');
+    ok((await p.getAttribute('#vista', 'src')) === 'index.html?l=estudio-lumbre&a=lumbre', 'muestra la demo de clases con su código');
     await p.click('[data-r="vino"]');
     ok((await p.getAttribute('#vista', 'src')) === 'index.html?l=vinoteca-ficticia', 'muestra la demo de vinoteca');
     ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'sin scroll horizontal en el celular');

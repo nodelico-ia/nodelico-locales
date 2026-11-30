@@ -6,17 +6,21 @@
   var DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
   var TIPOS = {
     restaurante: ['Restaurante', 'Bar', 'Cafetería', 'Pizzería / delivery', 'Heladería', 'Vinoteca', 'Otro'],
-    turnos: ['Peluquería', 'Estética', 'Uñas', 'Spa', 'Barbería', 'Cancha / complejo', 'Otro']
+    turnos: ['Peluquería', 'Estética', 'Uñas', 'Spa', 'Barbería', 'Cancha / complejo', 'Clases / estudio', 'Masajes / terapias', 'Otro']
   };
   // Tipos con botón propio en el paso 1: no se mezclan con la lista de peluquería y estética.
-  var PROPIOS = ['Barbería', 'Cancha / complejo', 'Vinoteca', 'Opiniones y tarjeta'];
+  var PROPIOS = ['Barbería', 'Cancha / complejo', 'Vinoteca', 'Opiniones y tarjeta', 'Clases / estudio', 'Masajes / terapias'];
+  // Tipos que comparten botón: el de clases ofrece también masajes y terapias.
+  var GRUPO = { 'Clases / estudio': ['Clases / estudio', 'Masajes / terapias'], 'Masajes / terapias': ['Clases / estudio', 'Masajes / terapias'] };
+  var boton = function (t) { return GRUPO[t] ? GRUPO[t][0] : t; };
+  var esClases = function () { return !!GRUPO[S.tipo]; };
   var esCancha = function () { return S.tipo === 'Cancha / complejo'; };
   // Solo opiniones y tarjeta: cualquier comercio, sin carta ni servicios (se saltea el paso de la lista).
   var solo = function () { return S.tipo === 'Opiniones y tarjeta'; };
   var q = new URLSearchParams(location.search);
   var INV = (q.get('inv') || '').trim(), ADMIN = (q.get('k') || '').trim();
   var BORRADOR = 'nl_alta_' + (INV || 'admin');
-  var S = { rubro: '', tipo: '', horario: {}, profes: [{ nombre: '', especialidad: '' }] };
+  var S = { rubro: '', tipo: '', horario: {}, profes: [{ nombre: '', especialidad: '' }], clases: [{ clase: '', dias: '', hora: '', dur: '60', profe: '', cupo: '10' }] };
   var $ = function (id) { return document.getElementById(id); };
   var pasos = [].slice.call(document.querySelectorAll('.paso'));
   var orden = ['inicio', 'rubro', 'negocio', 'horario', 'lista', 'funciones', 'revisar'];
@@ -56,7 +60,7 @@
       $('estadoInv').className = 'nota ok';
       $('estadoInv').textContent = o.para ? 'Invitación para ' + o.para + '. ¡Bienvenido!' : 'Tu invitación está lista.';
       if (o.para && !$('nombre').value) $('nombre').value = o.para;
-      if (o.rubro && !S.rubro) elegirRubro(/turno|pelu|est[eé]tica|u[ñn]as|spa|barber|cancha|complejo|p[aá]del|f[uú]tbol/i.test(o.rubro) ? 'turnos' : 'restaurante', /barber/i.test(o.rubro) ? 'Barbería' : (/cancha|complejo|p[aá]del|f[uú]tbol/i.test(o.rubro) ? 'Cancha / complejo' : (/vino|bodega|licorer|bebida/i.test(o.rubro) ? 'Vinoteca' : '')));
+      if (o.rubro && !S.rubro) elegirRubro(/turno|clase|yoga|pilates|gimnas|danza|idioma|cer[aá]mica|masaj|terap|pelu|est[eé]tica|u[ñn]as|spa|barber|cancha|complejo|p[aá]del|f[uú]tbol/i.test(o.rubro) ? 'turnos' : 'restaurante', /clase|yoga|pilates|gimnas|danza|idioma|cer[aá]mica/i.test(o.rubro) ? 'Clases / estudio' : /masaj|terap/i.test(o.rubro) ? 'Masajes / terapias' : /barber/i.test(o.rubro) ? 'Barbería' : (/cancha|complejo|p[aá]del|f[uú]tbol/i.test(o.rubro) ? 'Cancha / complejo' : (/vino|bodega|licorer|bebida/i.test(o.rubro) ? 'Vinoteca' : '')));
       $('empezar').disabled = false;
     }).catch(function () { $('estadoInv').className = 'nota mal'; $('estadoInv').textContent = 'No pudimos revisar la invitación. Revisá la conexión y recargá.'; });
   }
@@ -67,10 +71,11 @@
     if (S.rubro && S.rubro !== rubro) S.horario = {};
     S.rubro = rubro;
     [].forEach.call(document.querySelectorAll('.opcion'), function (b) {
-      b.classList.toggle('on', b.getAttribute('data-rubro') === rubro && (PROPIOS.indexOf(tipo) >= 0 ? b.getAttribute('data-tipo') === tipo : PROPIOS.indexOf(b.getAttribute('data-tipo')) < 0));
+      b.classList.toggle('on', b.getAttribute('data-rubro') === rubro && (PROPIOS.indexOf(tipo) >= 0 ? b.getAttribute('data-tipo') === boton(tipo) : PROPIOS.indexOf(b.getAttribute('data-tipo')) < 0));
     });
     var sel = $('tipo'), lista = TIPOS[rubro].slice();
-    if (PROPIOS.indexOf(tipo) >= 0) lista = [tipo];
+    if (GRUPO[tipo]) lista = GRUPO[tipo].slice();
+    else if (PROPIOS.indexOf(tipo) >= 0) lista = [tipo];
     else lista = lista.filter(function (x) { return PROPIOS.indexOf(x) < 0; });
     sel.innerHTML = lista.map(function (t) { return '<option>' + t + '</option>'; }).join('');
     sel.value = tipo && lista.indexOf(tipo) >= 0 ? tipo : (S.tipo && lista.indexOf(S.tipo) >= 0 ? S.tipo : lista[0]);
@@ -89,8 +94,13 @@
     $('funRest').hidden = !rest || solo();
     if (solo()) { $('fidelizacion').checked = true; sync(); }
     $('bloqueProfes').hidden = rest;
+    $('bloqueClases').hidden = !esClases();
+    if (S.tipo === 'Clases / estudio') { var sb = document.querySelector('[data-paso="lista"] .subir'); sb.parentNode.insertBefore($('bloqueClases'), sb); }
+    else $('bloqueProfes').parentNode.insertBefore($('bloqueClases'), $('bloqueProfes'));
+    $('clasesAyuda').textContent = S.tipo === 'Masajes / terapias' ? 'Opcional: si además das clases grupales (yoga, meditación…), cargalas acá con su cupo.' : 'Una fila por clase de la semana, con su cupo. Si la misma clase se da en dos horarios, cargala dos veces.';
+    pintarClases();
     var vino = S.tipo === 'Vinoteca';
-    $('listaTitulo').textContent = vino ? 'Tu catálogo' : rest ? 'Tu carta' : 'Tus servicios';
+    $('listaTitulo').textContent = vino ? 'Tu catálogo' : rest ? 'Tu carta' : S.tipo === 'Clases / estudio' ? 'Tus clases' : 'Tus servicios';
     $('cartaBoton').textContent = 'Subir fotos o PDF';
     $('cartaEstado').className = '';
     $('cartaEstado').textContent = (vino ? '¿Ya tenés el catálogo armado?' : rest ? '¿Ya tenés la carta armada?' : '¿Ya tenés la lista de precios?') + ' Subí hasta 6 fotos o un PDF y la pasamos a texto. Después la revisás.';
@@ -98,6 +108,8 @@
       ? 'Pegalo como lo tengas: un producto por línea con su precio. Los títulos (Tintos, Blancos, Espumantes…) arman las secciones.'
       : rest
       ? 'Pegala como la tengas: un plato por línea con su precio. Los títulos (Entradas, Postres…) arman las secciones.'
+      : S.tipo === 'Clases / estudio'
+      ? 'Cargá tus clases grupales con su cupo. Más abajo, si das sesiones individuales (masajes, clases particulares), ponelas una por línea con duración y precio.'
       : 'Uno por línea, con duración y precio. Los títulos arman las secciones. Si el precio varía, poné "desde".';
     $('lista').placeholder = vino
       ? 'Tintos\nMalbec Reserva 750 ml - Valle de Uco - $14.500\nCabernet Franc 750 ml $19.800\n\nBlancos\nTorrontés 750 ml $8.900\n\nEspumantes\nExtra Brut 750 ml $16.700'
@@ -105,11 +117,13 @@
       ? 'Entradas\nProvoleta con orégano $9.500\nEmpanada de carne $2.200\n\nPrincipales\nMilanesa napolitana con papas - $16.500\n\nBebidas\nAgua sin gas $2.500'
       : (esCancha()
         ? 'Fútbol\nFútbol 5 (1 hora) - 60 min - $42.000\nFútbol 5 (1 h 30) - 90 min - $60.000\n\nPádel\nPádel (1 hora) - 60 min - $24.000'
+        : esClases()
+        ? (S.tipo === 'Masajes / terapias' ? 'Masajes\nMasaje descontracturante - 60 min - $28.000\nMasaje relajante - 60 min - $26.000\n\nTerapias\nReflexología - 45 min - $22.000' : 'Opcional: sesiones individuales (masajes, clases particulares)\nClase particular - 60 min - $25.000\nMasaje descontracturante - 60 min - $28.000')
         : S.tipo === 'Barbería'
         ? 'Corte - 40 min - $15.000\nCorte y barba - 1 h - $21.000\nBarba - 30 min - $9.000\nColor o platinado - 90 min - desde $30.000'
         : 'Corte\nCorte de mujer - 45 min - $18.000\nBrushing - 30 min - $9.000\n\nColor\nColor raíz - 90 min - desde $28.000\nMechas - 2 h - desde $45.000');
-    $('profesTitulo').textContent = esCancha() ? '¿Qué canchas tenés?' : '¿Quiénes atienden?';
-    $('profesAyuda').textContent = esCancha() ? 'Cada cancha tiene su agenda. En el detalle poné el deporte o si es techada.' : 'Cada persona tiene su agenda. Si atendés solo vos, poné tu nombre.';
+    $('profesTitulo').textContent = esCancha() ? '¿Qué canchas tenés?' : S.tipo === 'Clases / estudio' ? '¿Quién atiende las sesiones?' : '¿Quiénes atienden?';
+    $('profesAyuda').textContent = esCancha() ? 'Cada cancha tiene su agenda. En el detalle poné el deporte o si es techada.' : S.tipo === 'Clases / estudio' ? 'Solo si cargaste sesiones individuales. Cada persona tiene su agenda.' : 'Cada persona tiene su agenda. Si atendés solo vos, poné tu nombre.';
     $('masProfe').textContent = esCancha() ? 'Sumar otra cancha' : 'Sumar otra persona';
     pintarProfes();
     $('horarioAyuda').textContent = rest
@@ -287,6 +301,25 @@
   $('profes').addEventListener('click', function (e) { if (e.target.tagName !== 'BUTTON') return; S.profes.splice(+e.target.closest('.profe').getAttribute('data-i'), 1); pintarProfes(); });
   $('masProfe').onclick = function () { if (S.profes.length < 15) { S.profes.push({ nombre: '', especialidad: '' }); pintarProfes(); } };
 
+  // ── Clases con cupo (rubro clases) ──
+  function pintarClases() {
+    $('clases').innerHTML = S.clases.map(function (c, i) {
+      return '<div class="clase" data-i="' + i + '"><div class="c1"><input data-k="clase" placeholder="Clase (yoga, pilates, cerámica…)" maxlength="60" value="' + esc(c.clase) + '"><button type="button" aria-label="Quitar"' + (S.clases.length < 2 ? ' hidden' : '') + '>×</button></div>' +
+        '<input data-k="dias" placeholder="Días: lunes y miércoles" maxlength="60" value="' + esc(c.dias) + '">' +
+        '<div class="c3"><label><small>Hora</small><input data-k="hora" type="time" value="' + esc(c.hora) + '"></label><label><small>Minutos</small><input data-k="dur" inputmode="numeric" value="' + esc(c.dur) + '"></label><label><small>Cupo</small><input data-k="cupo" inputmode="numeric" value="' + esc(c.cupo) + '"></label></div>' +
+        '<input data-k="profe" placeholder="Quién la da (opcional)" maxlength="40" value="' + esc(c.profe) + '"></div>';
+    }).join('');
+  }
+  var DIA_RE = /\b(lu|ma|mi|ju|vi|sa|s\u00e1|do)/i;
+  function clasesOk() {
+    var n = 0, mal = '';
+    S.clases.forEach(function (c) { if (!c.clase.trim() || mal) return; if (!DIA_RE.test(c.dias)) mal = 'Poné los días de "' + c.clase.trim() + '" (por ejemplo: lunes y miércoles).'; else if (!c.hora) mal = 'Poné la hora de "' + c.clase.trim() + '".'; else if (!(+c.cupo > 0)) mal = 'Poné el cupo de "' + c.clase.trim() + '".'; else n++; });
+    return { n: n, mal: mal };
+  }
+  $('clases').addEventListener('input', function (e) { var r = e.target.closest('.clase'); S.clases[+r.getAttribute('data-i')][e.target.getAttribute('data-k')] = e.target.value; guardarBorrador(); });
+  $('clases').addEventListener('click', function (e) { if (e.target.tagName !== 'BUTTON') return; S.clases.splice(+e.target.closest('.clase').getAttribute('data-i'), 1); pintarClases(); guardarBorrador(); });
+  $('masClase').onclick = function () { if (S.clases.length < 40) { var u = S.clases[S.clases.length - 1] || {}; S.clases.push({ clase: '', dias: '', hora: '', dur: u.dur || '60', profe: u.profe || '', cupo: u.cupo || '10' }); pintarClases(); } };
+
   // ── Funciones ──
   function sync() {
     $('subDelivery').hidden = !$('delivery').checked;
@@ -325,8 +358,11 @@
     }
     if (p === 'horario' && !DIAS.some(function (d) { var x = S.horario[d]; return x.abre && x.d1 && x.h1; })) return 'Marcá al menos un día con horario.';
     if (p === 'lista' && !solo()) {
-      if (!parsear($('lista').value, S.rubro === 'turnos').length) return S.rubro === 'turnos' ? 'Cargá al menos un servicio.' : 'Cargá al menos un plato.';
-      if (S.rubro === 'turnos' && !S.profes.some(function (x) { return x.nombre.trim(); })) return esCancha() ? 'Poné al menos una cancha.' : 'Poné al menos una persona que atienda.';
+      var nServ = parsear($('lista').value, S.rubro === 'turnos').length, cls = clasesOk();
+      if (esClases() && cls.mal) return cls.mal;
+      if (S.tipo === 'Clases / estudio' && !nServ && !cls.n) return 'Cargá al menos una clase.';
+      if (!nServ && S.tipo !== 'Clases / estudio') return S.rubro === 'turnos' ? 'Cargá al menos un servicio.' : 'Cargá al menos un plato.';
+      if (S.rubro === 'turnos' && nServ && !S.profes.some(function (x) { return x.nombre.trim(); })) return esCancha() ? 'Poné al menos una cancha.' : 'Poné al menos una persona que atienda.';
     }
     if (p === 'funciones') {
       if ($('link_resena').value && !/^https:\/\//.test($('link_resena').value.trim())) return 'El link de reseñas tiene que empezar con https://';
@@ -340,12 +376,14 @@
   // ── Datos y resumen ──
   var CAMPOS = ['nombre', 'direccion', 'link_maps', 'instagram', 'whatsapp_local', 'telefono_encargado', 'responsable', 'email', 'lista', 'intervalo',
     'reservas', 'delivery', 'retiro', 'pedido_mesa', 'mesas', 'costo_envio', 'pedido_minimo', 'zona_envio', 'demora', 'alias_pago', 'medios_pago',
-    'fidelizacion', 'fidelizacion_meta', 'fidelizacion_premio', 'link_resena', 'acepta'];
+    'fidelizacion', 'fidelizacion_meta', 'fidelizacion_premio', 'link_resena', 'clases_codigo_si', 'clases_pack', 'acepta'];
   function datos() {
     var d = { rubro: S.rubro, tipo: S.tipo, horario: S.horario, profesionales: S.profes.filter(function (p) { return p.nombre.trim(); }) };
     CAMPOS.forEach(function (k) { var el = $(k); d[k] = el.type === 'checkbox' ? el.checked : el.value.trim(); });
     if (S.rubro === 'turnos' || solo()) { d.reservas = d.delivery = d.retiro = d.pedido_mesa = false; d.mesas = 0; }
     if (solo()) d.lista = '';
+    d.clases = esClases() ? S.clases.filter(function (c) { return c.clase.trim(); }) : [];
+    if (!esClases()) d.clases_codigo_si = d.clases_pack = false;
     return d;
   }
   function pintarResumen() {
@@ -357,7 +395,8 @@
       : 'turnos online cada ' + d.intervalo + ' min';
     var filas = [['Negocio', d.nombre + ' · ' + S.tipo], ['Dirección', d.direccion || '—'], ['WhatsApp', d.whatsapp_local], ['Abre', abiertos.length + ' días (' + abiertos.map(function (x) { return x.slice(0, 3); }).join(', ') + ')']];
     if (!solo()) filas.push([S.rubro === 'turnos' ? 'Servicios' : 'Carta', items.length + (S.rubro === 'turnos' ? ' servicios' : ' platos')]);
-    if (S.rubro === 'turnos') filas.push(['Equipo', d.profesionales.map(function (p) { return p.nombre; }).join(', ')]);
+    if (S.rubro === 'turnos' && (items.length || !esClases())) filas.push(['Equipo', d.profesionales.map(function (p) { return p.nombre; }).join(', ')]);
+    if (esClases() && d.clases.length) filas.push(['Clases', d.clases.length + (d.clases.length === 1 ? ' clase por semana' : ' clases por semana') + (d.clases_codigo_si ? ' · solo con código' : '') + (d.clases_pack ? ' · con packs' : '')]);
     filas.push(['Funciones', fun]);
     if (d.fidelizacion) filas.push(['Tarjeta', d.fidelizacion_meta + ' visitas' + (d.fidelizacion_premio ? ' · ' + d.fidelizacion_premio : '')]);
     $('resumen').innerHTML = filas.map(function (f) { return '<dt>' + esc(f[0]) + '</dt><dd>' + esc(f[1]) + '</dd>'; }).join('');
@@ -365,7 +404,7 @@
 
   // ── Borrador en este equipo (por si se corta) ──
   function guardarBorrador() {
-    try { var d = datos(); delete d.acepta; localStorage.setItem(BORRADOR, JSON.stringify({ d: d, profes: S.profes, paso: actual })); } catch (e) {}
+    try { var d = datos(); delete d.acepta; localStorage.setItem(BORRADOR, JSON.stringify({ d: d, profes: S.profes, clases: S.clases, paso: actual })); } catch (e) {}
   }
   function cargarBorrador() {
     try {
@@ -374,6 +413,7 @@
       CAMPOS.forEach(function (k) { var el = $(k); if (!el || d[k] === undefined || k === 'acepta') return; if (el.type === 'checkbox') el.checked = !!d[k]; else el.value = d[k]; });
       if (d.horario) S.horario = d.horario;
       if (b.profes && b.profes.length) S.profes = b.profes;
+      if (b.clases && b.clases.length) S.clases = b.clases;
       if (d.rubro) elegirRubro(d.rubro, d.tipo);
       if (d.medios_pago) marcarMedios(d.medios_pago);
     } catch (e) {}
