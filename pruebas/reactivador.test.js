@@ -51,8 +51,12 @@ console.log('Clientes que no vuelven');
   const volver = [{ wa: '1155550010', nombre: 'Ana Prueba', dias: 35, servicio: 'Limpieza facial', motivo: 'x' }, { wa: '1155550011', nombre: 'Lucía', dias: 40, servicio: 'Uñas', motivo: 'y' }];
   const r = ctx.reElegir_(base({ volver, bloqueado: wa => wa === '5491155550011' }));
   ok(r.enviar.length === 1 && r.enviar[0].tipo === 'volver' && r.enviar[0].nombre === 'Ana', 'invita a la que no vuelve y salta la baja');
-  const r2 = ctx.reElegir_(base({ volver, registro: [{ ID: 'V', Tipo: 'Volver', WhatsApp: '5491155550010', Estado: 'Pendiente', Fecha: f(AHORA - H) }] }));
-  ok(!r2.enviar.some(m => m.wa === '5491155550010'), 'no duplica a quien ya está en la lista');
+  const r2 = ctx.reElegir_(base({ volver, registro: [{ ID: 'V', Tipo: 'Volver', WhatsApp: '5491155550010', Estado: 'Pendiente', Fecha: f(AHORA - D) }] }));
+  ok(r2.enviar.length === 1 && r2.enviar[0].id === 'V', 'si quedó pendiente de ayer, reusa la misma fila');
+  const r3 = ctx.reElegir_(base({ volver, registro: [{ ID: 'W', Tipo: 'Volver', WhatsApp: '5491155550010', Estado: 'Escrito', Fecha: f(AHORA - 3 * D), Escrito: f(AHORA - 3 * D) }] }));
+  ok(!r3.enviar.some(m => m.wa === '5491155550010'), 'no le vuelve a escribir a quien ya se le escribió');
+  const r4 = ctx.reElegir_(base({ registro: [{ ID: 'X', Tipo: 'Volver', WhatsApp: '5491155550010', Estado: 'Pendiente', Fecha: f(AHORA - 9 * D) }] }));
+  ok(r4.cambios.some(c => c.ID === 'X' && c.Estado === 'Vencido'), 'un pendiente viejo vence');
 }
 {
   const volver = Array.from({ length: 30 }, (_, i) => ({ wa: '11555501' + String(i).padStart(2, '0'), nombre: 'C' + i, dias: 31, motivo: '' }));

@@ -96,13 +96,19 @@ function reElegir_(c) {
     escritoHace[wa] = c.ahora;
   });
 
-  // 3) Clientes que no vuelven (una sola fila por persona y vuelta)
-  const yaEnLista = {};
-  c.registro.forEach(r => { if (r.Tipo === 'Volver' && /^(Pendiente|Escrito)$/.test(r.Estado)) yaEnLista[botTel_(r.WhatsApp)] = 1; });
+  // 3) Clientes que no vuelven. Si ya tiene una fila Pendiente (por ejemplo, n8n no llegó a mandarla) se reusa.
+  const pendiente = {};
+  c.registro.filter(r => r.Tipo === 'Volver' && r.Estado === 'Pendiente').forEach(r => {
+    const wa = botTel_(r.WhatsApp), t = reMs_(r.Fecha);
+    if (c.volvio(wa, t)) cambios.push({ ID: r.ID, Estado: 'Reservó solo' });
+    else if (c.ahora - t > RE_VENCE_DIAS * 864e5) cambios.push({ ID: r.ID, Estado: 'Vencido' });
+    else pendiente[wa] = r.ID;
+  });
   c.volver.forEach(v => {
     const wa = botTel_(v.wa);
-    if (!wa || yaEnLista[wa] || reciente(wa) || c.bloqueado(wa) || enviar.length >= c.tope) return;
-    enviar.push({ id: '', tipo: 'volver', wa, nombre: reNombre_(v.nombre), motivo: v.motivo, dias: v.dias, servicio: v.servicio || '' });
+    if (!wa || reciente(wa) || enviar.length >= c.tope) return;
+    if (c.bloqueado(wa)) { if (pendiente[wa]) cambios.push({ ID: pendiente[wa], Estado: 'Baja' }); return; }
+    enviar.push({ id: pendiente[wa] || '', tipo: 'volver', wa, nombre: reNombre_(v.nombre), motivo: v.motivo, dias: v.dias, servicio: v.servicio || '' });
     escritoHace[wa] = c.ahora;
   });
   return { enviar, cambios };
