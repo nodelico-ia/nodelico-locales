@@ -145,6 +145,7 @@ function reContexto_(R, ss, cfg) {
     if (tuSi_(r.Baja) || /^(no|baja)$/i.test(String(r.Consentimiento || r['Acepta mensajes'] || '').trim())) bajas[botTel_(r.WhatsApp)] = 1;
   });
   const bloqueado = wa => !!bajas[wa] || botPausa_(R.slug, wa) > 0;
+  const nombreDe = {}; clientes.forEach(r => { if (r.Nombre) nombreDe[botTel_(r.WhatsApp)] = r.Nombre; });
   let volvio, volver = [];
   if (R.rubro === 'turnos') {
     const turnos = nlLeer_(ss, 'Turnos');
@@ -168,7 +169,8 @@ function reContexto_(R, ss, cfg) {
     });
     volver.sort((a, b) => a.dias - b.dias);
   }
-  return { ahora, registro: nlLeer_(ss, RE_HOJA), volvio, bloqueado, volver, tope: +cfg.reactivador_tope || RE_TOPE };
+  const registro = nlLeer_(ss, RE_HOJA).map(r => Object.assign(r, { Nombre: r.Nombre || nombreDe[botTel_(r.WhatsApp)] || '' }));
+  return { ahora, registro, volvio, bloqueado, volver, tope: +cfg.reactivador_tope || RE_TOPE };
 }
 
 // ── bot_reactivar_lista: lo que n8n tiene que mandar hoy. Deja anotadas las filas nuevas como Pendiente ──
@@ -195,7 +197,7 @@ function reLista_(b) {
 
 // Arma la plantilla de Meta (variables en orden) y el texto de vista previa.
 function reMensaje_(L, local, m) {
-  const nombre = m.nombre || 'hola';
+  const nombre = m.nombre || 'de nuevo'; // sin nombre queda "Hola de nuevo, cómo va?"
   let plantilla, variables, texto;
   if (m.tipo === 'seguimiento') {
     plantilla = RE_PLANTILLAS.seguimiento; variables = [nombre, local, m.motivo];

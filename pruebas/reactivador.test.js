@@ -83,6 +83,7 @@ console.log('Mensajes');
   ok(m.plantilla === 'nodelico_volver' && m.variables.length === 4 && /BAJA/.test(m.texto), 'plantilla de volver con 4 variables y baja');
   const s = ctx.reMensaje_({ slug: 's', wa_id: '1', rubro: 'restaurante' }, 'Cantina', { id: 'Y', tipo: 'seguimiento', wa: '549', nombre: '', motivo: 'reserva para 8' });
   ok(s.plantilla === 'nodelico_seguimiento' && !/[¿¡]/.test(s.texto), 'seguimiento sin signos de apertura');
+  ok(/^Hola de nuevo, cómo va/.test(s.texto) && s.variables[0] === 'de nuevo', 'sin nombre saluda con "Hola de nuevo"');
 }
 console.log('Qué consultó');
 {
