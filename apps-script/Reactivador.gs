@@ -170,8 +170,9 @@ function reMensaje_(L, local, m) {
     plantilla = RE_PLANTILLAS.seguimiento; variables = [nombre, local, m.motivo];
     texto = 'Hola ' + nombre + ', cómo va? Te escribo de ' + local + ' por tu consulta de ' + m.motivo + '. Si querés, te paso los horarios libres de esta semana y te guardo uno. Si no querés que te escribamos, respondé BAJA.';
   } else if (L.rubro === 'turnos') {
-    plantilla = RE_PLANTILLAS.volver; variables = [nombre, String(m.dias), m.servicio || 'último turno', local];
-    texto = 'Hola ' + nombre + '! Ya pasaron ' + m.dias + ' días de tu ' + (m.servicio || 'último turno') + ' en ' + local + '. Si querés repetirlo, contestá este mensaje y te paso los horarios libres. Si no querés más recordatorios, respondé BAJA.';
+    const serv = m.servicio ? m.servicio.charAt(0).toLowerCase() + m.servicio.slice(1) : 'último turno';
+    plantilla = RE_PLANTILLAS.volver; variables = [nombre, String(m.dias), serv, local];
+    texto = 'Hola ' + nombre + '! Ya pasaron ' + m.dias + ' días desde tu ' + serv + ' en ' + local + '. Si querés repetirlo, contestá este mensaje y te paso los horarios libres. Si no querés más recordatorios, respondé BAJA.';
   } else {
     plantilla = RE_PLANTILLAS.volver_resto; variables = [nombre, local];
     texto = 'Hola ' + nombre + '! Hace un tiempo que no te vemos por ' + local + '. Si se te antoja, contestá este mensaje y te tomamos el pedido o la reserva. Si no querés más mensajes, respondé BAJA.';
