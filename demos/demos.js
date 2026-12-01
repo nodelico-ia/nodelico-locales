@@ -178,7 +178,7 @@
           { b: 'Listo, no te escribimos más. Cuando quieras, acá estamos', h: '13:02' },
           { sys: 'Baja anotada · no se le vuelve a escribir' }
         ] },
-        { id: 'lista', n: 'Lista del día', tipo: 'lista', nota: 'Así se va a ver en el panel del dueño. Los mensajes salen solos a la mañana; el dueño puede pausar a cualquiera.' },
+        { id: 'lista', n: 'Lista del día', tipo: 'lista', nota: 'El dueño ve esta lista en la pestaña Reactivador de su planilla. Los mensajes salen solos a la mañana, con tope diario, y quien pidió la baja nunca recibe nada.' },
         { id: 'pagina', n: 'Página del local', tipo: 'iframe', src: 'index.html?l=salvia-estetica', nota: 'Diseño propio para estética.' }
       ]
     },
@@ -225,7 +225,7 @@
     },
 
     web: {
-      local: 'Casa Ombú', rubro: 'Restaurante de autor · Colegiales', color: '#3F5A3A', letra: 'O',
+      local: 'Casa Ombú', rubro: 'Restaurante de autor · Chacarita', color: '#3F5A3A', letra: 'O',
       plan: 'Agregado · Web a medida · pago único',
       resumen: 'Una web con la marca del local y su propio dominio, conectada a sus reservas y al bot. Se paga una vez; después lleva mantenimiento.',
       base: 'Se suma a cualquier plan:',
