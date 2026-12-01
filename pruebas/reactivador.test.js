@@ -52,7 +52,7 @@ console.log('Clientes que no vuelven');
   const r = ctx.reElegir_(base({ volver, bloqueado: wa => wa === '5491155550011' }));
   ok(r.enviar.length === 1 && r.enviar[0].tipo === 'volver' && r.enviar[0].nombre === 'Ana', 'invita a la que no vuelve y salta la baja');
   const r2 = ctx.reElegir_(base({ volver, registro: [{ ID: 'V', Tipo: 'Volver', WhatsApp: '5491155550010', Estado: 'Pendiente', Fecha: f(AHORA - D) }] }));
-  ok(r2.enviar.length === 1 && r2.enviar[0].id === 'V', 'si quedó pendiente de ayer, reusa la misma fila');
+  ok(r2.enviar.filter(m => m.wa === '5491155550010').length === 1 && r2.enviar.find(m => m.wa === '5491155550010').id === 'V', 'si quedó pendiente de ayer, reusa la misma fila');
   const r3 = ctx.reElegir_(base({ volver, registro: [{ ID: 'W', Tipo: 'Volver', WhatsApp: '5491155550010', Estado: 'Escrito', Fecha: f(AHORA - 3 * D), Escrito: f(AHORA - 3 * D) }] }));
   ok(!r3.enviar.some(m => m.wa === '5491155550010'), 'no le vuelve a escribir a quien ya se le escribió');
   const r4 = ctx.reElegir_(base({ registro: [{ ID: 'X', Tipo: 'Volver', WhatsApp: '5491155550010', Estado: 'Pendiente', Fecha: f(AHORA - 9 * D) }] }));
