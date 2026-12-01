@@ -152,23 +152,32 @@
     var f = el('form', 'ficha'); f.noValidate = true;
     f.innerHTML = '<label>Nombre<input id="p-nombre" autocomplete="given-name" placeholder="A nombre de quién" required></label>' +
       '<label>WhatsApp<input id="p-tel" inputmode="tel" placeholder="Te avisamos cuando esté lista" required></label>' +
+      '<label>¿Cuándo lo retirás?<select id="p-hora">' + horasRetiro() + '</select></label>' +
       '<label class="check"><input type="checkbox" id="p-acepto"> Quiero sumar puntos en Capri Lovers. Capri\'s guarda mi nombre y WhatsApp y puedo pedir la baja cuando quiera.</label>' +
       '<button class="boton" type="submit">Confirmar pedido</button><p class="error" id="p-error"></p>';
     f.onsubmit = function (e) {
       e.preventDefault();
       if (!$('p-nombre').value.trim() || $('p-tel').value.replace(/\D/g, '').length < 8) { $('p-error').textContent = 'Poné tu nombre y un WhatsApp para avisarte.'; return; }
-      var nombre = $('p-nombre').value.trim().split(' ')[0], total = totales().t, nro = 100 + Math.floor(Math.random() * 80);
+      var nombre = $('p-nombre').value.trim().split(' ')[0], total = totales().t, nro = 100 + Math.floor(Math.random() * 80), hora = $('p-hora').value;
       pedido = []; actualizar();
       c.innerHTML = '';
       var ok = el('div', 'listo');
       ok.appendChild(el('span', 'rotulo', 'Pedido confirmado'));
       ok.appendChild(el('p', 'numero-pedido', '#' + nro));
-      ok.appendChild(el('p', '', 'Gracias, ' + nombre + '. Está listo en 10 a 15 minutos y te avisamos por WhatsApp. Total ' + plata(total) + '.'));
+      ok.appendChild(el('p', '', 'Gracias, ' + nombre + '. ' + (hora === 'ya' ? 'Está listo en 10 a 15 minutos' : 'Lo tenemos listo para ' + hora) + ' y te avisamos por WhatsApp. Total ' + plata(total) + '.'));
       c.appendChild(ok);
       c.appendChild(el('p', 'nota', 'Esto es una demo y no se guardó nada. En la versión real, el pedido aparece al instante en la pantalla de la cocina y en el panel del dueño, y el aviso de "listo" sale solo.'));
     };
     c.appendChild(f);
     c.appendChild(el('p', 'nota', 'Pago en el local. Con la versión real se puede sumar el cobro con Mercado Pago.'));
+  }
+  // Horarios para retirar: ahora si está abierto, y cada 15 minutos dentro del horario del día (o del próximo día abierto).
+  function horasRetiro() {
+    var a = ahoraBA(), d = a.getDay(), m = a.getHours() * 60 + a.getMinutes(), h = LOCAL.horarios[d], ops = [], dia = 'hoy';
+    if (h && m >= h[0] && m < h[1] - 15) ops.push('<option value="ya">Lo antes posible (10 a 15 min)</option>');
+    if (!h || m >= h[1] - 30) { for (var i = 1; i <= 7; i++) { var dd = (d + i) % 7; if (LOCAL.horarios[dd]) { h = LOCAL.horarios[dd]; dia = i === 1 ? 'mañana' : 'el ' + DIAS[dd].toLowerCase(); m = 0; break; } } }
+    for (var t = Math.max(h[0], Math.ceil((m + 30) / 15) * 15); t <= h[1] - 15; t += 15) { var x = dia + ' a las ' + hhmm(t); ops.push('<option>' + x + '</option>'); }
+    return ops.join('');
   }
   function carrito(abrir) {
     $('carrito').hidden = !abrir;
@@ -179,16 +188,17 @@
   /* Charla de WhatsApp */
   var GUION = [
     { s: 'Hoy' },
-    { c: 'hola! siguen abiertos? hacen delivery a saavedra?', h: '22:41' },
-    { b: 'Hola! Sí, estamos hasta las 00. Por ahora es solo take away: retirás en Vuelta de Obligado 3300 y está en 10 a 15 minutos', h: '22:41' },
-    { c: 'dale. una apple bacon doble, unas capri fries y una coca', h: '22:42' },
-    { b: 'Buenísimo. Apple Bacon doble $16.000 + Capri Fries $4.500 + Coca Cola lata $4.500.\nTotal $25.000. A nombre de quién?', h: '22:42' },
-    { c: 'martín', h: '22:43' },
-    { b: 'Listo Martín, ya entró a la cocina. Te escribo por acá cuando esté lista', h: '22:43' },
-    { sys: 'Pedido #148 en la pantalla de cocina · $25.000' },
-    { b: 'Martín, tu pedido ya está listo. Pasá por el mostrador de RETIRÁ ACÁ', h: '22:55' },
-    { c: 'voy!! 🙌', h: '22:55' },
-    { sys: 'Martín suma 1 visita en Capri Lovers · 4 de 7' }
+    { c: 'buenas! se puede dejar un pedido encargado para la noche?', h: '04:12' },
+    { b: 'Hola! Sí, claro. Abrimos a las 19 y lo podés programar para retirar a la hora que quieras hasta las 00. Qué te preparamos?', h: '04:12' },
+    { c: 'una apple bacon doble, unas capri fries y una coca. para las 20:30', h: '04:13' },
+    { b: 'Buenísimo. Apple Bacon doble $16.000 + Capri Fries $4.500 + Coca Cola lata $4.500.\nTotal $25.000, para retirar hoy a las 20:30. A nombre de quién?', h: '04:13' },
+    { c: 'martín', h: '04:14' },
+    { b: 'Listo Martín, queda programado para las 20:30. Te escribo por acá cuando esté lista', h: '04:14' },
+    { sys: 'Pedido programado · hoy 20:30 · $25.000' },
+    { s: 'Más tarde' },
+    { b: 'Martín, tu pedido ya está listo. Pasá por el mostrador de RETIRÁ ACÁ', h: '20:27' },
+    { c: 'voy!! 🙌', h: '20:28' },
+    { sys: 'Martín suma 1 punto en Capri Lovers · 4 de 7' }
   ];
   var corriendo = 0;
   function charla() {
@@ -250,7 +260,7 @@
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') carrito(false); });
     var visto = false;
     if ('IntersectionObserver' in window) {
-      new IntersectionObserver(function (es, o) { if (es[0].isIntersecting && !visto) { visto = true; charla(); o.disconnect(); } }, { threshold: .35 }).observe($('chat'));
+      new IntersectionObserver(function (es, o) { if (es[0].isIntersecting && !visto) { visto = true; charla(); o.disconnect(); } }, { threshold: .15 }).observe($('chat'));
     } else charla();
   });
 })();
