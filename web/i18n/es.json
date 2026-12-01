@@ -54,40 +54,110 @@
   },
   "planes": {
     "eyebrow": "Planes",
-    "titulo": "Empezá por lo que más te duele y sumá cuando lo necesites.",
-    "precio": "Precio a consultar",
+    "titulo": "Un abono por mes, sin costo de instalación.",
     "incluye_anterior": "Todo lo del plan anterior, más:",
     "reco": "Recomendado",
-    "cta": "Consultar",
+    "cta": "Quiero este",
     "n1_nivel": "Nivel 1",
     "n1_t": "Recepcionista",
     "n1_d": "Responde al instante lo que siempre te preguntan.",
     "n1_i": [
+      "Bot de WhatsApp e Instagram las 24 horas",
       "Precios, horarios, ubicación y catálogo",
-      "Preguntas frecuentes con tus palabras",
-      "Pasa el chat a vos ante reclamos o casos raros",
-      "Atiende las 24 horas, todos los días"
+      "Toma pedidos, reservas y turnos por chat",
+      "Te pasa el chat ante reclamos o casos raros"
     ],
     "n2_nivel": "Nivel 2",
     "n2_t": "Agenda y clientes",
     "n2_d": "Da turnos solo y te arma la base de clientes.",
     "n2_i": [
       "Turnos con disponibilidad real en Google Calendar",
-      "Cada cliente anotado en tu planilla",
       "Recordatorio por WhatsApp un día antes",
-      "Cambiar o cancelar sin que tengas que llamar"
+      "Aviso de pedido listo o en camino",
+      "Ficha de cada cliente: notas, alergias, cumpleaños"
     ],
     "n3_nivel": "Nivel 3",
     "n3_t": "Reactivador",
     "n3_d": "Recupera ventas que hoy se pierden solas.",
     "n3_i": [
-      "Seguimiento de presupuestos a las 48 horas",
+      "Seguimiento a quien pidió precio y no cerró (48 h)",
       "Mensaje a clientes que hace 30 días no vuelven",
-      "Avisos de promociones a quien aceptó recibirlas",
+      "Baja fácil para quien no quiere más mensajes",
       "Resumen de cómo vienen tus números"
     ],
-    "extras_t": "También para tu local",
-    "extras_d": "Página con QR para la mesa o el mostrador, carta digital, pedidos, opiniones de clientes y panel en el celular."
+    "extras_t": "Mismo plan para cada rubro",
+    "extras_d": "En restaurantes trae carta, pedidos y reservas. En peluquería, estética, canchas y clases trae turnos, ficha de cliente y galería.",
+    "por_mes": "por mes",
+    "sin_instalacion": "Sin instalación",
+    "n0_nivel": "Plan Página",
+    "n0_t": "Página",
+    "n0_d": "Tu local online, sin bot.",
+    "n0_p": "$ 45.000",
+    "n0_i": [
+      "Página propia con QR para mesa o mostrador",
+      "Carta o servicios con fotos y PDF",
+      "Reservas, turnos y pedidos con Mercado Pago",
+      "Opiniones con link a Google y tarjeta de puntos"
+    ],
+    "n1_p": "$ 125.000",
+    "n2_p": "$ 160.000",
+    "n3_p": "$ 220.000",
+    "carta_titulo": "A la carta",
+    "agregados_t": "Agregados por mes",
+    "agregados": [
+      [
+        "Gestión del salón",
+        "$ 45.000",
+        "Pedidos desde la mesa, pantalla de cocina, caja, costos por plato, stock y accesos para mozo y encargado."
+      ],
+      [
+        "Mantenimiento de la web a medida",
+        "$ 65.000",
+        "Hosting, dominio, correo con tu dominio y cambios chicos. Sin cargo con cualquier plan con bot."
+      ]
+    ],
+    "unicos_t": "Pagos únicos",
+    "unicos": [
+      [
+        "Web a medida con tu dominio",
+        "$ 600.000",
+        "Diseño con tu marca en tulocal.com.ar, conectada a tu planilla y al bot."
+      ],
+      [
+        "Pasar tu web actual",
+        "$ 600.000",
+        "Desde Wix o WordPress, sin que se caiga el dominio."
+      ],
+      [
+        "Página extra en la web",
+        "$ 100.000",
+        "Eventos, equipo, menú de pasos o preguntas frecuentes."
+      ],
+      [
+        "Meta Pixel y Google Analytics",
+        "$ 50.000",
+        "Para medir tus anuncios y tus visitas."
+      ],
+      [
+        "Ficha de Google",
+        "$ 45.000",
+        "Horarios, fotos, categorías y links en Google Maps."
+      ],
+      [
+        "Placa NFC y cartel QR",
+        "$ 25.000",
+        "Por unidad, lista para la caja o el mostrador."
+      ]
+    ],
+    "incluido_t": "Siempre incluido",
+    "incluido": [
+      "Instalación y carga inicial",
+      "Capacitación y soporte por WhatsApp",
+      "Web en inglés o portugués",
+      "Cambios chicos de carta, horarios y textos"
+    ],
+    "nota": "Precios en pesos argentinos, vigentes desde diciembre de 2026. Los mensajes de WhatsApp que cobra Meta y la comisión de Mercado Pago van a cargo del local. Una función a medida se presupuesta aparte.",
+    "n0_mas": "Para arrancar, incluye:"
   },
   "planilla": {
     "eyebrow": "Tus datos, en tu planilla",
@@ -154,7 +224,7 @@
       ],
       [
         "Cuánto cuesta?",
-        "Depende del plan y de tu rubro. Hay una instalación y un abono mensual. Escribinos y te pasamos el número exacto para tu caso."
+        "Desde $ 45.000 por mes con el Plan Página, y desde $ 125.000 con bot. No hay costo de instalación: pagás el abono y nada más. Los precios están arriba, en Planes."
       ],
       [
         "Trabajan fuera de Argentina?",
