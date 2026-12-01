@@ -164,3 +164,13 @@ body.presentar .guia{display:none}
   .carrusel-pie{align-items:flex-start}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;scroll-behavior:auto!important}}
+
+/* Versión para clientes (planes.html): en lugar de la guía de venta, a quién le sirve. */
+body.cliente main{grid-template-columns:340px 1fr}
+.ideal{background:var(--papel);border:1px solid var(--linea);border-radius:14px;padding:18px}
+.ideal h3{font-size:13px;font-weight:600;margin:0 0 8px}
+.ideal p{margin:0;font-size:14.5px}
+.ideal .frase{margin-top:14px;font-family:var(--display);font-weight:500;font-size:17px;line-height:1.35;border-left:3px solid var(--verde);padding-left:12px}
+.top-acc a.contacto{display:inline-block;background:var(--tinta);color:var(--tiza);text-decoration:none;font-weight:600;font-size:14px;padding:9px 16px;border-radius:999px}
+.top-acc a.contacto:hover{color:var(--tiza);background:var(--verde-osc)}
+@media (max-width:1020px){body.cliente main{grid-template-columns:1fr}}

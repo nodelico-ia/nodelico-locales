@@ -297,6 +297,22 @@ const json = (r, o) => r.fulfill({ status: 200, contentType: 'application/json',
     await p.close();
   }
 
+  console.log('Planes para clientes');
+  {
+    const { p, errores } = await pagina(nav, r => json(r, { html: '<body>Demo</body>' }));
+    await p.goto(BASE + 'planes.html#n2');
+    ok(/Barbería Fierro/.test(await p.textContent('.ficha-local')), 'abre el plan del link (#n2)');
+    ok(!(await p.$('.guia')) && !(await p.$('#modo')), 'no tiene guía de venta ni botón para mostrarla');
+    ok(/Ideal para/.test(await p.textContent('.ideal')), 'muestra para quién es el plan');
+    ok(!(await p.$('a[href="rubros.html"]')), 'no enlaza a las demos internas');
+    await p.click('[data-d="n3"]');
+    await p.click('[data-v="lista"]');
+    ok(await p.$$eval('.lista .fila', f => f.length) === 7, 'Nivel 3 muestra la lista');
+    ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'sin scroll horizontal en el celular');
+    ok(!errores.length, 'sin errores de JavaScript ' + errores.join(' | '));
+    await p.close();
+  }
+
   console.log('Demos por rubro');
   {
     const pedidas = [];
