@@ -263,7 +263,8 @@
     "titulo": "Vení a ver cómo atendería tu local.",
     "texto": "Te mostramos una demo con tu rubro en 20 minutos. Sin compromiso.",
     "cta_1": "Pedí una demo",
-    "cta_2": "Probar una demo ahora"
+    "cta_2": "Probar una demo ahora",
+    "mail": "¿Preferís por mail? Escribinos a"
   },
   "form": {
     "titulo": "Dejanos tus datos y te escribimos",

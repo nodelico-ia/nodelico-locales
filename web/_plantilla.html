@@ -210,6 +210,7 @@
       <h2>{{cierre.titulo}}</h2>
       <p>{{cierre.texto}}</p>
       <a class="enlace-claro" href="{{@demos}}">{{cierre.cta_2}} →</a>
+      <p class="cierre-mail">{{cierre.mail}} <a class="enlace-claro" href="mailto:{{@email}}">{{@email}}</a></p>
       <div class="facu">
         <span class="facu-foto" aria-hidden="true">{{@facu_foto}}</span>
         <div><p class="eyebrow eyebrow-claro">{{facu.eyebrow}}</p><h3>{{facu.titulo}}</h3><p>{{facu.texto}}</p><p class="facu-firma">{{facu.firma}}</p></div>
@@ -252,6 +253,7 @@
     <nav aria-label="{{pie.empresa}}">
       <h4>{{pie.empresa}}</h4>
       <a href="#contacto">{{nav.cta}}</a>
+      <a href="mailto:{{@email}}">{{@email}}</a>
       <a href="https://local.nodelico.com/privacidad.html">{{pie.privacidad}}</a>
     </nav>
     <div>

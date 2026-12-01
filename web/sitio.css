@@ -276,6 +276,7 @@ details p { padding: 0 40px 24px 0; color: var(--tinta-2); max-width: 62ch; }
 .cierre-txt p { color: #BFC3C7; font-size: 18px; margin-bottom: 28px; }
 .enlace-claro { color: #fff; text-decoration: none; border-bottom: 1px solid #5B6066; padding-bottom: 2px; }
 .enlace-claro:hover { border-color: #fff; }
+.cierre-txt .cierre-mail { margin: 18px 0 0; color: #A9AEB4; font-size: 16px; }
 .form { background: var(--papel); color: var(--tinta); border-radius: 18px; padding: 32px; display: grid; gap: 20px; }
 .form h3 { font-size: 22px; }
 .campos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
