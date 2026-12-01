@@ -88,6 +88,13 @@
       var card = el('article', 'plato');
       var tam = it.t ? Object.keys(it.t)[it.t.Doble ? 1 : 0] : null;
       card.appendChild(el('h3', '', it.n));
+      if (it.t && window.Visor360) {
+        var v = el('button', 'ver360'); v.type = 'button';
+        v.setAttribute('aria-label', 'Ver ' + it.n + ' en 360°');
+        v.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="12" rx="9.5" ry="4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 3.5v17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity=".55"/><path d="M18.6 15.4l2.4-.9-.6 2.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>360°</span>';
+        v.onclick = function () { window.Visor360.abrir({ nombre: it.n, precios: it.t, tamano: tam, alSumar: sumar }); };
+        card.appendChild(v);
+      }
       if (it.d) card.appendChild(el('p', '', it.d));
       if (it.v) { var e = el('span', 'etq', 'Veggie'); e.style.alignSelf = 'flex-start'; card.appendChild(e); }
       var precio = el('span', 'precio');
