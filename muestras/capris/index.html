@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Capri's · Smash burgers en Núñez (demo)</title>
+<meta name="description" content="Demo preparada por Nodelico para Capri's.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#2340C9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232340C9'/%3E%3Ctext x='16' y='22' font-family='Georgia' font-size='18' font-style='italic' font-weight='700' fill='white' text-anchor='middle'%3EC%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shrikhand&family=Archivo:wdth,wght@75..100,500;75..100,700;75..100,800;75..100,900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+
+<div class="muestra">
+  <span>Demo armada por <a href="https://nodelico.com">Nodelico</a> para Capri's. No es la web oficial y no toma pedidos reales.</span>
+</div>
+
+<header class="barra" id="arriba">
+  <div class="ancho barra-in">
+    <a class="marca" href="#arriba" aria-label="Capri's, inicio">Capri's</a>
+    <nav class="menu" aria-label="Secciones">
+      <a href="#menu">Menú</a>
+      <a href="#whatsapp">WhatsApp</a>
+      <a href="#lovers">Capri Lovers</a>
+      <a href="#local">El local</a>
+    </nav>
+    <button class="boton boton-chico" type="button" data-abrir-carrito>Mi pedido <b id="cuenta-barra">0</b></button>
+  </div>
+</header>
+
+<main>
+
+<section class="portada">
+  <div class="ancho portada-in">
+    <div class="portada-texto">
+      <p class="estado" id="estado"><i></i><span>Calculando horario…</span></p>
+      <h1>Smash burgers<br><span>en Núñez.</span></h1>
+      <p class="bajada">Carne aplastada contra la plancha, bordes crocantes y queso derretido. Pedila acá o por WhatsApp y pasá a retirarla en 10 a 15 minutos.</p>
+      <div class="acciones">
+        <a class="boton boton-claro" href="#menu">Armar mi pedido</a>
+        <a class="enlace" href="#whatsapp">Pedir por WhatsApp <span aria-hidden="true">→</span></a>
+      </div>
+    </div>
+
+    <figure class="burger" aria-hidden="true">
+      <svg viewBox="0 0 320 300">
+        <ellipse cx="160" cy="276" rx="118" ry="12" fill="#14246F" opacity=".45"/>
+        <path d="M46 150c0-62 52-104 114-104s114 42 114 104z" fill="#F2A63A"/>
+        <path d="M46 150c0-62 52-104 114-104s114 42 114 104z" fill="url(#brillo)"/>
+        <g fill="#FFF6E3" opacity=".9"><ellipse cx="112" cy="92" rx="6" ry="3" transform="rotate(-20 112 92)"/><ellipse cx="150" cy="78" rx="6" ry="3"/><ellipse cx="190" cy="86" rx="6" ry="3" transform="rotate(18 190 86)"/><ellipse cx="226" cy="108" rx="6" ry="3" transform="rotate(30 226 108)"/><ellipse cx="88" cy="118" rx="6" ry="3" transform="rotate(-35 88 118)"/><ellipse cx="170" cy="110" rx="6" ry="3" transform="rotate(8 170 110)"/></g>
+        <path d="M38 154h244l-14 18-20-6-22 14-24-8-24 12-22-10-26 12-22-12-24 8-22-10z" fill="#FFD23F"/>
+        <rect x="40" y="166" width="240" height="30" rx="15" fill="#5B2E17"/>
+        <path d="M40 182c20 6 34-4 52 2s30 8 48 0 34-6 52 2 32 4 48-2 26-4 40 2" stroke="#3E1D0D" stroke-width="5" fill="none" stroke-linecap="round"/>
+        <path d="M44 194h232l-12 14-22-6-24 12-24-10-26 12-24-10-24 10-22-12-24 8z" fill="#FFD23F"/>
+        <rect x="42" y="204" width="236" height="26" rx="13" fill="#5B2E17"/>
+        <path d="M54 236h212c6 0 10 4 10 10 0 18-28 26-116 26S44 264 44 246c0-6 4-10 10-10z" fill="#EE9B32"/>
+      </svg>
+      <figcaption class="sello-gira">Goat for smash</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="datos-rapidos" aria-label="Datos del local">
+  <div class="ancho datos-in">
+    <div><span class="rotulo">Dirección</span><p>Vuelta de Obligado 3300, Núñez</p></div>
+    <div><span class="rotulo">Horario</span><p>Mié a lun · 19 a 00 h</p></div>
+    <div><span class="rotulo">Demora</span><p>10 a 15 minutos</p></div>
+    <div><span class="rotulo">Modalidad</span><p>Take away</p></div>
+  </div>
+</section>
+
+<section class="seccion menu-sec" id="menu">
+  <div class="ancho">
+    <div class="titulo-seccion">
+      <span class="numero">01</span>
+      <h2>El menú</h2>
+      <p>Elegí la burger y después si la querés simple, doble o triple. Precios finales, con impuestos.</p>
+    </div>
+    <div class="pestanas" role="tablist" id="pestanas"></div>
+    <div class="lista" id="lista" role="tabpanel"></div>
+  </div>
+</section>
+
+<section class="seccion wa-sec" id="whatsapp">
+  <div class="ancho wa-in">
+    <div class="titulo-seccion claro">
+      <span class="numero">02</span>
+      <h2>Pedí por WhatsApp,<br>a cualquier hora</h2>
+      <p>Un asistente contesta el WhatsApp del local como lo haría alguien del mostrador: precios, horarios y pedidos, con los precios reales del menú. Cuando la burger está lista, le avisa al cliente.</p>
+      <ul class="puntos">
+        <li>Toma el pedido y lo manda a la cocina, sin que nadie atienda el teléfono.</li>
+        <li>Si alguien tiene un reclamo, no discute: deja de contestar y avisa al encargado.</li>
+        <li>También contesta los mensajes directos de Instagram.</li>
+      </ul>
+      <button class="boton boton-claro" type="button" id="repetir">Ver la charla de nuevo</button>
+    </div>
+
+    <div class="telefono" aria-label="Ejemplo de charla por WhatsApp">
+      <div class="tel-cab">
+        <span class="avatar">C</span>
+        <div><b>Capri's</b><small id="tel-estado">en línea</small></div>
+      </div>
+      <div class="tel-chat" id="chat"></div>
+    </div>
+  </div>
+</section>
+
+<section class="seccion lovers-sec" id="lovers">
+  <div class="ancho lovers-in">
+    <div class="titulo-seccion">
+      <span class="numero">03</span>
+      <h2>Capri Lovers</h2>
+      <p>Una tarjeta de puntos sin cartón ni app: el cliente suma con cada pedido y lo ve desde su celular. A la séptima, la burger va por la casa.</p>
+    </div>
+    <div class="tarjeta" id="tarjeta">
+      <div class="tarjeta-cab">
+        <span class="marca-chica">Capri's</span>
+        <span>Capri Lovers</span>
+      </div>
+      <p class="tarjeta-nombre">Tarjeta de Lucía</p>
+      <div class="sellos" id="sellos"></div>
+      <p class="tarjeta-pie" id="tarjeta-pie"></p>
+      <button class="boton boton-chico" type="button" id="sumar">Sumar una visita</button>
+    </div>
+  </div>
+</section>
+
+<section class="seccion equipo-sec" id="equipo">
+  <div class="ancho equipo-in">
+    <div class="titulo-seccion">
+      <span class="numero">04</span>
+      <h2>Sumate al equipo</h2>
+      <p>Buscamos personal de cocina y de caja y atención, turno noche. Dejá tus datos y te escribimos.</p>
+    </div>
+    <form class="ficha" id="cv" novalidate>
+      <label>Nombre<input id="cv-nombre" autocomplete="name" placeholder="Nombre y apellido" required></label>
+      <label>Puesto
+        <select id="cv-puesto"><option>Cocina</option><option>Caja y atención</option></select>
+      </label>
+      <label>WhatsApp<input id="cv-tel" inputmode="tel" placeholder="11 5555 5555" required></label>
+      <label class="check"><input type="checkbox" id="cv-acepto" required> Acepto que Capri's guarde estos datos solo para esta búsqueda. Puedo pedir que los borren cuando quiera.</label>
+      <button class="boton" type="submit">Enviar</button>
+      <p class="error" id="cv-error" role="alert"></p>
+      <p class="ok" id="cv-ok" hidden>Listo. En la versión real, esto llega ordenado a una planilla del local en lugar de llenar el mail. Esta demo no guardó nada.</p>
+    </form>
+  </div>
+</section>
+
+<section class="seccion local-sec" id="local">
+  <div class="ancho local-in">
+    <div class="titulo-seccion claro">
+      <span class="numero">05</span>
+      <h2>El local</h2>
+    </div>
+    <div class="local-datos">
+      <p class="grande">Vuelta de Obligado 3300<br>Núñez, CABA</p>
+      <a class="boton boton-claro" href="https://www.google.com/maps/search/?api=1&query=Vuelta+de+Obligado+3300+Nu%C3%B1ez+CABA" target="_blank" rel="noopener">Cómo llegar</a>
+    </div>
+    <ul class="horarios" id="horarios"></ul>
+  </div>
+</section>
+
+</main>
+
+<footer class="pie">
+  <div class="ancho pie-in">
+    <span class="marca">Capri's</span>
+    <p>Demo armada por <a href="https://nodelico.com">Nodelico</a>. El menú y los precios son los públicos del local al 1 de diciembre de 2026. Las charlas, los puntos y los datos de clientes son de ejemplo.</p>
+  </div>
+</footer>
+
+<div class="carrito" id="carrito" hidden>
+  <div class="carrito-fondo" data-cerrar-carrito></div>
+  <aside class="carrito-panel" role="dialog" aria-modal="true" aria-labelledby="carrito-titulo">
+    <div class="carrito-cab">
+      <h3 id="carrito-titulo">Tu pedido</h3>
+      <button type="button" class="cerrar" data-cerrar-carrito aria-label="Cerrar">×</button>
+    </div>
+    <div id="carrito-cuerpo"></div>
+  </aside>
+</div>
+
+<button class="flotante" type="button" id="flotante" data-abrir-carrito hidden>
+  <span id="flotante-cant">0</span> en tu pedido · <b id="flotante-total">$ 0</b>
+</button>
+
+<script src="sitio.js"></script>
+</body>
+</html>
