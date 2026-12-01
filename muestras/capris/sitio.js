@@ -16,25 +16,30 @@
     chili: 'Carne smash, queso, cebolla, mostaza y fried jalapeños.'
   };
 
+  // Fotos reales: las mismas que el local usa hoy en su tienda online de Bistrosoft.
+  var FOTOS = 'https://static.bistrosoft.com/images/5830/';
+  function tres(base) { return { Simple: FOTOS + base + '%20simple.jpg', Doble: FOTOS + base + '%20doble.jpg', Triple: FOTOS + base + '%20triple.jpg' }; }
+  var F = { capri: tres('Cheese'), apple: tres('Bacon'), chili: tres('Jalapen%CC%83o') };
+
   var MENU = [
     { cat: 'Burgers', items: [
-      { n: 'Capri Cheeseburger', d: DESC.capri, t: { Simple: 10500, Doble: 14000, Triple: 17500 } },
-      { n: 'Apple Bacon Burger', d: DESC.apple, t: { Simple: 12500, Doble: 16000, Triple: 19500 } },
-      { n: 'Mustard Chili Burger', d: DESC.chili, t: { Simple: 13500, Doble: 17000, Triple: 20500 } }
+      { n: 'Capri Cheeseburger', d: DESC.capri, f: F.capri, t: { Simple: 10500, Doble: 14000, Triple: 17500 } },
+      { n: 'Apple Bacon Burger', d: DESC.apple, f: F.apple, t: { Simple: 12500, Doble: 16000, Triple: 19500 } },
+      { n: 'Mustard Chili Burger', d: DESC.chili, f: F.chili, t: { Simple: 13500, Doble: 17000, Triple: 20500 } }
     ]},
     { cat: 'Veggie', items: [
-      { n: 'Veggie Capri Cheeseburger', d: 'La Capri con medallón veggie.', t: { Simple: 10500, Doble: 14000 }, v: 1 },
-      { n: 'Veggie Apple Bacon Burger', d: 'La Apple Bacon con medallón veggie.', t: { Simple: 12500, Doble: 16000 }, v: 1 },
-      { n: 'Veggie Mustard Chili Burger', d: 'La Mustard Chili con medallón veggie.', t: { Simple: 13500, Doble: 17000 }, v: 1 }
+      { n: 'Veggie Capri Cheeseburger', d: 'La Capri con medallón veggie.', f: F.capri, t: { Simple: 10500, Doble: 14000 }, v: 1 },
+      { n: 'Veggie Apple Bacon Burger', d: 'La Apple Bacon con medallón veggie.', f: F.apple, t: { Simple: 12500, Doble: 16000 }, v: 1 },
+      { n: 'Veggie Mustard Chili Burger', d: 'La Mustard Chili con medallón veggie.', f: F.chili, t: { Simple: 13500, Doble: 17000 }, v: 1 }
     ]},
     { cat: 'Sides', items: [
-      { n: 'Capri Fries', d: 'Papas crisper, sazón de la casa y salsa Capri.', p: 4500 },
-      { n: 'Crinkle Fries', d: 'Papas onduladas, bien crocantes.', p: 4500 },
-      { n: 'Fried Jalapeños', d: 'Jalapeños fritos.', p: 5500 }
+      { n: 'Capri Fries', d: 'Papas crisper, sazón de la casa y salsa Capri.', f: FOTOS + 'CAPRI%20BURGERS-4.jpg', p: 4500 },
+      { n: 'Crinkle Fries', d: 'Papas onduladas, bien crocantes.', f: FOTOS + 'crinkle%20.jpg', p: 4500 },
+      { n: 'Fried Jalapeños', d: 'Jalapeños fritos.', f: FOTOS + 'jalapen%CC%83os.jpg', p: 5500 }
     ]},
     { cat: 'Dips', items: [
-      { n: 'Capri Dip', d: 'La salsa de la casa, para mojar.', p: 3000 },
-      { n: 'Capri Dip XL', d: 'Para compartir.', p: 7000 }
+      { n: 'Capri Dip', d: 'La salsa de la casa, para mojar.', f: FOTOS + 'capri%20dip.jpg', p: 3000 },
+      { n: 'Capri Dip XL', d: 'Para compartir.', f: FOTOS + 'capri%20dip%20xl.jpg', p: 7000 }
     ]},
     { cat: 'Drinks', items: [
       { n: 'Coca Cola lata', p: 4500 }, { n: 'Coca Cola Zero lata', p: 4500 },
@@ -87,12 +92,20 @@
     MENU[i].items.forEach(function (it) {
       var card = el('article', 'plato');
       var tam = it.t ? Object.keys(it.t)[it.t.Doble ? 1 : 0] : null;
+      var foto = null;
+      if (it.f) {
+        var marco = el('div', 'plato-foto');
+        foto = el('img'); foto.alt = it.n; foto.loading = 'lazy'; foto.decoding = 'async';
+        foto.src = typeof it.f === 'string' ? it.f : it.f[tam];
+        foto.onerror = function () { marco.remove(); card.classList.remove('con-foto'); };
+        marco.appendChild(foto); card.appendChild(marco); card.classList.add('con-foto');
+      }
       card.appendChild(el('h3', '', it.n));
       if (it.t && window.Visor360) {
         var v = el('button', 'ver360'); v.type = 'button';
         v.setAttribute('aria-label', 'Ver ' + it.n + ' en 360°');
         v.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="12" rx="9.5" ry="4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 3.5v17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity=".55"/><path d="M18.6 15.4l2.4-.9-.6 2.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>360°</span>';
-        v.onclick = function () { window.Visor360.abrir({ nombre: it.n, precios: it.t, tamano: tam, alSumar: sumar }); };
+        v.onclick = function () { window.Visor360.abrir({ nombre: it.n, precios: it.t, tamano: tam, fotos: it.f, desc: it.d, alSumar: sumar }); };
         card.appendChild(v);
       }
       if (it.d) card.appendChild(el('p', '', it.d));
@@ -107,6 +120,7 @@
           b.onclick = function () {
             tam = k; grupo.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
             precio.textContent = plata(it.t[k]);
+            if (foto && it.f[k]) foto.src = it.f[k];
           };
           grupo.appendChild(b);
         });
