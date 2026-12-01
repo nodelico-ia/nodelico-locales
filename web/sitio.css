@@ -169,12 +169,17 @@ h1 { font-size: clamp(42px, 5.6vw, 76px); line-height: .98; letter-spacing: -0.0
 .pasos p { color: var(--gris); font-size: 16px; }
 
 /* Planes */
-.escalera { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
-.plan { background: var(--papel); border: 1px solid var(--linea); border-radius: 16px; padding: 32px 28px 28px; display: flex; flex-direction: column; gap: 14px; }
+.escalera { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; align-items: stretch; }
+.plan { background: var(--papel); border: 1px solid var(--linea); border-radius: 16px; padding: 28px 24px 24px; display: flex; flex-direction: column; gap: 14px; }
+@supports (grid-template-rows: subgrid) { .plan { display: grid; grid-template-rows: subgrid; grid-row: span 7; gap: 14px; } .escalera { row-gap: 0; } }
 .plan-reco { border-color: var(--tinta); box-shadow: 0 30px 60px -40px rgba(32,35,39,.5); }
 .plan-nivel { font: 500 13px/1 var(--mono); color: var(--gris); text-transform: uppercase; letter-spacing: .04em; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 24px; }
 .sello { font: 500 12px/1 var(--texto); text-transform: none; letter-spacing: 0; background: var(--verde-claro); color: var(--verde-osc); padding: 6px 10px; border-radius: 999px; }
-.plan h3 { font-size: 30px; line-height: 1.05; }
+.plan h3 { font-size: 28px; line-height: 1.05; }
+.plan-precio { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; padding: 4px 0 2px; }
+.plan-precio b { font: 600 34px/1 var(--display); letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.plan-precio span { font-size: 14px; color: var(--gris); }
+.plan-sin { font: 500 12px/1.2 var(--mono); color: var(--verde-osc); text-transform: uppercase; letter-spacing: .04em; }
 .plan-d { color: var(--tinta-2); }
 .plan-mas { font-size: 14px; color: var(--gris); padding-top: 14px; border-top: 1px dashed var(--linea-2); }
 .plan ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; font-size: 15px; flex: 1; align-content: start; }
@@ -183,6 +188,21 @@ h1 { font-size: clamp(42px, 5.6vw, 76px); line-height: .98; letter-spacing: -0.0
 .plan-pie { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 20px; border-top: 1px solid var(--linea); margin-top: 8px; flex-wrap: wrap; }
 .precio { font: 500 15px/1.2 var(--texto); }
 .extras { margin-top: 28px; color: var(--tinta-2); max-width: 75ch; }
+/* A la carta: lista de precios con puntos guía */
+.carta { margin-top: 56px; padding-top: 40px; border-top: 1px solid var(--tinta); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 64px; }
+.carta-t { font: 500 13px/1 var(--mono); color: var(--gris); text-transform: uppercase; letter-spacing: .06em; margin: 0 0 8px; }
+.carta-t2 { margin-top: 40px; }
+.carta-lista, .carta-incl { list-style: none; margin: 0; padding: 0; }
+.carta-lista li { padding: 16px 0; border-bottom: 1px solid var(--linea); }
+.carta-fila { display: flex; align-items: baseline; gap: 10px; margin: 0; }
+.carta-fila span { font: 600 19px/1.25 var(--display); letter-spacing: -.01em; }
+.carta-fila i { flex: 1; min-width: 16px; border-bottom: 1.5px dotted var(--linea-2); transform: translateY(-5px); }
+.carta-fila b { font: 500 17px/1 var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.carta-d { margin: 6px 0 0; font-size: 14.5px; color: var(--gris); max-width: 46ch; }
+.carta-incl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 24px; font-size: 15px; padding-top: 12px; }
+.carta-incl li { padding-left: 22px; position: relative; }
+.carta-incl li::before { content: ""; position: absolute; left: 2px; top: .5em; width: 10px; height: 5px; border-left: 1.6px solid var(--verde-osc); border-bottom: 1.6px solid var(--verde-osc); transform: rotate(-45deg); }
+.carta-nota { margin-top: 32px; font-size: 13.5px; color: var(--gris); max-width: 80ch; }
 
 /* Banda planilla */
 .planilla { background: var(--monte); color: #EDEEEB; }
@@ -294,13 +314,19 @@ details p { padding: 0 40px 24px 0; color: var(--tinta-2); max-width: 62ch; }
   .pasos { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 32px; }
   .pasos li + li { padding-left: 0; border-left: 0; }
   .pasos li:nth-child(even) { padding-left: 28px; border-left: 1px solid var(--linea); }
-  .escalera { grid-template-columns: minmax(0, 1fr); max-width: 560px; }
+  .escalera { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 14px; }
+  .carta { grid-template-columns: minmax(0, 1fr); }
+  .carta-col + .carta-col { margin-top: 40px; }
   .rubros-grilla { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .confianza-lista { grid-template-columns: minmax(0, 1fr); gap: 32px; }
   .pie-in { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 640px) {
   body { font-size: 16px; }
+  .escalera { grid-template-columns: minmax(0, 1fr); }
+  .plan { grid-template-rows: none; grid-row: auto; display: flex; }
+  .carta-incl { grid-template-columns: minmax(0, 1fr); }
+  .carta-fila span { font-size: 17px; }
   section { padding-block: 72px; }
   .hero { padding-block: 40px 72px; }
   .bajada { font-size: 18px; }

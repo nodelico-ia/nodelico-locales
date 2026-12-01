@@ -74,7 +74,7 @@
 
   // "Consultar" en un plan deja anotado cuál
   document.querySelectorAll('[data-plan]').forEach(function (a) {
-    a.addEventListener('click', function () { var f = document.getElementById('f-plan'); if (f) f.value = 'Nivel ' + a.dataset.plan; });
+    a.addEventListener('click', function () { var f = document.getElementById('f-plan'); if (f) f.value = a.dataset.plan; });
   });
 
   // Formulario de contacto
