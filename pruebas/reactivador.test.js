@@ -7,6 +7,7 @@ vm.runInContext(`function botTel_(v) {
   if (d.length === 10) d = '549' + d; else if (d.length === 12 && /^54(?!9)/.test(d)) d = '549' + d.slice(2);
   return d.slice(0, 15);
 }`, ctx);
+vm.runInContext(`function botNorm_(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim(); }`, ctx);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'apps-script', 'Reactivador.gs'), 'utf8'), ctx);
 
 let fallas = 0, total = 0;
@@ -82,6 +83,15 @@ console.log('Mensajes');
   ok(m.plantilla === 'nodelico_volver' && m.variables.length === 4 && /BAJA/.test(m.texto), 'plantilla de volver con 4 variables y baja');
   const s = ctx.reMensaje_({ slug: 's', wa_id: '1', rubro: 'restaurante' }, 'Cantina', { id: 'Y', tipo: 'seguimiento', wa: '549', nombre: '', motivo: 'reserva para 8' });
   ok(s.plantilla === 'nodelico_seguimiento' && !/[¿¡]/.test(s.texto), 'seguimiento sin signos de apertura');
+}
+console.log('Qué consultó');
+{
+  const serv = ['Limpieza facial profunda', 'Depilación láser piernas completas', 'Esmaltado semipermanente'];
+  ok(ctx.reTema_('hola! cuánto sale la limpieza facial profunda?', serv) === 'limpieza facial profunda', 'reconoce el servicio por el que pregunta');
+  ok(ctx.reTema_('tenés turno para semipermanente el sábado?', serv) === 'esmaltado semipermanente', 'reconoce el servicio por una palabra clave');
+  ok(ctx.reTema_('gracias, nos vemos', serv) === '', 'un saludo no es una consulta');
+  ok(ctx.reTema_('hay lugar para 6 el viernes? quiero reservar', []) === 'una reserva', 'en restaurantes reconoce una reserva');
+  ok(ctx.reTema_('cuánto sale el envío?', serv) === '', 'sin algo concreto no anota');
 }
 console.log(`\n${total - fallas} de ${total} pruebas pasaron.`);
 process.exit(fallas ? 1 : 0);

@@ -64,6 +64,29 @@ function reConsulta_(R, b) {
   });
 }
 
+// ── Sin depender de la IA: botLocal_ (Bot.gs) llama a esto con cada mensaje que llega.
+// Si el mensaje pregunta precio, turno o lugar por algo concreto del local, queda anotado como consulta.
+// Si después reserva, pide o saca turno, reElegir_ lo marca "Reservó solo" y no se le escribe.
+const RE_INTENCION = /cuanto|precio|sale|cuesta|valor|turno|horario|lugar|disponib|reserv|mesa para|tenes para|hay para/;
+function reTema_(texto, nombres) {
+  const t = botNorm_(texto); if (!RE_INTENCION.test(t)) return '';
+  let mejor = '', puntos = 0;
+  nombres.forEach(n => {
+    const pal = botNorm_(n).split(/[^a-z0-9]+/).filter(w => w.length > 3);
+    const hits = pal.filter(w => t.indexOf(w) >= 0).length;
+    if (hits && hits / pal.length >= 0.5 && hits > puntos) { puntos = hits; mejor = n; }
+  });
+  if (mejor) return mejor.charAt(0).toLowerCase() + mejor.slice(1);
+  return /reserv|mesa para|lugar para/.test(t) ? 'una reserva' : '';
+}
+function reAnotar_(R, ss, wa, b) {
+  if (!wa || !b || !b.texto || !tuSi_(botCfg_(ss).reactivador)) return;
+  const nombres = R.rubro === 'turnos' ? nlLeer_(ss, 'Servicios').map(r => String(r.Servicio || '')).filter(Boolean)
+    : nlLeer_(ss, 'Menú').map(r => String(r.Plato || r.Nombre || r['Ítem'] || '')).filter(Boolean);
+  const tema = reTema_(b.texto, nombres);
+  if (tema) reConsulta_(R, { whatsapp: wa, nombre: b.nombre || '', consulta: tema });
+}
+
 // ── Núcleo sin Google: decide a quién escribir hoy. Se prueba en pruebas/reactivador.test.js ──
 // c = { ahora (ms), registro: [{ID, Fecha, Tipo, WhatsApp, Nombre, Motivo, Estado, Escrito}],
 //       volvio(wa, desdeMs) → bool, bloqueado(wa) → bool, volver: [{wa, nombre, motivo, dias, servicio}], tope }
