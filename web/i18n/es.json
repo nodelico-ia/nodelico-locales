@@ -96,8 +96,8 @@
     "n0_i": [
       "Página propia con QR para mesa o mostrador",
       "Carta o servicios con fotos y PDF",
-      "Reservas, turnos y pedidos con Mercado Pago",
-      "Opiniones con link a Google y tarjeta de puntos"
+      "Reservas, turnos y pedidos online",
+      "Panel en el celular con tus pedidos y clientes"
     ],
     "n1_p": "$ 125.000",
     "n2_p": "$ 160.000",
@@ -157,7 +157,34 @@
       "Cambios chicos de carta, horarios y textos"
     ],
     "nota": "Precios en pesos argentinos, vigentes desde diciembre de 2026. Los mensajes de WhatsApp que cobra Meta y la comisión de Mercado Pago van a cargo del local. Una función a medida se presupuesta aparte.",
-    "n0_mas": "Para arrancar, incluye:"
+    "n0_mas": "Para arrancar, incluye:",
+    "ver_todo": "Ver todo lo incluido",
+    "n0_x": [
+      "Retiro y delivery con envío calculado por km",
+      "Cobro y seña con link de Mercado Pago",
+      "Cambiar o cancelar turnos y lista de espera",
+      "Promos y tarjeta de puntos",
+      "Opiniones con link a tu ficha de Google",
+      "Base de clientes en tu planilla"
+    ],
+    "n1_x": [
+      "Conexión de tu número a Meta incluida",
+      "Entiende audios y contesta en un solo mensaje",
+      "Habla con las palabras de tu local",
+      "Te avisa al instante cuando te pasa un chat",
+      "Pide la zona antes de tomar un delivery"
+    ],
+    "n2_x": [
+      "Cambiar o cancelar sin que tengas que llamar",
+      "Asistente del panel para cargar cambios rápido",
+      "Cumpleaños y notas de cada cliente a mano",
+      "Menos ausencias y menos mensajes a la noche"
+    ],
+    "n3_x": [
+      "Avisos de promociones a quien aceptó recibirlas",
+      "Solo a quien aceptó, con baja en un mensaje",
+      "Mensajes con el nombre del cliente y lo que pidió"
+    ]
   },
   "planilla": {
     "eyebrow": "Tus datos, en tu planilla",
