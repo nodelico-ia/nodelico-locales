@@ -256,6 +256,8 @@
 
   var ORDEN = ['pagina', 'n1', 'n2', 'n3', 'salon', 'web'];
   var VIEJOS = { resto: 1, pelu: 1, barber: 1, estetica: 1, cancha: 1, clases: 1, vino: 1 };
+  // En planes.html (versión para clientes) no hay guía de venta ni botón para mostrarla.
+  var CLIENTE = document.body.classList.contains('cliente');
   var main = document.getElementById('demo'), actual = null, vistaActual = null, timers = [];
 
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -271,6 +273,7 @@
     d.items.forEach(function (i) { h += '<li' + (i.nuevo && d.base && d.base.indexOf('Todo') === 0 ? ' class="nuevo"' : '') + '>' + esc(i.t) + '</li>'; });
     h += '</ul></div>';
     var g = d.guia;
+    if (CLIENTE) return h + '<aside class="ideal"><h3>Ideal para</h3><p>' + esc(g.quien) + '</p><p class="frase">' + esc(g.frase) + '</p></aside></div>';
     h += '<aside class="guia"><div class="bloque"><h3>Para quién</h3><p>' + esc(g.quien) + '</p></div>';
     h += '<div class="bloque"><h3>Qué lo diferencia</h3><p class="dif">' + esc(g.dif) + '</p></div>';
     h += '<div class="bloque"><h3>Qué mostrar, en este orden</h3><ol>';
@@ -380,6 +383,7 @@
 
   // Modo presentación: oculta la guía de venta para mostrarle la página a un cliente.
   var modo = document.getElementById('modo');
+  if (modo) {
   function ponerModo(on) {
     document.body.classList.toggle('presentar', on);
     modo.setAttribute('aria-pressed', on ? 'true' : 'false');
@@ -390,6 +394,7 @@
   var pres = false; try { pres = localStorage.getItem('nl_demo_presentar') === '1'; } catch (e) {}
   if (/[?&]presentar/.test(location.search)) pres = true;
   ponerModo(pres);
+  }
 
   document.querySelectorAll('.tabs button').forEach(function (b) { b.onclick = function () { mostrar(b.dataset.d); }; });
 
