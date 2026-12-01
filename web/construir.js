@@ -74,6 +74,7 @@ for (const t of idiomas) {
     '@demo_json': JSON.stringify(t.demo).replace(/</g, '\\u003c'),
     '@facu_foto': CONFIG.foto_facu ? `<img src="${raiz}${CONFIG.foto_facu}" alt="" width="96" height="96">` : 'FL',
     '@servicios': t.servicios.grupos.map((g, i) => `<details class="serv-grupo"><summary class="serv-lado"><span class="serv-n">${String(i + 1).padStart(2, '0')}</span><span class="serv-tit"><h3>${esc(g.t)}</h3><p class="serv-v">${esc(g.v)}</p></span><span class="serv-cant">${g.items.length}</span><span class="serv-flecha" aria-hidden="true"></span></summary><div class="serv-cuerpo"><ul class="serv-items">${g.items.map(it => `<li><h4>${esc(it[0])}</h4><p>${esc(it[1])}</p></li>`).join('')}</ul>${i === t.servicios.grupos.length - 1 && CONFIG.muestra_web ? `<a class="link-flecha" href="${CONFIG.muestra_web}">${esc(t.servicios.muestra)} →</a>` : ''}</div></details>`).join(''),
+    '@email': esc(CONFIG.email || ''),
     '@config': JSON.stringify({ leadUrl: CONFIG.leadUrl || '', whatsapp: CONFIG.whatsapp || '', email: CONFIG.email || '' }),
   });
   const salida = path.join(DIR, t.ruta, 'index.html');
