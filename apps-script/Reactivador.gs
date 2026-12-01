@@ -52,8 +52,10 @@ function reMs_(s) {
 function reConsulta_(R, b) {
   const wa = botTel_(b.whatsapp), consulta = String(b.consulta || '').trim().slice(0, 120);
   if (!wa || !consulta) return { ok: false, error: 'Falta el WhatsApp o la consulta.' };
+  const ss = SpreadsheetApp.openById(R.sheet);
+  if (!tuSi_(botCfg_(ss).reactivador)) return { ok: true, anotado: false }; // el local no tiene Nivel 3
   return botLock_(() => {
-    const ss = SpreadsheetApp.openById(R.sheet); reHoja_(ss);
+    reHoja_(ss);
     const previa = nlLeer_(ss, RE_HOJA).find(r => r.Tipo === 'Seguimiento' && r.Estado === 'Pendiente' && botTel_(r.WhatsApp) === wa);
     if (previa) { nlActualizar_(ss, RE_HOJA, 'ID', { ID: previa.ID, Motivo: consulta, Fecha: "'" + reAhora_() }, false); return { ok: true, id: previa.ID, actualizado: true }; }
     const id = reId_();
