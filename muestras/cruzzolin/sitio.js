@@ -1,6 +1,6 @@
-/* Cruzzolin · demo de Nodelico
+/* Cruzzolin · vista previa de web renovada (Nodelico)
    Productos, fotos y precios de referencia: tienda online pública de Cruzzolin al 2/12/2026 (IVA incluido).
-   En la versión real salen del sistema del local y se actualizan solos. Acá el pedido, las charlas,
+   En la web real salen del sistema del local y se actualizan solos. Acá el pedido, las charlas,
    el seguimiento y la cotización son de ejemplo: no se guarda ni se envía nada. */
 (function () {
   'use strict';
@@ -71,7 +71,7 @@
 
   /* Charlas de ejemplo. q = cliente, b = asistente, s = separador, a = adjunto del cliente. */
   var ESCENAS = [
-    { t: 'Precio y stock', d: 'Un instalador pregunta precio y stock a las 7:40, antes de que abra el local. Se lleva el pedido armado a las 8:30.', h: '07:40', m: [
+    { t: 'Precio y stock', d: 'Consultá precio y stock antes de que abramos y pasá a retirar tu pedido ya armado, sin hacer fila.', h: '07:40', m: [
       { q: 'Buen día! Tienen cable unipolar 2,5 IMSA? Necesito 2 rollos de 100 y un disyuntor Schneider' },
       { b: '¡Buen día! Sí, hay stock de los dos.\n• Cable unipolar 2,5 mm IMSA, rollo 100 m: $ 103.414 c/u\n• Disyuntor Easy9 Schneider 2x25 30 mA: desde $ 68.364\nTotal aprox. $ 275.192 con IVA. ¿Te lo dejo armado para retirar? Tengo lugar 8:30 o 9:00.' },
       { q: '8:30 dale. A nombre de Martín' },
@@ -79,7 +79,7 @@
       { s: '8:12' },
       { b: 'Martín, tu pedido C-2481 ya está listo en el mostrador 2. ¡Te esperamos!' }
     ]},
-    { t: 'Cotización de obra', d: 'Una constructora manda la lista a las 21:40. El asistente la ordena y la pasa al comercial de obra; a las 48 h hace el seguimiento solo.', h: '21:40', m: [
+    { t: 'Cotización de obra', d: 'Mandá la lista de tu obra a la noche y a la mañana siguiente tenés la cotización, con número para seguirla.', h: '21:40', m: [
       { q: 'Hola, necesito cotizar esto para una obra en Ituzaingó' },
       { a: 'lista_materiales_obra.pdf · 38 ítems' },
       { b: '¡Hola! Recibí la lista: 38 ítems entre cables, tableros, cañería y luminarias. Se la paso al comercial de obra y mañana antes de las 10 te llega la cotización por acá. ¿A nombre de qué empresa y CUIT la hacemos?' },
@@ -88,7 +88,7 @@
       { s: '48 horas después' },
       { b: 'Hola Laura, ¿pudiste ver la cotización Q-1093? Si querés cambiar cantidades o pasar a otra marca la ajustamos. El precio se mantiene hasta el viernes.' }
     ]},
-    { t: '¿Dónde está mi pedido?', d: 'El cliente pregunta por un envío. El asistente lo consulta y responde con el estado real, sin pasar por un vendedor.', h: '11:05', m: [
+    { t: '¿Dónde está mi pedido?', d: 'Preguntá por tu envío y te decimos al momento cuándo llega. Te avisamos cuando el reparto está cerca.', h: '11:05', m: [
       { q: 'Hola, compré online ayer, pedido 18822. ¿Cuándo llega?' },
       { b: 'Hola, Sofía. Tu pedido 18822 salió hoy a las 9:40 en el reparto Moreno · Merlo. Llega entre las 13 y las 16 h.' },
       { b: 'Te aviso por acá cuando el chofer esté a dos paradas.' },
@@ -96,13 +96,11 @@
       { s: '14:20' },
       { b: 'Sofía, el reparto está a dos paradas de tu casa. Llega en unos 20 minutos.' }
     ]},
-    { t: 'Reclamo', d: 'Si hay un reclamo, enojo o algo fuera de regla, el asistente no discute: abre un caso y lo deriva a una persona del equipo con la información completa.', h: '16:10', m: [
+    { t: 'Reclamo', d: 'Si algo salió mal, lo tomamos con número de caso y una persona del equipo te contesta en el día.', h: '16:10', m: [
       { q: 'Me llegaron 4 cajas y pagué 5. Es la segunda vez que pasa' },
       { b: 'Perdón, Julio, tenés razón en reclamar. Para no hacerte esperar, ¿me mandás una foto del remito?' },
       { a: 'foto_remito.jpg' },
-      { b: 'Gracias. Abrí el caso R-207 con la foto y tu pedido. Ya lo tiene Atención al cliente: una persona del equipo te escribe hoy antes de las 17 h con la solución.' },
-      { s: 'Aviso interno al encargado' },
-      { b: '⚠ Reclamo R-207 · Julio · faltante en entrega (pagó 5 cajas, recibió 4). Cliente molesto, segunda vez. Respuesta prometida: hoy antes de las 17 h.', interno: 1 }
+      { b: 'Gracias. Abrí el caso R-207 con la foto y tu pedido. Ya lo tiene Atención al cliente y te escriben hoy antes de las 17 h con la solución.' }
     ]}
   ];
 
@@ -175,8 +173,8 @@
       CATALOGO.forEach(function (c) { c.items.forEach(function (it) { if (norm(it.n + ' ' + it.m + ' ' + c.cat).indexOf(nq) >= 0) lista.push(it); }); });
       if (!lista.length) {
         var vacio = el('div', 'vacio');
-        vacio.appendChild(el('b', '', 'No está en esta muestra.'));
-        vacio.appendChild(el('span', '', 'En la versión real el WhatsApp busca entre los 40.000 artículos y, si no hay, ofrece una alternativa o lo pasa a un vendedor.'));
+        vacio.appendChild(el('b', '', 'No lo encontramos en esta lista.'));
+        vacio.appendChild(el('span', '', 'Escribinos por WhatsApp: tenemos más de 40.000 artículos y, si no lo hay, te ofrecemos una alternativa.'));
         g.appendChild(vacio); return;
       }
     } else lista = CATALOGO[catActual].items;
@@ -261,7 +259,7 @@
       '<label>Nombre<input id="c-nombre" autocomplete="name" placeholder="Nombre y apellido"></label>' +
       '<label>WhatsApp<input id="c-tel" inputmode="tel" placeholder="11 5555 5555"></label>' +
       '<label>Cortes de cable u observaciones<input id="c-obs" placeholder="Ej.: el 4 mm en 3 tramos de 15 m"></label>' +
-      '<button class="boton boton-amarillo" type="submit">Confirmar pedido de prueba</button>' +
+      '<button class="boton boton-amarillo" type="submit">Confirmar pedido</button>' +
       '<p class="error" id="c-error" role="alert"></p>';
     c.appendChild(f);
     var fr = $('c-franjas'), elegida = null;
@@ -287,7 +285,7 @@
       ok.appendChild(el('p', '', env
         ? 'Te escribimos por WhatsApp con el costo de envío a ' + $('c-loc').value.trim() + ' y el día de entrega.'
         : 'Te lo dejamos armado para ' + elegida.toLowerCase() + '. Te avisamos por WhatsApp apenas esté listo, con el número de mostrador.'));
-      ok.appendChild(el('p', 'aclara', 'Esto es una demo: no se guardó ni se envió nada.'));
+      ok.appendChild(el('p', 'aclara', 'Vista previa: no se guardó ni se envió nada.'));
       c.appendChild(ok);
       pedido = []; actualizar(true);
     };
@@ -335,7 +333,7 @@
       var renglones = lista.split(/\n+/).filter(function (x) { return x.trim(); }).length;
       var ok = $('cot-ok'); ok.innerHTML = ''; ok.hidden = false;
       ok.appendChild(el('b', '', 'Cotización Q-' + (1000 + Math.floor(Math.random() * 900)) + ' · ' + renglones + (renglones === 1 ? ' ítem' : ' ítems')));
-      ok.appendChild(el('span', '', 'Pasa al comercial que atiende a ' + $('cot-tipo').selectedOptions[0].textContent.toLowerCase().replace(/^particular$/, 'particulares') + '. Te avisamos por WhatsApp cuando esté lista y, si en 48 h no la viste, te escribimos para ajustarla. Demo: no se guardó nada.'));
+      ok.appendChild(el('span', '', 'Pasa al comercial que atiende a ' + $('cot-tipo').selectedOptions[0].textContent.toLowerCase().replace(/^particular$/, 'particulares') + '. Te avisamos por WhatsApp cuando esté lista. Vista previa: no se guardó nada.'));
     };
   }
 
