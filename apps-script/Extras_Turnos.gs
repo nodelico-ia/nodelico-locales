@@ -339,7 +339,7 @@ function xtDemos() {
   // Peluquería: Estudio Bruma
   if (L['estudio-bruma']) { const ss = SpreadsheetApp.openById(L['estudio-bruma'].sheet); beMigrar_(ss.getId());
     xtConfig_(ss, { sena_alias: 'estudio.bruma.demo', sena_minutos: 60, sena_desde_min: 90, sena_auto: '20%', gift_montos: '15000, 25000, 40000', gift_vence_dias: 90 });
-    xtServicios_(ss, r => /color|mecha|balay|decolor|alisad|keratin|permanent/i.test(r.Servicio) ? { Consentimiento: 'Sí' } : null);
+    xtServicios_(ss, r => /color|mecha|balay|decolor|alisad|keratin|(^|[^i])permanente/i.test(r.Servicio) ? { Consentimiento: 'Sí' } : null);
     const brush = xtServ_(ss, /brushing|peinado/i) || xtServ_(ss, /corte/i), trat = xtServ_(ss, /tratamiento|hidrat|nutric/i) || brush;
     xtSiVacia_(ss, 'Packs', [{ Pack: 'Pack 4 brushing', Servicio: brush, Sesiones: 4, Precio: 32000, 'Vence (días)': 60, 'Descripción': 'Ideal para eventos o la semana.', Activo: 'Sí' },
       { Pack: 'Pack 3 tratamientos', Servicio: trat, Sesiones: 3, Precio: 45000, 'Vence (días)': 90, 'Descripción': 'Uno por mes para el pelo dañado.', Activo: 'Sí' }], 'Pack');
