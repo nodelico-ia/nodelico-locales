@@ -125,7 +125,7 @@
         ? 'Corte - 40 min - $15.000\nCorte y barba - 1 h - $21.000\nBarba - 30 min - $9.000\nColor o platinado - 90 min - desde $30.000'
         : 'Corte\nCorte de mujer - 45 min - $18.000\nBrushing - 30 min - $9.000\n\nColor\nColor raíz - 90 min - desde $28.000\nMechas - 2 h - desde $45.000');
     $('profesTitulo').textContent = esCancha() ? '¿Qué canchas tenés?' : S.tipo === 'Clases / estudio' ? '¿Quién atiende las sesiones?' : '¿Quiénes atienden?';
-    $('profesAyuda').textContent = esCancha() ? 'Cada cancha tiene su agenda. En el detalle poné el deporte o si es techada.' : S.tipo === 'Clases / estudio' ? 'Solo si cargaste sesiones individuales. Cada persona tiene su agenda.' : (/barber/i.test(S.tipo || '') ? 'Cada persona tiene su agenda. Si atendés solo vos, poné tu nombre.' : 'Cada persona tiene su agenda. En especialidad poné qué hace (ej: uñas, pestañas, cosmetología): al reservar, cada cliente ve solo a quien hace ese servicio. Si atendés solo vos, poné tu nombre.');
+    $('profesAyuda').textContent = esCancha() ? 'Cada cancha tiene su agenda. Elegí el deporte: al reservar, cada cliente ve solo las canchas de su deporte.' : S.tipo === 'Clases / estudio' ? 'Solo si cargaste sesiones individuales. Cada persona tiene su agenda.' : (/barber/i.test(S.tipo || '') ? 'Cada persona tiene su agenda. Si atendés solo vos, poné tu nombre.' : 'Cada persona tiene su agenda. En especialidad poné qué hace (ej: uñas, pestañas, cosmetología): al reservar, cada cliente ve solo a quien hace ese servicio. Si atendés solo vos, poné tu nombre.');
     $('masProfe').textContent = esCancha() ? 'Sumar otra cancha' : 'Sumar otra persona';
     pintarProfes();
     $('horarioAyuda').textContent = rest
@@ -295,11 +295,21 @@
   // ── Profesionales ──
   function pintarProfes() {
     $('profes').innerHTML = S.profes.map(function (p, i) {
-      return '<div class="profe" data-i="' + i + '"><input data-k="nombre" placeholder="' + (esCancha() ? 'Cancha ' + (i + 1) : 'Nombre') + '" maxlength="40" value="' + esc(p.nombre) + '"><input data-k="especialidad" placeholder="' + (esCancha() ? 'Fútbol 5, techada…' : 'Qué hace (ej: uñas y pies)') + '" maxlength="60" value="' + esc(p.especialidad) + '">' +
+      var deporte = esCancha() ? '<select data-k="deporte" aria-label="Deporte"><option value="">Deporte</option>' + DEPORTES.map(function (d) { return '<option' + (d === p.deporte ? ' selected' : '') + '>' + d + '</option>'; }).join('') + '</select>' : '';
+      return '<div class="profe" data-i="' + i + '"><input data-k="nombre" placeholder="' + (esCancha() ? 'Cancha ' + (i + 1) : 'Nombre') + '" maxlength="40" value="' + esc(p.nombre) + '">' + deporte + '<input data-k="' + (esCancha() ? 'detalle' : 'especialidad') + '" placeholder="' + (esCancha() ? 'Detalle (techada, césped…)' : 'Qué hace (ej: uñas y pies)') + '" maxlength="60" value="' + esc(esCancha() ? (p.detalle || '') : p.especialidad) + '">' +
         '<button type="button" aria-label="Quitar"' + (S.profes.length < 2 ? ' hidden' : '') + '>×</button></div>';
     }).join('');
   }
-  $('profes').addEventListener('input', function (e) { var r = e.target.closest('.profe'); S.profes[+r.getAttribute('data-i')][e.target.getAttribute('data-k')] = e.target.value; guardarBorrador(); });
+  // Canchas: el deporte va primero en la especialidad (ej. "Pádel, techada") y de ahí sale el deporte de cada cancha.
+  var DEPORTES = ['Fútbol 5', 'Fútbol 7', 'Fútbol 8', 'Fútbol 11', 'Pádel', 'Tenis', 'Básquet', 'Vóley', 'Hockey', 'Squash'];
+  function alCambiarProfe(e) {
+    var r = e.target.closest('.profe'); if (!r) return;
+    var p = S.profes[+r.getAttribute('data-i')]; p[e.target.getAttribute('data-k')] = e.target.value;
+    if (esCancha()) p.especialidad = [p.deporte, p.detalle].filter(function (x) { return x && x.trim(); }).join(', ');
+    guardarBorrador();
+  }
+  $('profes').addEventListener('input', alCambiarProfe);
+  $('profes').addEventListener('change', alCambiarProfe);
   $('profes').addEventListener('click', function (e) { if (e.target.tagName !== 'BUTTON') return; S.profes.splice(+e.target.closest('.profe').getAttribute('data-i'), 1); pintarProfes(); });
   $('masProfe').onclick = function () { if (S.profes.length < 15) { S.profes.push({ nombre: '', especialidad: '' }); pintarProfes(); } };
 
