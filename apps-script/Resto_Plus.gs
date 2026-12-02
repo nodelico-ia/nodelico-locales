@@ -20,7 +20,8 @@ var RP_ACC = {
   salon_gift: function (b) { return rpGift_(b); },
   salon_gustos: function (b) { return rpGustos_(b); },
   salon_estilo: function (b) { return rpEstilo_(b); },
-  salon_avisos: function (b) { return rpAvisos_(b); }
+  salon_avisos: function (b) { return rpAvisos_(b); },
+  salon_opiniones: function (b) { return rpOpiniones_(b); }
 };
 (function () {
   if (typeof EX_ACCIONES === 'undefined') return;
@@ -385,6 +386,27 @@ function rpGustos_(b) {
   var l = rpGustosLista_(ss);
   return { ok: true, gustos: l, sin: l.filter(function (g) { return !g.hay; }).length };
 }
+// ── Opiniones resueltas: historial para volver a verlas (y pasarlas de nuevo a pendientes) ──
+function rpOpiniones_(b) {
+  var c = exLocal_(b); if (c.error) return { ok: false, error: c.error };
+  var ss = c.ss, op = String(b.op || 'ver');
+  if (!ss.getSheetByName('Opiniones')) return { ok: true, opiniones: [], total: 0 };
+  if (op === 'reabrir') {
+    var id = String(b.id || '').trim(); if (!id) return { ok: false, error: 'Falta la opinión.' };
+    var r = ppLock_(function () {
+      var f = ppLeer_(ss, 'Opiniones').filter(function (x) { return String(x.ID) === id; })[0];
+      if (!f) return { ok: false, error: 'No encontré esa opinión.' };
+      nlActualizar_(ss, 'Opiniones', 'ID', { ID: id, Estado: 'Vista' }, false); return { ok: true };
+    });
+    if (!r.ok) return r;
+  } else if (op !== 'ver') return { ok: false, error: 'Operación no válida.' };
+  var l = ppLeer_(ss, 'Opiniones').filter(function (x) { return x.ID && String(x.Estado || '').trim() === 'Resuelta'; })
+    .map(function (x) { return { id: String(x.ID), t: ppCuando_(x['Fecha y hora']), cuando: String(x['Fecha y hora'] || ''), estrellas: Math.max(0, Math.min(5, Math.round(Number(x.Estrellas) || 0))), comentario: String(x.Comentario || ''), mesa: String(x.Mesa || ''), wa: ppWa_(x.WhatsApp) }; })
+    .sort(function (a, z) { return z.t - a.t; });
+  var porEst = [0, 0, 0, 0, 0, 0]; l.forEach(function (x) { porEst[x.estrellas]++; });
+  var prom = l.length ? Math.round(l.reduce(function (s, x) { return s + x.estrellas; }, 0) / l.length * 10) / 10 : 0;
+  return { ok: true, total: l.length, promedio: prom, porEstrellas: porEst, opiniones: l.slice(0, 300).map(function (x) { delete x.t; return x; }) };
+}
 function rpGustosLista_(ss) {
   if (!ss.getSheetByName('Gustos')) return [];
   return ppLeer_(ss, 'Gustos').filter(function (r) { return String(r.Gusto || '').trim(); }).map(function (r) { return { gusto: String(r.Gusto).trim(), tipo: String(r.Tipo || '').trim(), hay: !/^(no|false)$/i.test(String(r.Hay || '').trim()) }; });
@@ -544,6 +566,7 @@ function rpTrasCambio_(ss, p, b, r) {
 function rpPuede_(p, b) {
   var a = String(b.accion || ''); if (!RP_ACC[a]) return null;
   if (p.rol === 'Dueño' || a === 'salon_avisos') return true;
+  if (a === 'salon_opiniones') return p.rol === 'Encargado' && (p.perms || []).indexOf('opiniones') >= 0;
   var tiene = function (x) { return (p.perms || []).indexOf(x) >= 0; }, op = String(b.op || 'ver');
   if (p.rol === 'Encargado') {
     if (a === 'salon_mozos') return tiene('caja') || tiene('numeros');
@@ -565,6 +588,7 @@ function rpQue_(b, r) {
   if (a === 'salon_gift') return ['Gift card', op === 'crear' ? 'Creó ' + (r && r.creada ? r.creada.codigo : '') + ' por $' + t(b.monto) : op === 'usar' ? 'Usó $' + t(b.monto) + ' de ' + t(b.codigo) : op === 'anular' ? 'Anuló ' + t(b.codigo) : 'Montos: ' + t(b.montos)];
   if (a === 'salon_gustos') return ['Gustos', t(b.gusto) + (op === 'hay' ? (b.hay ? ' hay' : ' sin stock') : ' ' + op)];
   if (a === 'salon_estilo') return ['Estilo', 'Cambió el estilo'];
+  if (a === 'salon_opiniones') return op === 'reabrir' ? ['Opiniones', 'Volvió a pendientes ' + t(b.id)] : null;
   if (a === 'salon_avisos') return ['Avisos', op === 'alta' ? 'Activó avisos en un equipo' : 'Desactivó avisos'];
   return null;
 }
@@ -726,6 +750,39 @@ function rpCliente_() {
     window.scrollTo(0, 0); try { sessionStorage.setItem('tab', t); } catch (x) {}
   };
   try { var guardada = sessionStorage.getItem('tab'); if (CARGAR[guardada] && VE[guardada]) setTimeout(function () { tab(guardada); }, 50); } catch (x) {}
+
+  // ── Opiniones: botón "Ver resueltas" (historial con filtro por estrellas) ──
+  (function () {
+    var h2 = $('t-opiniones') && $('t-opiniones').querySelector('h2'); if (!h2 || !tiene('opiniones')) return;
+    var bar = document.createElement('div'); bar.className = 'acc'; bar.innerHTML = '<button class="btn sec" id="op-res">Ver resueltas</button>';
+    h2.parentNode.insertBefore(bar, h2);
+    var caja = document.createElement('div'); caja.id = 'op-hist'; caja.style.display = 'none'; caja.style.marginTop = '26px';
+    $('t-opiniones').appendChild(caja);
+    var FIL = 0, ULT = null;
+    var est = function (n) { var s = ''; for (var i = 1; i <= 5; i++) s += i <= n ? '★' : '☆'; return s; };
+    function dib(r) {
+      ULT = r;
+      var l = r.opiniones.filter(function (x) { return !FIL || x.estrellas === FIL; });
+      var h = '<h2>Resueltas <b>' + r.total + '</b>' + (r.total ? ' <span class="meta" style="font-weight:600;margin-left:6px">promedio ' + String(r.promedio).replace('.', ',') + ' ★</span>' : '') + '</h2>';
+      if (r.total) h += '<div class="dias" id="op-f" style="margin-bottom:14px"><button data-e="0"' + (FIL ? '' : ' class="on"') + '>Todas</button>' + [5, 4, 3, 2, 1].map(function (n) { return '<button data-e="' + n + '"' + (FIL === n ? ' class="on"' : '') + '>' + n + ' ★ <span style="opacity:.6">' + r.porEstrellas[n] + '</span></button>'; }).join('') + '</div>';
+      h += l.length ? '<div class="grid">' + l.map(function (x) {
+        return '<div class="card"><div class="top"><span class="est">' + est(x.estrellas) + '</span><span class="hora">' + e(x.cuando) + (x.mesa ? ' · Mesa ' + e(x.mesa) : '') + '</span></div>' +
+          (x.comentario ? '<div style="font-size:15px">' + e(x.comentario) + '</div>' : '<div class="meta">Sin comentario</div>') +
+          '<div class="pie"><span class="chip e-Resuelta">Resuelta</span><div class="btns">' + (x.wa ? '<a class="btn sec chico" target="_blank" rel="noopener" href="https://wa.me/' + e(x.wa) + '">WhatsApp</a>' : '') + '<button class="btn sec chico" data-ra="' + e(x.id) + '">Volver a pendientes</button></div></div></div>';
+      }).join('') + '</div>' + (r.total > r.opiniones.length ? '<p class="meta" style="margin-top:10px">Se muestran las últimas ' + r.opiniones.length + '. Las demás están en la planilla, pestaña Opiniones.</p>' : '') :
+        '<div class="vacio">' + (r.total ? 'No hay resueltas con ' + FIL + ' ★.' : 'Todavía no hay opiniones resueltas. Cuando marques una como Resuelta, aparece acá.') + '</div>';
+      caja.innerHTML = h;
+      caja.querySelectorAll('#op-f [data-e]').forEach(function (b) { b.onclick = function () { FIL = +b.getAttribute('data-e'); dib(ULT); }; });
+      caja.querySelectorAll('[data-ra]').forEach(function (b) { b.onclick = function () { b.disabled = true; llamar({ accion: 'salon_opiniones', op: 'reabrir', id: b.getAttribute('data-ra') }, function (x) { dib(x); tostada('Volvió a pendientes'); if (typeof cargarParte === 'function') cargarParte('opiniones'); }); }; });
+    }
+    $('op-res').onclick = function () {
+      var abierto = caja.style.display !== 'none';
+      if (abierto) { caja.style.display = 'none'; this.textContent = 'Ver resueltas'; return; }
+      caja.style.display = ''; this.textContent = 'Ocultar resueltas'; caja.innerHTML = '<div class="vacio">Cargando…</div>';
+      llamar({ accion: 'salon_opiniones' }, dib, 'op-hist');
+      setTimeout(function () { caja.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60);
+    };
+  })();
 
   // ── Mozos y propinas ──
   function dibMozos(r) {
