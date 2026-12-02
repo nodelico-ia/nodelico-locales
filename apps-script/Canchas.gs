@@ -521,7 +521,7 @@ function caClientePanel_() {
       .catch(function () { c.innerHTML = '<div class="err">Sin conexión.</div>'; });
   }
   function pintarCaja() {
-    var c = $('#ca-caja'), t = CJ.tot, h = '';
+    var c = $('#ca-caja'), t = CJ.tot, h = '<div id="ca-mpbar"></div>';
     h += '<div class="ca-kp"><div><small>Canchas</small><b>' + plata(t.cancha) + '</b></div><div><small>Buffet</small><b>' + plata(t.buffet) + '</b></div><div><small>Gastos</small><b>-' + plata(t.gastos) + '</b></div><div><small>Total del día</small><b>' + plata(t.neto) + '</b></div><div><small>Falta cobrar</small><b>' + plata(t.pendiente) + '</b></div></div>';
     var md = Object.keys(t.medios); if (md.length) h += '<div class="stats">' + md.map(function (m) { return '<span>' + esc(m) + ': ' + plata(t.medios[m]) + '</span>'; }).join('') + '</div>';
     h += '<div class="ca-cols"><div><h2>Turnos de ' + esc(CJ.label) + '</h2>';
@@ -535,7 +535,7 @@ function caClientePanel_() {
       h += '<div class="ca-prod">' + CJ.buffet.map(function (p, i) { var sin = p.stock !== null && p.stock - (TK[p.p] || 0) <= 0; return '<button data-pr="' + i + '"' + (sin ? ' disabled' : '') + '><b>' + esc(p.p) + '</b><small>' + plata(p.precio) + (p.stock !== null ? ' · quedan ' + Math.max(0, p.stock - (TK[p.p] || 0)) : '') + '</small></button>'; }).join('') + '</div>';
       var its = Object.keys(TK).filter(function (k) { return TK[k] > 0; }), tot = 0;
       its.forEach(function (k) { var p = CJ.buffet.filter(function (x) { return x.p === k; })[0]; tot += (p ? p.precio : 0) * TK[k]; });
-      if (its.length) h += '<div class="ca-tk">' + its.map(function (k) { return TK[k] + ' × ' + esc(k); }).join('<br>') + '<div style="display:flex;justify-content:space-between;margin-top:6px"><b>Total ' + plata(tot) + '</b><button class="mini" id="ca-tk-x">Vaciar</button></div>' + medios(MED) + '<button class="btn" id="ca-tk-ok">Cobrar venta</button></div>';
+      if (its.length) h += '<div class="ca-tk">' + its.map(function (k) { return TK[k] + ' × ' + esc(k); }).join('<br>') + '<div style="display:flex;justify-content:space-between;margin-top:6px"><b>Total ' + plata(tot) + '</b><button class="mini" id="ca-tk-x">Vaciar</button></div>' + medios(MED) + '<button class="btn" id="ca-tk-ok">Cobrar venta</button>' + (window.NLMP ? '<button class="mp-btn" id="ca-tk-mp">Cobrar con Mercado Pago</button>' : '') + '</div>';
     } else h += '<div class="libre">Cargá los productos en la pestaña Buffet de la planilla (producto, precio y stock).</div>';
     h += '<h2 style="margin-top:14px">Gasto</h2><div class="ca-tk"><div class="dos"><input id="ca-g-c" maxlength="120" placeholder="Ej.: hielo, limpieza"><input id="ca-g-m" inputmode="numeric" placeholder="Monto"></div>' + medios(MED) + '<button class="btn sec" id="ca-g-ok">Anotar gasto</button><div class="err" id="ca-g-err"></div></div>';
     h += '</div></div>';
@@ -548,6 +548,11 @@ function caClientePanel_() {
     c.querySelectorAll('[data-pr]').forEach(function (b) { b.onclick = function () { var p = CJ.buffet[+b.dataset.pr]; TK[p.p] = (TK[p.p] || 0) + 1; pintarCaja(); }; });
     c.querySelectorAll('.ca-tk').forEach(function (x) { bindMed(x, function (m) { MED = m; }); });
     if ($('#ca-tk-x')) $('#ca-tk-x').onclick = function () { TK = {}; pintarCaja(); };
+    if (window.NLMP) NLMP.barra($('#ca-mpbar'));
+    if ($('#ca-tk-mp')) $('#ca-tk-mp').onclick = function () {
+      var its = Object.keys(TK).filter(function (k) { return TK[k] > 0; }).map(function (k) { return { p: k, n: TK[k] }; });
+      NLMP.cobrar({ titulo: its.map(function (x) { return x.n + ' × ' + x.p; }).join(', '), datos: { items: its } }, function () { TK = {}; caja(); });
+    };
     if ($('#ca-tk-ok')) $('#ca-tk-ok').onclick = function () {
       var b = this; b.disabled = true;
       api({ accion: 'panel_ca_venta', fecha: dia, medio: MED, items: Object.keys(TK).filter(function (k) { return TK[k] > 0; }).map(function (k) { return { p: k, n: TK[k] }; }) })
@@ -568,7 +573,8 @@ function caClientePanel_() {
     var m = MED;
     modal('<h3>Cobrar ' + esc(x.hora + ' · ' + x.cancha) + '</h3><div class="ca-res">' + esc((x.nombre || '') + (x.precio ? '\nPrecio: ' + plata(x.precio) : '') + (x.cobrado ? '\nYa cobrado: ' + plata(x.cobrado) : '')) + '</div>' +
       '<div class="campo"><span>Monto</span><input id="cb-m" inputmode="numeric" value="' + Math.max(0, (x.precio || 0) - (x.cobrado || 0)) + '"></div>' + medios(m) +
-      '<div class="err" id="cb-err"></div><div class="pie"><button class="btn sec" data-cerrar>Cancelar</button><button class="btn" id="cb-ok">Cobrar</button></div>');
+      '<div class="err" id="cb-err"></div><div class="pie"><button class="btn sec" data-cerrar>Cancelar</button><button class="btn" id="cb-ok">Cobrar</button></div>' + (window.NLMP ? '<button class="mp-btn" id="cb-mp">Cobrar con Mercado Pago</button>' : ''));
+    if ($('#cb-mp')) $('#cb-mp').onclick = function () { var mo = +String($('#cb-m').value || '').replace(/[^0-9]/g, '') || 0; cerrar(); NLMP.cobrar({ titulo: x.hora + ' · ' + x.cancha + (x.nombre ? ' · ' + x.nombre : ''), datos: { turno: x.id, monto: mo } }, function () { caja(); }); };
     bindMed($('#ca-mc'), function (v) { m = v; MED = v; });
     $('#cb-ok').onclick = function () { var b = this; b.disabled = true; api({ accion: 'panel_ca_cobrar', id: x.id, monto: $('#cb-m').value, medio: m }).then(function (r) { b.disabled = false; if (!r.ok) { $('#cb-err').textContent = r.error; return; } cerrar(); caja(); }); };
   }

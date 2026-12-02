@@ -58,8 +58,8 @@ function xtBotTurno_(r, D, serv) {
     error: 'Este servicio pide aceptar el consentimiento. Pasale el texto, y si acepta, volvé a llamar con consentimiento = sí.' });
   if (r.ok && r.sena) {
     const link = /^https:\/\//i.test(String(D.cfg.sena_link || '').trim()) ? String(D.cfg.sena_link).trim() : '';
-    return Object.assign({}, r, { estado: 'Seña pendiente', sena_monto: tuPlata_(r.sena), sena_alias: String(D.cfg.sena_alias || '').trim(), sena_link: link,
-      sena_minutos: beMinutosSena_(D.cfg), aviso_sena: 'El turno queda reservado ' + beMinutosSena_(D.cfg) + ' minutos hasta que llegue la seña. Pedile el comprobante por este chat.' });
+    return Object.assign({}, r, { estado: 'Seña pendiente', sena_monto: tuPlata_(r.sena), sena_alias: String(D.cfg.sena_alias || '').trim(), sena_link: r.pago || link, sena_auto: !!(r.pago && r.pago !== link),
+      sena_minutos: beMinutosSena_(D.cfg), aviso_sena: (r.pago && r.pago !== link ? 'Mandale el link de pago de la seña: si paga con ese link, el turno se confirma solo y no hace falta comprobante. ' : '') + 'El turno queda reservado ' + beMinutosSena_(D.cfg) + ' minutos hasta que llegue la seña.' + (r.pago && r.pago !== link ? ' Si prefiere transferir, pedile el comprobante por este chat.' : ' Pedile el comprobante por este chat.') });
   }
   if (r.ok) r.sena = 0;
   if (r.ok && S.cons) r.consentimiento = 'aceptado';

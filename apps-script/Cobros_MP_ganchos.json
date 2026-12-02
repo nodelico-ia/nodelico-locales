@@ -1,0 +1,37 @@
+[
+ [
+  "MiLocal_Ideas.gs",
+  "  if (q.ml === 'mp') return mlWebhookMp_(e, b || {});\n",
+  "  if (typeof mpInterceptar_ === 'function') { const mpc = mpInterceptar_(e, b || {}); if (mpc) return mpc; } // Cobros_MP.gs\n  if (q.ml === 'mp') return mlWebhookMp_(e, b || {});\n"
+ ],
+ [
+  "Turnos_Local.gs",
+  "  if (typeof caManejar_ === 'function') { const ra = caManejar_(q, b, T, ss, D, L, lock); if (ra) return ra; } // Canchas.gs\n",
+  "  if (typeof mpManejar_ === 'function') { const rm = mpManejar_(q, b, T, ss, D, L, lock); if (rm) return rm; } // Cobros_MP.gs\n  if (typeof caManejar_ === 'function') { const ra = caManejar_(q, b, T, ss, D, L, lock); if (ra) return ra; } // Canchas.gs\n"
+ ],
+ [
+  "Turnos_Local.gs",
+  "pago: beLinkPago_(cfg, S, !!(panel || cambio)),",
+  "pago: (typeof mpSenaLink_ === 'function' && mpSenaLink_(ss, D, L, S, id, nombre, !!(panel || cambio))) || beLinkPago_(cfg, S, !!(panel || cambio)),"
+ ],
+ [
+  "Turnos_Local.gs",
+  "${typeof xtPanelUi_ === 'function' ? xtPanelUi_(D, L, k) : ''}</body></html>`;",
+  "${typeof xtPanelUi_ === 'function' ? xtPanelUi_(D, L, k) : ''}${typeof mpPanelUi_ === 'function' ? mpPanelUi_(D, L, k) : ''}</body></html>`;"
+ ],
+ [
+  "Extras_Turnos.gs",
+  "sena_alias: String(D.cfg.sena_alias || '').trim(), sena_link: link,",
+  "sena_alias: String(D.cfg.sena_alias || '').trim(), sena_link: r.pago || link, sena_auto: !!(r.pago && r.pago !== link),"
+ ],
+ [
+  "Extras_Turnos.gs",
+  "aviso_sena: 'El turno queda reservado ' + beMinutosSena_(D.cfg) + ' minutos hasta que llegue la seña. Pedile el comprobante por este chat.' });",
+  "aviso_sena: (r.pago && r.pago !== link ? 'Mandale el link de pago de la seña: si paga con ese link, el turno se confirma solo y no hace falta comprobante. ' : '') + 'El turno queda reservado ' + beMinutosSena_(D.cfg) + ' minutos hasta que llegue la seña.' + (r.pago && r.pago !== link ? ' Si prefiere transferir, pedile el comprobante por este chat.' : ' Pedile el comprobante por este chat.') });"
+ ],
+ [
+  "Caja_Turnos.gs",
+  "var PRO=CJC.rol==='Profesional',CJ={",
+  "window.CJX=function(){return CJ};var PRO=CJC.rol==='Profesional',CJ={"
+ ]
+]
