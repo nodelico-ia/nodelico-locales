@@ -71,7 +71,7 @@
   // le avisa a Cloudflare para que actualice la copia rápida enseguida.
   window.nlAvisarCambios = function (slug) {
     var f0 = window.fetch, espera = null;
-    var PUBLICO = /stock|plato|foto|carta|menu|promo|horario|ajuste|precio|servicio|profesional|novedad|config/;
+    var PUBLICO = /stock|plato|foto|carta|menu|promo|horario|ajuste|precio|servicio|profesional|novedad|config|estilo|gusto|gift|compras/;
     window.fetch = function (u, o) {
       var pr = f0.apply(this, arguments);
       try {

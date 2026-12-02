@@ -102,10 +102,70 @@ async function pedirRefresco(url, env, ctx) {
   return json({ ok: true });
 }
 
+
+// 3) Avisos del panel (Web Push, gratis). /_n/push/clave da la clave pública (se crea una sola vez y queda en KV).
+//    /_n/push recibe { subs, msg } desde Apps Script, cifra el mensaje (RFC 8291) y lo manda con VAPID (RFC 8292).
+const PUSH_HOSTS = /(^|\.)(fcm\.googleapis\.com|push\.services\.mozilla\.com|push\.apple\.com|notify\.windows\.com|android\.googleapis\.com)$/;
+const b64u = a => btoa(String.fromCharCode(...new Uint8Array(a))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const deB64u = s => { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return Uint8Array.from(atob(s), c => c.charCodeAt(0)); };
+const unir = (...l) => { const n = l.reduce((s, x) => s + x.length, 0), o = new Uint8Array(n); let i = 0; for (const x of l) { o.set(x, i); i += x.length; } return o; };
+const txt = s => new TextEncoder().encode(s);
+
+async function vapid(env) {
+  const g = await env.PAGINAS.get('vapid', { type: 'json' });
+  if (g) return g;
+  const k = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+  const priv = await crypto.subtle.exportKey('jwk', k.privateKey), pub = b64u(await crypto.subtle.exportKey('raw', k.publicKey));
+  const v = { priv, pub };
+  await env.PAGINAS.put('vapid', JSON.stringify(v));
+  return v;
+}
+async function hkdf(sal, ikm, info, largo) {
+  const k = await crypto.subtle.importKey('raw', ikm, 'HKDF', false, ['deriveBits']);
+  return new Uint8Array(await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: sal, info }, k, largo * 8));
+}
+async function cifrar(sub, cuerpo) {
+  const uaPub = deB64u(sub.keys.p256dh), auth = deB64u(sub.keys.auth);
+  const as = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
+  const asPub = new Uint8Array(await crypto.subtle.exportKey('raw', as.publicKey));
+  const uaKey = await crypto.subtle.importKey('raw', uaPub, { name: 'ECDH', namedCurve: 'P-256' }, false, []);
+  const ecdh = new Uint8Array(await crypto.subtle.deriveBits({ name: 'ECDH', public: uaKey }, as.privateKey, 256));
+  const ikm = await hkdf(auth, ecdh, unir(txt('WebPush: info\0'), uaPub, asPub), 32);
+  const sal = crypto.getRandomValues(new Uint8Array(16));
+  const cek = await hkdf(sal, ikm, txt('Content-Encoding: aes128gcm\0'), 16), nonce = await hkdf(sal, ikm, txt('Content-Encoding: nonce\0'), 12);
+  const k = await crypto.subtle.importKey('raw', cek, 'AES-GCM', false, ['encrypt']);
+  const datos = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: nonce }, k, unir(txt(cuerpo), new Uint8Array([2]))));
+  const rs = new Uint8Array([0, 0, 16, 0]);
+  return unir(sal, rs, new Uint8Array([asPub.length]), asPub, datos);
+}
+async function jwt(v, aud) {
+  const k = await crypto.subtle.importKey('jwk', v.priv, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+  const h = b64u(txt(JSON.stringify({ typ: 'JWT', alg: 'ES256' }))), p = b64u(txt(JSON.stringify({ aud, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: 'mailto:contacto@nodelico.com' })));
+  const firma = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, k, txt(h + '.' + p));
+  return h + '.' + p + '.' + b64u(firma);
+}
+async function empujar(req, env) {
+  const v = await vapid(env), o = await req.json().catch(() => ({}));
+  const subs = (o.subs || []).slice(0, 50), cuerpo = JSON.stringify(o.msg || {}).slice(0, 3000), out = [];
+  for (const s of subs) {
+    try {
+      const u = new URL(s.endpoint);
+      if (u.protocol !== 'https:' || !PUSH_HOSTS.test(u.hostname)) { out.push({ endpoint: s.endpoint, status: 400 }); continue; }
+      const r = await fetch(s.endpoint, { method: 'POST', body: await cifrar(s, cuerpo), headers: {
+        'content-encoding': 'aes128gcm', 'content-type': 'application/octet-stream', ttl: '3600', urgency: 'high',
+        authorization: 'vapid t=' + (await jwt(v, u.origin)) + ', k=' + v.pub } });
+      out.push({ endpoint: s.endpoint, status: r.status });
+    } catch (e) { out.push({ endpoint: s.endpoint, status: 0 }); }
+  }
+  return json({ ok: true, resultados: out });
+}
+
 export default {
   async fetch(req, env, ctx) {
     const u = new URL(req.url); const host = u.hostname;
     if (host === 'www.nodelico.com') return Response.redirect('https://nodelico.com' + u.pathname + u.search, 301);
+    if (u.pathname === '/_n/push/clave') return json({ clave: (await vapid(env)).pub });
+    if (u.pathname === '/_n/push' && req.method === 'POST') { try { return await empujar(req, env); } catch (e) { return json({ ok: false, error: 'fallo' }); } }
     if (u.pathname === '/_n/pagina' || u.pathname === '/_n/refrescar') {
       if (req.method === 'OPTIONS') return new Response(null, { headers: Object.assign({ 'access-control-allow-methods': 'GET' }, CORS) });
       try {
