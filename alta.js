@@ -123,7 +123,7 @@
         ? 'Corte - 40 min - $15.000\nCorte y barba - 1 h - $21.000\nBarba - 30 min - $9.000\nColor o platinado - 90 min - desde $30.000'
         : 'Corte\nCorte de mujer - 45 min - $18.000\nBrushing - 30 min - $9.000\n\nColor\nColor raíz - 90 min - desde $28.000\nMechas - 2 h - desde $45.000');
     $('profesTitulo').textContent = esCancha() ? '¿Qué canchas tenés?' : S.tipo === 'Clases / estudio' ? '¿Quién atiende las sesiones?' : '¿Quiénes atienden?';
-    $('profesAyuda').textContent = esCancha() ? 'Cada cancha tiene su agenda. En el detalle poné el deporte o si es techada.' : S.tipo === 'Clases / estudio' ? 'Solo si cargaste sesiones individuales. Cada persona tiene su agenda.' : 'Cada persona tiene su agenda. Si atendés solo vos, poné tu nombre.';
+    $('profesAyuda').textContent = esCancha() ? 'Cada cancha tiene su agenda. En el detalle poné el deporte o si es techada.' : S.tipo === 'Clases / estudio' ? 'Solo si cargaste sesiones individuales. Cada persona tiene su agenda.' : (/barber/i.test(S.tipo || '') ? 'Cada persona tiene su agenda. Si atendés solo vos, poné tu nombre.' : 'Cada persona tiene su agenda. En especialidad poné qué hace (ej: uñas, pestañas, cosmetología): al reservar, cada cliente ve solo a quien hace ese servicio. Si atendés solo vos, poné tu nombre.');
     $('masProfe').textContent = esCancha() ? 'Sumar otra cancha' : 'Sumar otra persona';
     pintarProfes();
     $('horarioAyuda').textContent = rest
@@ -293,7 +293,7 @@
   // ── Profesionales ──
   function pintarProfes() {
     $('profes').innerHTML = S.profes.map(function (p, i) {
-      return '<div class="profe" data-i="' + i + '"><input data-k="nombre" placeholder="' + (esCancha() ? 'Cancha ' + (i + 1) : 'Nombre') + '" maxlength="40" value="' + esc(p.nombre) + '"><input data-k="especialidad" placeholder="' + (esCancha() ? 'Fútbol 5, techada…' : 'Especialidad') + '" maxlength="60" value="' + esc(p.especialidad) + '">' +
+      return '<div class="profe" data-i="' + i + '"><input data-k="nombre" placeholder="' + (esCancha() ? 'Cancha ' + (i + 1) : 'Nombre') + '" maxlength="40" value="' + esc(p.nombre) + '"><input data-k="especialidad" placeholder="' + (esCancha() ? 'Fútbol 5, techada…' : 'Qué hace (ej: uñas y pies)') + '" maxlength="60" value="' + esc(p.especialidad) + '">' +
         '<button type="button" aria-label="Quitar"' + (S.profes.length < 2 ? ' hidden' : '') + '>×</button></div>';
     }).join('');
   }
