@@ -3,9 +3,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FBF7F1"><title>Panel</title>
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://script.google.com"><link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <link rel="stylesheet" href="estilo.css"></head>
 <body><div id="nl-cargando"><div class="punto"></div><b>Abriendo el panel</b><small>Un segundo…</small></div>
-<script src="cargar.js?v=2"></script>
+<script src="cargar.js?v=3"></script>
 <script>
 // Guarda local y código en este equipo para que el ícono instalado abra directo.
 var p = new URLSearchParams(location.search), g = {};
@@ -18,6 +19,7 @@ if (!p.get('vista')) p.set('vista', 'salon');
 if (!p.get('l')) document.getElementById('nl-cargando').innerHTML = '<b>Falta el local</b><small>Abrí el link del panel que te pasamos por primera vez.</small>';
 else {
   if (p.get('vista') === 'salon') try { localStorage.setItem('nl_panel', JSON.stringify({ l: p.get('l'), k: p.get('k') || '' })); } catch (e) {}
-  nlCargar(p, function (h) { return h.replace(/<link rel="manifest"[^>]*>/, '<link rel="manifest" href="manifest.webmanifest">'); });
+  nlAvisarCambios(p.get('l'));
+  nlCargar(p, function (h) { return h.replace(/<link rel="manifest"[^>]*>/, '<link rel="manifest" href="manifest.webmanifest">'); }, { recordar: true });
 }
 </script></body></html>
