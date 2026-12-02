@@ -1,0 +1,47 @@
+[
+ [
+  "tl",
+  "  return { cfg, profes, servicios, barber:",
+  "  const OUT = { cfg, profes, servicios, barber:"
+ ],
+ [
+  "tl",
+  "};\n}\n// Ocupado por profesional y día",
+  "};\n  if (OUT.cancha && typeof caDatos_ === 'function') caDatos_(OUT, ss); // Canchas.gs\n  return OUT;\n}\n// Ocupado por profesional y día"
+ ],
+ [
+  "tl",
+  "  const bloq = [];\n  nlLeer_(ss, 'Fechas_Especiales')",
+  "  if (typeof caFijosOcupado_ === 'function') caFijosOcupado_(ss, desde, hasta, add); // Canchas.gs: turnos fijos\n  const bloq = [];\n  nlLeer_(ss, 'Fechas_Especiales')"
+ ],
+ [
+  "tl",
+  "if (typeof beManejar_ === 'function') { const rb = beManejar_(q, b, T, ss, D, L, lock); if (rb) return rb; } // Belleza.gs",
+  "if (typeof beManejar_ === 'function') { const rb = beManejar_(q, b, T, ss, D, L, lock); if (rb) return rb; } // Belleza.gs\n  if (typeof caManejar_ === 'function') { const ra = caManejar_(q, b, T, ss, D, L, lock); if (ra) return ra; } // Canchas.gs"
+ ],
+ [
+  "tl",
+  "return { resp: { ok: true, dias: tuDisponible_(D, O, String(b.servicio || ''), String(b.profesional || ''), dias) } };",
+  "const out = tuDisponible_(D, O, String(b.servicio || ''), String(b.profesional || ''), dias);\n    if (D.cancha && typeof caSlots_ === 'function') caSlots_(D, String(b.servicio || ''), out); // Canchas.gs\n    return { resp: { ok: true, dias: out } };"
+ ],
+ [
+  "tl",
+  "    if (!iso || hora < 0) return { resp: { ok: false, error: 'Elegí día y horario.' } };",
+  "    if (!iso || hora < 0) return { resp: { ok: false, error: 'Elegí día y horario.' } };\n    if (D.cancha && typeof caPrecio_ === 'function') S = caPrecio_(D, S, iso, hora); // Canchas.gs: precio por horario"
+ ],
+ [
+  "tl",
+  "if(D.mi){pintarMi();if(!location.hash)location.hash='#mi'}\nvista();\n</script>",
+  "if(D.mi){pintarMi();if(!location.hash)location.hash='#mi'}\n${D.cancha && typeof caPaginaJs_ === 'function' ? caPaginaJs_(D) : ''}\nvista();\n</script>"
+ ],
+ [
+  "tl",
+  "</script>${TU_BOT_UI}${TM.panelUi || ''}</body></html>",
+  "</script>${TU_BOT_UI}${TM.panelUi || ''}${D.cancha && typeof caPanelUi_ === 'function' ? caPanelUi_(D, L, k) : ''}</body></html>"
+ ],
+ [
+  "bot",
+  "  if (fechas.length) lineas.push('\\nDÍAS O HORAS BLOQUEADOS\\n' + fechas.join('\\n'));",
+  "  if (fechas.length) lineas.push('\\nDÍAS O HORAS BLOQUEADOS\\n' + fechas.join('\\n'));\n  if (D.cancha && typeof caBotContexto_ === 'function') lineas.push(caBotContexto_(D, ss)); // Canchas.gs"
+ ]
+]
