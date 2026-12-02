@@ -116,3 +116,12 @@ a{color:var(--acento)}
 .pago input:checked+span{border-color:var(--acento);background:var(--acento);color:#fff}
 .pago input:focus-visible+span{outline:2px solid var(--acento);outline-offset:2px}
 .pagos+input{margin-top:10px}
+.estilos{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+@media(min-width:520px){.estilos{grid-template-columns:repeat(4,1fr)}}
+.estilo{position:relative;cursor:pointer}
+.estilo input{position:absolute;opacity:0;width:1px;height:1px}
+.estilo span{display:flex;align-items:center;gap:10px;min-height:48px;padding:8px 12px;border:1px solid var(--linea);border-radius:12px;background:var(--campo);font-size:14px}
+.estilo i{flex:none;width:24px;height:24px;border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.08)}
+.estilo b{font-weight:500}
+.estilo input:checked+span{border-color:var(--acento);box-shadow:0 0 0 1px var(--acento) inset}
+.estilo input:focus-visible+span{outline:2px solid var(--acento);outline-offset:2px}

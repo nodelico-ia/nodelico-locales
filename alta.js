@@ -88,6 +88,7 @@
     b.onclick = function () { elegirRubro(b.getAttribute('data-rubro'), b.getAttribute('data-tipo') || ''); };
   });
   $('tipo').onchange = function () { S.tipo = this.value; prepararRubro(); };
+  [].forEach.call(document.querySelectorAll('#estilos input'), function (r) { r.onchange = function () { $('tema').value = r.value; }; });
 
   function prepararRubro() {
     var rest = S.rubro === 'restaurante';
@@ -95,6 +96,7 @@
     if (solo()) { $('fidelizacion').checked = true; sync(); }
     $('bloqueProfes').hidden = rest;
     $('bloqueClases').hidden = !esClases();
+    $('bloqueEstilo').hidden = rest || solo();
     if (S.tipo === 'Clases / estudio') { var sb = document.querySelector('[data-paso="lista"] .subir'); sb.parentNode.insertBefore($('bloqueClases'), sb); }
     else $('bloqueProfes').parentNode.insertBefore($('bloqueClases'), $('bloqueProfes'));
     $('clasesAyuda').textContent = S.tipo === 'Masajes / terapias' ? 'Opcional: si además das clases grupales (yoga, meditación…), cargalas acá con su cupo.' : 'Una fila por clase de la semana, con su cupo. Si la misma clase se da en dos horarios, cargala dos veces.';
@@ -376,7 +378,7 @@
   // ── Datos y resumen ──
   var CAMPOS = ['nombre', 'direccion', 'link_maps', 'instagram', 'whatsapp_local', 'telefono_encargado', 'responsable', 'email', 'lista', 'intervalo',
     'reservas', 'delivery', 'retiro', 'pedido_mesa', 'mesas', 'costo_envio', 'pedido_minimo', 'zona_envio', 'demora', 'alias_pago', 'medios_pago',
-    'fidelizacion', 'fidelizacion_meta', 'fidelizacion_premio', 'link_resena', 'clases_codigo_si', 'clases_pack', 'acepta'];
+    'fidelizacion', 'fidelizacion_meta', 'fidelizacion_premio', 'link_resena', 'clases_codigo_si', 'clases_pack', 'tema', 'acepta'];
   function datos() {
     var d = { rubro: S.rubro, tipo: S.tipo, horario: S.horario, profesionales: S.profes.filter(function (p) { return p.nombre.trim(); }) };
     CAMPOS.forEach(function (k) { var el = $(k); d[k] = el.type === 'checkbox' ? el.checked : el.value.trim(); });
@@ -384,6 +386,7 @@
     if (solo()) d.lista = '';
     d.clases = esClases() ? S.clases.filter(function (c) { return c.clase.trim(); }) : [];
     if (!esClases()) d.clases_codigo_si = d.clases_pack = false;
+    if (S.rubro !== 'turnos') d.tema = '';
     return d;
   }
   function pintarResumen() {
@@ -398,6 +401,7 @@
     if (S.rubro === 'turnos' && (items.length || !esClases())) filas.push(['Equipo', d.profesionales.map(function (p) { return p.nombre; }).join(', ')]);
     if (esClases() && d.clases.length) filas.push(['Clases', d.clases.length + (d.clases.length === 1 ? ' clase por semana' : ' clases por semana') + (d.clases_codigo_si ? ' · solo con código' : '') + (d.clases_pack ? ' · con packs' : '')]);
     filas.push(['Funciones', fun]);
+    if (S.rubro === 'turnos' && d.tema) { var et = document.querySelector('#estilos input:checked'); filas.push(['Estilo', et ? et.parentNode.textContent.trim() : d.tema]); }
     if (d.fidelizacion) filas.push(['Tarjeta', d.fidelizacion_meta + ' visitas' + (d.fidelizacion_premio ? ' · ' + d.fidelizacion_premio : '')]);
     $('resumen').innerHTML = filas.map(function (f) { return '<dt>' + esc(f[0]) + '</dt><dd>' + esc(f[1]) + '</dd>'; }).join('');
   }
@@ -416,6 +420,7 @@
       if (b.clases && b.clases.length) S.clases = b.clases;
       if (d.rubro) elegirRubro(d.rubro, d.tipo);
       if (d.medios_pago) marcarMedios(d.medios_pago);
+      if (d.tema) [].forEach.call(document.querySelectorAll('#estilos input'), function (r) { r.checked = r.value === d.tema; });
     } catch (e) {}
   }
 
