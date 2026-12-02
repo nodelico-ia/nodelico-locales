@@ -127,6 +127,19 @@
         <label class="campo"><span>Premio</span><input id="fidelizacion_premio" maxlength="100" placeholder="Ej.: un postre de regalo"></label>
       </div>
     </div>
+    <div class="campo" id="bloqueEstilo" hidden><span>Estilo de tu página</span><small style="margin:0 0 8px">Colores y letra de tu página de turnos y de tu panel. Después lo cambiás cuando quieras desde el panel, botón «Estilo».</small>
+      <div class="estilos" id="estilos">
+        <label class="estilo"><input type="radio" name="tema" value="" checked><span><i style="background:linear-gradient(135deg,#2B2622 50%,#8E5A6B 50%)"></i><b>Según el rubro</b></span></label>
+        <label class="estilo"><input type="radio" name="tema" value="rosa"><span><i style="background:linear-gradient(135deg,#F1D6D6 50%,#A35B6B 50%)"></i><b>Rosa nude</b></span></label>
+        <label class="estilo"><input type="radio" name="tema" value="cereza"><span><i style="background:linear-gradient(135deg,#4A1B28 50%,#E7AEB9 50%)"></i><b>Cereza</b></span></label>
+        <label class="estilo"><input type="radio" name="tema" value="lavanda"><span><i style="background:linear-gradient(135deg,#E2DAF0 50%,#735F9E 50%)"></i><b>Lavanda</b></span></label>
+        <label class="estilo"><input type="radio" name="tema" value="durazno"><span><i style="background:linear-gradient(135deg,#F6D9C6 50%,#A85F45 50%)"></i><b>Durazno</b></span></label>
+        <label class="estilo"><input type="radio" name="tema" value="salvia"><span><i style="background:linear-gradient(135deg,#E3EADF 50%,#5F7D66 50%)"></i><b>Salvia</b></span></label>
+        <label class="estilo"><input type="radio" name="tema" value="minimal"><span><i style="background:linear-gradient(135deg,#FFFFFF 50%,#141414 50%)"></i><b>Minimal</b></span></label>
+        <label class="estilo"><input type="radio" name="tema" value="noche"><span><i style="background:linear-gradient(135deg,#1A1518 50%,#D9A79B 50%)"></i><b>Noche</b></span></label>
+      </div>
+      <input type="hidden" id="tema" value="">
+    </div>
     <label class="campo"><span>Link para dejar reseña en Google <i>opcional</i></span><input id="link_resena" type="url" inputmode="url" placeholder="https://g.page/r/…"><small>Se ofrece a todos por igual, sin premios: así lo pide Google.</small></label>
     <div class="acciones"><button class="btn sec" data-atras>Atrás</button><button class="btn" data-sig>Seguir</button></div>
   </section>
