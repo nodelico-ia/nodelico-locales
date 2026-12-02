@@ -344,12 +344,12 @@ function caPanelUi_(D, L, k) {
   const css = `<style>
 .ca-sec{max-width:1100px}.ca-sec h2{font-size:15px;margin:4px 0 6px}.ca-sec p.ay{font-size:13px;color:var(--mut);margin-bottom:10px}
 .ca-grid{overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--card);max-height:72vh}
-.ca-grid table{border-collapse:separate;border-spacing:0;width:100%;min-width:520px;font-size:12.5px}
+.ca-grid table{border-collapse:separate;border-spacing:0;width:100%;min-width:520px;font-size:12.5px;table-layout:fixed}.ca-grid th:first-child{width:56px}
 .ca-grid th{position:sticky;top:0;background:#FBF8F4;z-index:2;padding:8px 6px;border-bottom:1px solid var(--line);font-size:12px;text-align:left}.ca-grid th small{display:block;font-weight:500;color:var(--mut)}
 .ca-grid td{border-bottom:1px solid #EEE9E2;border-left:1px solid #EEE9E2;height:30px;padding:2px;vertical-align:top}
 .ca-grid td.h{position:sticky;left:0;background:#FBF8F4;z-index:1;font-weight:600;color:var(--mut);width:56px;border-left:0;padding:4px 6px}
 .ca-grid td.cerr{background:repeating-linear-gradient(135deg,#F5F2EE 0 6px,#EFEBE6 6px 12px)}.ca-grid td.bl{background:#ECE8E3}
-.ca-grid button.lib{width:100%;height:100%;min-height:26px;border-radius:7px;color:transparent;font-size:16px}.ca-grid button.lib:hover{background:var(--acc2);color:var(--acc)}
+.ca-grid button.lib{width:100%;height:100%;min-height:26px;border-radius:7px;color:#DDD6CC;font-size:15px}.ca-grid button.lib:hover{background:var(--acc2);color:var(--acc)}
 .ca-t{display:block;width:100%;height:100%;text-align:left;border-radius:8px;padding:5px 7px;background:#DCE8F7;color:#1D3F6B;font-size:12px;line-height:1.25;overflow:hidden}
 .ca-t b{display:block;font-size:12.5px}.ca-t.Llegó{background:#DDEFD8;color:#245A2E}.ca-t.No{background:#F8D9D4;color:#83261B}.ca-t.Seña{background:#FBEBC8;color:#6E4700}.ca-t.fijo{box-shadow:inset 3px 0 0 var(--acc)}
 .ca-ley{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin:8px 0}.ca-ley i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
@@ -379,7 +379,14 @@ function caClientePanel_() {
     var b = document.createElement('button'); b.dataset.ca = x[0]; b.textContent = x[1]; ag.parentNode.insertBefore(b, ag.nextSibling);
     b.onclick = function () { mostrar(x[0]); };
   });
-  tabs.querySelectorAll('button:not([data-ca])').forEach(function (b) { b.addEventListener('click', function () { vis = null; ['grilla', 'fijos', 'caja'].forEach(function (id) { $('#ca-' + id).style.display = 'none'; }); tabs.querySelectorAll('[data-ca]').forEach(function (x) { x.classList.remove('on'); }); }); });
+  // Después de que cargan los otros agregados del panel: sus pestañas también esconden las nuestras, y la "Caja" general
+  // se oculta porque en canchas la reemplaza esta (canchas + buffet + gastos).
+  setTimeout(function () {
+    tabs.querySelectorAll('button:not([data-ca])').forEach(function (b) {
+      if (b.textContent.trim() === 'Caja') { b.style.display = 'none'; return; }
+      b.addEventListener('click', function () { vis = null; ['grilla', 'fijos', 'caja'].forEach(function (id) { $('#ca-' + id).style.display = 'none'; }); tabs.querySelectorAll('[data-ca]').forEach(function (x) { x.classList.remove('on'); }); });
+    });
+  }, 0);
   function mostrar(id) {
     vis = id;
     tabs.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x.dataset.ca === id); });
