@@ -658,3 +658,25 @@ function cxPaginaJs_() {
   }
   mirar(); setInterval(mirar, 1200);
 }
+
+// ── Demo (solo editor): arma Cobros en Estudio Lumbre con cuotas, tarifas y algunos cobros ficticios ──
+function demoCobrosClases() {
+  const ss = SpreadsheetApp.openById(nlProp_('CLASES_DEMO_ID')), hoy = tuHoy_(), mes = cxMes_(hoy);
+  Logger.log('preparar: ' + (cxPreparar_(ss) || 'ya estaba'));
+  nlActualizar_(ss, 'Configuración', 'Clave', { Clave: 'clases_cobro_alias', Valor: 'estudio.lumbre.demo' }, false);
+  const cuotas = { '5491100000701': 0, '5491100000702': 0, '5491100000703': 42000, '5491100000704': 35000, '5491100000705': 35000, '5491100000706': 0, '5491100000707': 30000 };
+  Object.keys(cuotas).forEach(w => clGuardarAlumno_(ss, { WhatsApp: w, 'Cuota mensual': cuotas[w] || '' }));
+  const tar = { 'Inés': '9000', 'Lola': '1800 por alumno', 'Paz': '15000', 'Tomás': '7000' }, sh = ss.getSheetByName('Clases'), cT = nlEncabezados_(sh).indexOf('Pago al profe') + 1;
+  nlLeer_(ss, 'Clases').forEach(r => { const t = tar[String(r['Profesor/a'] || '').trim()]; if (t) sh.getRange(r.row_number, cT).setValue(t); });
+  const ya = cxCobros_(ss).filter(c => c.mes === mes && /DEMO/.test(c.id)).length;
+  if (!ya) [['5491100000703', 'Sofía Ejemplo', 'Cuota', 42000, 'Transferencia', 'Cuota de ' + cxMesLabel_(mes)], ['5491100000707', 'Agustina Ejemplo', 'Cuota', 15000, 'Efectivo', 'Cuota de ' + cxMesLabel_(mes) + ' (parte)'],
+    ['5491100000701', 'Camila Ficticia', 'Pack', 64000, 'Mercado Pago', 'Pack 8 clases'], ['', 'Clase de prueba', 'Clase suelta', 9000, 'Efectivo', 'Clase suelta']]
+    .forEach((c, i) => nlAgregar_(ss, 'Cobros', { ID: 'C-DEMO-' + mes + '-' + (i + 1), Fecha: tuDdmm_(mes + '-0' + (i + 1)), Mes: mes, Tipo: c[2], WhatsApp: c[0], Nombre: c[1], Detalle: c[5], Monto: c[3], Medio: c[4], Estado: 'OK', 'Registró': 'Demo' }, 'ID'));
+  Logger.log('panel: ' + nlProp_('PANEL_URL') + '?l=estudio-lumbre&k=' + nlProp_('CLASES_DEMO_PANEL') + '&vista=salon#cobros');
+}
+// Prepara Cobros en todos los locales de clases (idempotente). Correr una vez desde el editor; igual se arma solo al abrir Cobros.
+function cxMigrarTodo() {
+  const L = tuLocales_(), hechos = [];
+  Object.keys(L).forEach(slug => { try { const ss = SpreadsheetApp.openById(L[slug].sheet); if (ss.getSheetByName('Clases')) hechos.push(slug + ': ' + (cxPreparar_(ss) || 'ok')); } catch (e) { hechos.push(slug + ': ' + e); } });
+  Logger.log(hechos.join(' · ') || 'ninguno');
+}
