@@ -35,7 +35,7 @@ function beLinkPagina_(L) {
 }
 
 // ── Datos por servicio (desde tuDatos_) ──
-function beSenaServ_(r) { return tuNum_(r['Seña ($)'] || r['Seña'] || ''); }
+function beSenaServ_(r, cfg) { return tuNum_(r['Seña ($)'] || r['Seña'] || '') || (typeof xtSenaAuto_ === 'function' ? xtSenaAuto_(r, cfg) : 0); } // Extras_Turnos.gs: seña automática para servicios largos
 
 // ── Seña ──
 function beEstadoNuevo_(S, interno) { return !interno && S && S.sena ? 'Seña pendiente' : 'Confirmado'; }
@@ -189,9 +189,11 @@ function beFilas_(D, L, fila) {
     const T = tuLocales_()[L.slug]; if (!T) return '';
     const ss = SpreadsheetApp.openById(T.sheet), packs = ss.getSheetByName('Packs') ? bePacksVenta_(ss) : [], montos = beGiftMontos_(D.cfg);
     const gift = !!ss.getSheetByName('Gift_Cards') && montos.length > 0;
-    if (!packs.length && !gift) return '';
+    const fx = typeof xtFilaActiva_ === 'function' && xtFilaActiva_(D) ? fila('?l=' + encodeURIComponent(L.slug) + '&fila=1', 'cal', 'Fila sin turno', 'Anotate y mirá cuántos tenés adelante') : '';
+    if (!packs.length && !gift) return fx;
     const sub = [packs.length ? packs.length + (packs.length === 1 ? ' pack' : ' packs') : '', gift ? 'gift cards desde ' + bePlata_(Math.min.apply(null, montos)) : ''].filter(String).join(' · ');
-    return fila('?l=' + encodeURIComponent(L.slug) + '&be=regalos', 'lista', packs.length && gift ? 'Packs y gift cards' : (packs.length ? 'Packs de sesiones' : 'Gift cards para regalar'), sub);
+    const ab = D.barber || D.cancha;
+    return fx + fila('?l=' + encodeURIComponent(L.slug) + '&be=regalos', 'lista', packs.length && gift ? (ab ? 'Abonos y gift cards' : 'Packs y gift cards') : (packs.length ? (ab ? 'Abono mensual' : 'Packs de sesiones') : 'Gift cards para regalar'), sub.replace(/ packs?\b/, ab ? ' abono' + (packs.length === 1 ? '' : 's') : '$&'));
   } catch (e) { console.log('beFilas_: ' + e); return ''; }
 }
 
@@ -218,9 +220,9 @@ h2{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:#8A7F77;ma
 function beHtmlRegalos_(ss, D, L) {
   const cfg = D.cfg, wa = beWa_(cfg.whatsapp_local), nom = cfg.nombre_local || '', packs = ss.getSheetByName('Packs') ? bePacksVenta_(ss) : [], montos = beGiftMontos_(cfg);
   const waLink = t => wa ? 'https://wa.me/' + wa + '?text=' + encodeURIComponent(t) : '#';
-  let h = `<div class="top">${tuE_(nom)}</div><h1>Packs y gift cards</h1><p class="s">Ahorrá con un pack de sesiones o regalale un mimo a alguien. Lo coordinamos por WhatsApp.</p>`;
+  let h = `<div class="top">${tuE_(nom)}</div><h1>${D.barber || D.cancha ? 'Abonos y gift cards' : 'Packs y gift cards'}</h1><p class="s">${D.barber || D.cancha ? 'Pagá una vez por mes y venís sin pensar en la seña, o regalale a alguien. Lo coordinamos por WhatsApp.' : 'Ahorrá con un pack de sesiones o regalale un mimo a alguien. Lo coordinamos por WhatsApp.'}</p>`;
   if (packs.length) {
-    h += '<h2>Packs de sesiones</h2>' + packs.map(p => `<div class="it"><div class="t"><b>${tuE_(p.pack)}</b><small>${p.sesiones ? p.sesiones + ' sesiones' : ''}${p.servicio ? ' de ' + tuE_(p.servicio) : ''}${p.vence ? ' · para usar en ' + p.vence + ' días' : ''}${p.desc ? '<br>' + tuE_(p.desc) : ''}</small></div><div style="text-align:right"><div class="pr">${p.precio ? bePlata_(p.precio) : ''}</div><a class="bt" style="margin-top:8px" target="_blank" rel="noopener" href="${tuE_(waLink('Hola! Quiero el ' + p.pack + (p.precio ? ' (' + bePlata_(p.precio) + ')' : '') + '. ¿Cómo lo pago?'))}">Lo quiero</a></div></div>`).join('');
+    h += '<h2>' + (D.barber || D.cancha ? 'Abonos del mes' : 'Packs de sesiones') + '</h2>' + packs.map(p => `<div class="it"><div class="t"><b>${tuE_(p.pack)}</b><small>${p.sesiones ? p.sesiones + ' sesiones' : ''}${p.servicio ? ' de ' + tuE_(p.servicio) : ''}${p.vence ? ' · para usar en ' + p.vence + ' días' : ''}${p.desc ? '<br>' + tuE_(p.desc) : ''}</small></div><div style="text-align:right"><div class="pr">${p.precio ? bePlata_(p.precio) : ''}</div><a class="bt" style="margin-top:8px" target="_blank" rel="noopener" href="${tuE_(waLink('Hola! Quiero el ' + p.pack + (p.precio ? ' (' + bePlata_(p.precio) + ')' : '') + '. ¿Cómo lo pago?'))}">Lo quiero</a></div></div>`).join('');
   }
   if (montos.length && ss.getSheetByName('Gift_Cards')) {
     h += `<h2>Gift cards</h2><div class="it"><div class="t"><b>Regalá ${tuE_(nom)}</b><small>Elegí el monto, nos pasás para quién es y te mandamos la tarjeta digital con su código. Vale ${tuNum_(cfg.gift_vence_dias) || 90} días para cualquier servicio.</small><div class="mt" style="margin-top:12px">` +
@@ -247,6 +249,7 @@ ${/activa/i.test(est) ? `<a class="bt" href="${tuE_(reservar)}">Reservar turno</
 
 // ── Enrutador (desde tuManejar_) ──
 function beManejar_(q, b, T, ss, D, L, lock) {
+  if (typeof xtManejar_ === 'function') { const rx = xtManejar_(q, b, T, ss, D, L, lock); if (rx) return rx; } // Extras_Turnos.gs: fila y clientes repetidos
   const accion = String(b.accion || '');
   if (accion) return null;
   try {
@@ -268,6 +271,11 @@ const BE_CFG_FILAS = [
   ['consentimiento_texto', 'Texto del consentimiento', '', 'Para los servicios con Consentimiento = Sí. Vacío = texto general.'],
   ['gift_montos', 'Montos de gift card', '', 'Ej.: 20000, 35000, 50000. Vacío = no se ofrecen.'],
   ['gift_vence_dias', 'Validez de la gift card (días)', 90, ''],
+  ['sena_desde_min', 'Seña solo para servicios de (minutos o más)', '', 'Ej.: 90. Con "Seña automática" cargada, los servicios de esa duración o más piden seña. La columna Seña ($) de Servicios siempre manda.'],
+  ['sena_auto', 'Seña automática', '', 'Monto fijo (ej.: 5000) o porcentaje del precio (ej.: 20%). Vacío = solo la seña de cada servicio.'],
+  ['fila_activa', 'Fila sin turno', '', 'Sí = los clientes se anotan en la fila virtual desde la página (?fila=1) y vos la manejás desde el panel (botón Fila).'],
+  ['fila_min_persona', 'Minutos por persona en la fila', '', 'Para calcular la espera. Vacío = lo que dura el corte.'],
+  ['fila_max', 'Máximo de personas en la fila', 25, ''],
   ['aviso_service', 'Mensaje para volver a llamar', '', 'Lo usa el panel en "Para volver a llamar". Podés usar {nombre}, {servicio}, {semanas} y {link}. Vacío = mensaje general.']
 ];
 const BE_HOJAS = [
