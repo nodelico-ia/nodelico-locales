@@ -61,6 +61,8 @@ input.mal{border-color:var(--err)}
 .vista .ft img{width:100%;height:100%;object-fit:cover}
 .vista .cat td{padding-top:12px;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--acento);border-bottom:0}
 .profe{display:grid;grid-template-columns:1fr 1fr 36px;gap:8px;margin:0 0 8px}
+.profe:has(select){grid-template-columns:1fr 1fr 1fr 36px}
+@media(max-width:520px){.profe:has(select){grid-template-columns:1fr 1fr 36px}.profe:has(select) input[data-k="detalle"]{grid-column:1/3}}
 .clase{display:grid;gap:8px;margin:0 0 12px;padding:0 0 14px;border-bottom:1px solid var(--linea)}
 .clase .c1{display:grid;grid-template-columns:1fr 40px;gap:8px}
 .clase .c3{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:8px}
