@@ -101,6 +101,7 @@ function clManejar_(q, b, T, ss, D, L, lock) {
     if (!q.vista && !q.t && CL.length) return { html: clHtmlPagina_(D, L, CL, String(q.a || '')), titulo: D.cfg.nombre_local || '' };
     return null;
   }
+  if (typeof cxManejar_ === 'function') { const rx = cxManejar_(accion, b, T, ss, D, L, CL, lock); if (rx) return { resp: rx }; } // ClasesCobros.gs
   const r = /^panel_cl_/.test(accion) ? clPanel_(accion, b, T, ss, D, L, CL, lock) : clPublico_(accion, b, T, ss, D, L, CL, lock);
   return { resp: r };
 }
@@ -396,9 +397,10 @@ function clHtmlPagina_(D, L, CL, a) {
     cancelar: tuNum_(clCfg_(D, 'clases_cancelar_horas', 6)), sesiones: D.servicios.some(s => s.online) && tuSi_(cfg.mod_turnos ?? 'Sí'),
     sesionesLink: '?vista=turnos' + (L.pub && L.pub.indexOf('local.nodelico.com') < 0 ? '&l=' + L.slug : ''),
     ig: String(cfg.instagram || '').replace(/^@/, ''), dir: cfg.direccion || '', maps: cfg.link_maps || (cfg.direccion ? 'https://maps.google.com/?q=' + encodeURIComponent(cfg.direccion) : '') };
+  const CXP = typeof cxPagina_ === 'function' ? cxPagina_(D, L) : {}; // ClasesCobros.gs: cuota y presente con QR
   return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#F4EFE7">
 <title>${tuE_(cfg.nombre_local)}</title><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?${CL_FUENTES}&display=swap" rel="stylesheet">
-<style>${CL_CSS_BASE}
+<style>${CL_CSS_BASE}${CXP.css || ''}
 .top{max-width:1120px;margin:0 auto;padding:30px 18px 6px;display:flex;align-items:flex-end;justify-content:space-between;gap:16px;position:relative}
 .top .tipo{font-size:11.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--acc);font-weight:600}
 .top h1{font-family:'Young Serif',Georgia,serif;font-weight:400;font-size:clamp(30px,6vw,44px);line-height:1.05;letter-spacing:-.4px;margin-top:6px}
@@ -456,13 +458,13 @@ footer{text-align:center;font-size:11px;color:#B3A698;margin-top:30px}
 <div class="top"><svg class="anillos" viewBox="0 0 200 200" fill="none" stroke="#C9A88F" stroke-width="1.2"><circle cx="100" cy="100" r="30"/><circle cx="100" cy="100" r="48"/><circle cx="100" cy="100" r="66"/><circle cx="100" cy="100" r="84" stroke-dasharray="2 5"/></svg>
 <div><div class="tipo">${tuE_(cfg.tipo_negocio || 'Clases')}</div><h1>${tuE_(cfg.nombre_local)}</h1>${cfg.direccion ? '<div class="dir">' + tuE_(cfg.direccion) + '</div>' : ''}</div>
 <div class="quien" id="quien"></div></div>
-<main><div id="estado"></div>
+<main><div id="estado"></div>${CXP.html || ''}
 <div class="tabs"><button class="on" data-tab="horarios">Horarios</button><button data-tab="mis">Mis clases</button></div>
 <section id="t-horarios"><div class="semana"><button id="ant" aria-label="Semana anterior">‹</button><b id="rango"></b><button id="sig" aria-label="Semana siguiente">›</button></div><div id="grilla"><div class="vacio">Cargando horarios…</div></div></section>
 <section id="t-mis" class="mis" hidden></section>
 <div class="mas" id="mas"></div><footer>Hecho con Nodelico</footer></main>
 <div class="hoja" id="hoja"><div class="in" style="position:relative"><button class="cerrar" aria-label="Cerrar" data-cerrar>×</button><div id="hoja-c"></div></div></div>
-<script>var D=${tuJ_(datos)};(${clPaginaJs_.toString()})();</script></body></html>`;
+<script>var D=${tuJ_(datos)};(${clPaginaJs_.toString()})();</script>${CXP.js || ''}</body></html>`;
 }
 
 // Código del navegador de la página del alumno (se inserta tal cual en el HTML).
@@ -649,6 +651,7 @@ function clHtmlPanel_(D, L, CL) {
   const linkAlumnos = base ? nlLinkLocal_(L.pub, L.slug, /c[oó]digo/i.test(String(clCfg_(D, 'clases_acceso', 'Abierta'))) && cfg.clases_codigo ? 'a=' + encodeURIComponent(String(cfg.clases_codigo).trim()) : '') : '';
   const datos = { slug: L.slug, api: L.api, k, nombre: cfg.nombre_local || '', link: linkAlumnos, pagina: base, sesiones: D.servicios.length > 0,
     agenda: (L.panel || '') + '?l=' + L.slug + '&k=' + k + '&vista=panel' };
+  const CX = typeof cxPanel_ === 'function' ? cxPanel_(D, L) : {}; // ClasesCobros.gs: Cobros, Números y QR de presente
   return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#2A231E">
 <title>${tuE_(cfg.nombre_local)} · Clases</title><link rel="manifest" href="?l=${L.slug}&k=${k}&vista=manifest"><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?${CL_FUENTES}&display=swap" rel="stylesheet">
 <style>${CL_CSS_BASE}
@@ -699,14 +702,14 @@ body{background:#F1ECE4}
 .aviso{background:var(--warn2);color:#6B4A0C;border-radius:14px;padding:12px 14px;font-size:13.5px;margin-bottom:12px}
 .aviso a{display:inline-block;margin:6px 8px 0 0;font-weight:600;text-decoration:underline}
 .upd{color:#CDBFB1;font-size:12px}
-</style></head><body>
+${CX.css || ''}</style></head><body>
 <div class="bar"><div class="in"><b class="serif">${tuE_(cfg.nombre_local)}<small id="upd"></small></b>
-<button id="b-link">Link para alumnos</button>${D.servicios.length ? '<a href="' + tuE_(datos.agenda) + '">Sesiones</a>' : ''}${base ? '<a class="opc" target="_blank" rel="noopener" href="' + tuE_(base) + '">Ver página</a>' : ''}</div></div>
-<div class="wrap"><div class="tabs"><button class="on" data-t="clases">Clases</button><button data-t="alumnos">Alumnos</button></div>
+${CX.barra || ''}<button id="b-link">Link para alumnos</button>${D.servicios.length ? '<a href="' + tuE_(datos.agenda) + '">Sesiones</a>' : ''}${base ? '<a class="opc" target="_blank" rel="noopener" href="' + tuE_(base) + '">Ver página</a>' : ''}</div></div>
+<div class="wrap"><div class="tabs"><button class="on" data-t="clases">Clases</button><button data-t="alumnos">Alumnos</button>${CX.tabs || ''}</div>
 <section id="v-clases"><div class="sem" id="sem"></div><div id="avisos"></div><div class="dia-t"><h2 id="dia-t"></h2><small id="dia-s"></small></div><div class="cls" id="cls"><div class="vacio">Cargando…</div></div></section>
-<section id="v-alumnos" hidden><div class="al-top"><input id="buscar" placeholder="Buscar por nombre o WhatsApp"><button class="btn" id="b-nuevo">+ Nuevo alumno</button></div><div id="alus"><div class="vacio">Cargando…</div></div></section></div>
+<section id="v-alumnos" hidden><div class="al-top"><input id="buscar" placeholder="Buscar por nombre o WhatsApp"><button class="btn" id="b-nuevo">+ Nuevo alumno</button></div><div id="alus"><div class="vacio">Cargando…</div></div></section>${CX.secciones || ''}</div>
 <div class="hoja" id="hoja"><div class="in" style="position:relative"><button class="cerrar" aria-label="Cerrar" data-cerrar>×</button><div id="hoja-c"></div></div></div>
-<script>var D=${tuJ_(datos)};(${clPanelJs_.toString()})();</script></body></html>`;
+<script>var D=${tuJ_(datos)};(${clPanelJs_.toString()})();</script>${CX.js || ''}</body></html>`;
 }
 
 function clPanelJs_() {
