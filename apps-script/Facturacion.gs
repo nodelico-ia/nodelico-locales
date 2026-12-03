@@ -30,8 +30,8 @@ const FE_URL = {
   real: { wsaa: 'https://wsaa.afip.gov.ar/ws/services/LoginCms', wsfe: 'https://servicios1.afip.gov.ar/wsfev1/service.asmx' }
 };
 const FE_COLS = ['ID', 'Fecha', 'Hora', 'Comprobante', 'Punto de venta', 'Número', 'CAE', 'Vto CAE', 'Cliente', 'Documento', 'Condición IVA', 'Neto', 'IVA',
-  'Total', 'Detalle', 'Origen', 'Referencia', 'Estado', 'Asociada', 'Entorno', 'Notas'];
-const FE_ANCHOS = [150, 95, 60, 130, 90, 90, 140, 95, 170, 130, 150, 100, 90, 100, 240, 90, 150, 100, 150, 80, 260];
+  'Total', 'Detalle', 'Origen', 'Referencia', 'Estado', 'Asociada', 'Entorno', 'Notas', 'Ítems'];
+const FE_ANCHOS = [150, 95, 60, 130, 90, 90, 140, 95, 170, 130, 150, 100, 90, 100, 240, 90, 150, 100, 150, 80, 260, 300];
 const FE_TIPOS = { 1: 'Factura A', 6: 'Factura B', 11: 'Factura C', 3: 'Nota de crédito A', 8: 'Nota de crédito B', 13: 'Nota de crédito C' };
 const FE_NC = { 1: 3, 6: 8, 11: 13 };
 const FE_COND_IVA = { 1: 'IVA Responsable Inscripto', 4: 'IVA Sujeto Exento', 5: 'Consumidor Final', 6: 'Responsable Monotributo', 7: 'Sujeto No Categorizado', 13: 'Monotributista Social', 15: 'IVA No Alcanzado', 16: 'Monotributo Trabajador Independiente Promovido' };
@@ -249,7 +249,7 @@ function feLocal_(slug) {
 function feLeerCfg_(ss) { const c = {}; nlLeer_(ss, 'Configuración').forEach(r => { if (r.Clave) c[String(r.Clave).trim()] = r.Valor; }); return c; }
 // Quién entra: dueño del panel de turnos (codigo_panel) o del de restaurantes (codigo_salon), o del equipo de Panel Pro
 // un Dueño o un Encargado con permiso de caja. Los demás no ven facturación.
-function feAcceso_(b) {
+function feAcceso_(b, equipo) {
   const L = feLocal_(b.slug); if (!L) return { error: 'No encontré el local.' };
   const ss = SpreadsheetApp.openById(L.sheet), cfg = feLeerCfg_(ss), k = String(b.k || '').trim();
   let rol = '';
@@ -258,7 +258,7 @@ function feAcceso_(b) {
   else if (k && typeof ppEquipoDatos_ === 'function') {
     try {
       const d = ppEquipoDatos_(L.slug), p = d && d.eq.filter(x => x.k === k && x.activo)[0];
-      if (p && (p.rol === 'Dueño' || (p.rol === 'Encargado' && (p.perms || []).indexOf('caja') >= 0))) rol = p.rol;
+      if (p && (p.rol === 'Dueño' || (p.rol === 'Encargado' && (p.perms || []).indexOf('caja') >= 0) || (equipo && p.rol !== 'Cocina'))) rol = p.rol;
     } catch (e) { console.log('fe equipo: ' + e); }
   }
   if (!rol) return { error: 'Tu acceso no incluye facturación. Pedíselo al dueño del local.', sinPermiso: true };
@@ -270,7 +270,7 @@ function feConf_(cfg, L) {
   return { activa: tuSiFe_(cfg.fe_activa), cuit: String(cfg.fe_cuit || '').replace(/\D/g, ''), razon: String(cfg.fe_razon || '').trim(), cond, pv: +String(cfg.fe_pv || '').replace(/\D/g, '') || 0,
     domicilio: String(cfg.fe_domicilio || '').trim(), iibb: String(cfg.fe_iibb || '').trim(), inicio: String(cfg.fe_inicio || '').trim(), entorno: feEntorno_(cfg),
     modo: /^deleg/i.test(String(cfg.fe_modo || '')) ? 'delegado' : 'propio', auto: ['No', 'Mercado Pago', 'Todos'].indexOf(String(cfg.fe_auto || '')) >= 0 ? String(cfg.fe_auto) : 'No',
-    concepto: [1, 2, 3].indexOf(conc) >= 0 ? conc : 2, iva: String(cfg.fe_iva || '') === '10.5' ? '10.5' : '21', nombre: String(cfg.nombre_local || cfg.nombre || '').trim() };
+    concepto: [1, 2, 3].indexOf(conc) >= 0 ? conc : 2, ticket: String(cfg.fe_ticket || '') === '58' ? '58' : '80', imprimir: tuSiFe_(cfg.fe_imprimir), iva: String(cfg.fe_iva || '') === '10.5' ? '10.5' : '21', nombre: String(cfg.nombre_local || cfg.nombre || '').trim() };
 }
 function tuSiFe_(v) { return v === true || /^(true|s[ií])$/i.test(String(v == null ? '' : v).trim()); }
 function feCuitOk_(c) {
@@ -298,7 +298,12 @@ function feFaltan_(C) {
 
 // ── Hoja Facturas ──
 function feHoja_(ss) {
-  if (ss.getSheetByName('Facturas')) return;
+  const vieja = ss.getSheetByName('Facturas');
+  if (vieja) { // hojas creadas antes de sumar columnas: se agregan al final
+    const enc = nlEncabezados_(vieja), falta = FE_COLS.filter(c => enc.indexOf(c) < 0);
+    if (falta.length) vieja.getRange(3, enc.filter(String).length + 1, 1, falta.length).setValues([falta]);
+    return;
+  }
   const sh = ss.insertSheet('Facturas'), n = FE_COLS.length, ref = ss.getSheetByName('Servicios') || ss.getSheetByName('Turnos') || ss.getSheetByName('Pedidos');
   if (sh.getMaxColumns() > n) sh.deleteColumns(n + 1, sh.getMaxColumns() - n);
   if (ref) {
@@ -359,7 +364,7 @@ function feCobros_(ss, L, desdeIso) {
 function fePendientes_(ss, L, dias) {
   const desde = Utilities.formatDate(new Date(Date.now() - (dias || 7) * 864e5), NL_TZ, 'yyyy-MM-dd');
   const hechas = {}, rechazos = {};
-  feFacturas_(ss).forEach(f => { if (!f.Referencia) return; if (/emitida/i.test(f.Estado || '')) hechas[f.Referencia] = f.ID; else if (/rechaz/i.test(f.Estado || '')) rechazos[f.Referencia] = String(f.Notas || '').replace(/( · )?Emitió: .*$/, ''); });
+  feFacturas_(ss).forEach(f => feRefs_(f.Referencia).forEach(ref => { if (/emitida/i.test(f.Estado || '')) hechas[ref] = f.ID; else if (/rechaz/i.test(f.Estado || '')) rechazos[ref] = String(f.Notas || '').replace(/( · )?Emitió: .*$/, ''); }));
   return feCobros_(ss, L, desde).filter(c => !hechas[c.ref]).map(c => Object.assign(c, { rechazo: rechazos[c.ref] || '' }))
     .sort((a, b) => (b.iso + b.hora).localeCompare(a.iso + a.hora)).slice(0, 80);
 }
@@ -392,7 +397,8 @@ function feEmitir_(ss, L, cfg, o, quien) {
   if (!(total > 0)) return { ok: false, error: 'Poné el monto.' };
   if (total > 999999999) return { ok: false, error: 'El monto es demasiado grande.' };
   const R = feReceptor_(C, o.cliente, total); if (R.error) return { ok: false, error: R.error };
-  if (o.ref && feFacturas_(ss).some(f => f.Referencia === String(o.ref) && /emitida/i.test(f.Estado || ''))) return { ok: false, error: 'Ese cobro ya tiene factura.' };
+  const refs = feRefs_(o.ref), ya = refs.length ? feFacturas_(ss).filter(f => /emitida/i.test(f.Estado || '') && feRefs_(f.Referencia).some(x => refs.indexOf(x) >= 0)) : [];
+  if (ya.length) return { ok: false, error: refs.length > 1 ? 'Algún pedido de esta cuenta ya tiene factura.' : 'Ese cobro ya tiene factura.' };
   const imp = feImportes_(R.tipo, total, C), detalle = String(o.detalle || '').replace(/\s+/g, ' ').trim().slice(0, 200) || (C.concepto === 1 ? 'Venta' : 'Servicios');
   const lk = LockService.getScriptLock(); lk.waitLock(30000);
   try {
@@ -402,11 +408,11 @@ function feEmitir_(ss, L, cfg, o, quien) {
     const fila = { ID: id, Fecha: Utilities.formatDate(ahora, NL_TZ, 'dd/MM/yyyy'), Hora: Utilities.formatDate(ahora, NL_TZ, 'HH:mm'), Comprobante: FE_TIPOS[R.tipo], 'Punto de venta': String(C.pv),
       'Número': r.ok ? String(r.nro) : '', CAE: r.ok ? r.cae : '', 'Vto CAE': r.ok ? feFechaTxt_(r.vto) : '', Cliente: R.nombre || (R.docTipo === 99 ? 'Consumidor final' : FE_DOC[R.docTipo] + ' ' + R.docNro),
       Documento: R.docTipo === 99 ? '' : FE_DOC[R.docTipo] + ' ' + R.docNro, 'Condición IVA': FE_COND_IVA[R.cond], Neto: feMonto_(imp.neto), IVA: feMonto_(imp.iva), Total: feMonto_(total),
-      Detalle: detalle, Origen: String(o.origen || 'Manual'), Referencia: String(o.ref || ''), Estado: r.ok ? 'Emitida' : 'Rechazada', Asociada: '', Entorno: C.entorno === 'real' ? 'Real' : 'Prueba',
-      Notas: [(r.ok ? (r.obs || []).map(x => x.msg).join(' · ') : String(r.error || '')).slice(0, 300), quien ? 'Emitió: ' + quien : ''].filter(String).join(' · ') };
+      Detalle: detalle, Origen: String(o.origen || 'Manual'), Referencia: refs.join(','), Estado: r.ok ? 'Emitida' : 'Rechazada', Asociada: '', Entorno: C.entorno === 'real' ? 'Real' : 'Prueba',
+      'Ítems': JSON.stringify(feItems_(ss, L, detalle, total, o.items)), Notas: [(r.ok ? (r.obs || []).map(x => x.msg).join(' · ') : String(r.error || '')).slice(0, 300), quien ? 'Emitió: ' + quien : ''].filter(String).join(' · ') };
     nlAgregar_(ss, 'Facturas', fila, 'ID');
     if (!r.ok) return { ok: false, error: r.error, id };
-    return { ok: true, id, tipo: FE_TIPOS[R.tipo], numero: feNumTxt_(C.pv, r.nro), cae: r.cae, vto: feFechaTxt_(r.vto), total, link: feLink_(L.slug, id), prueba: C.entorno !== 'real' };
+    return { ok: true, id, tipo: FE_TIPOS[R.tipo], numero: feNumTxt_(C.pv, r.nro), cae: r.cae, vto: feFechaTxt_(r.vto), total, link: feLink_(L.slug, id), prueba: C.entorno !== 'real', imprimir: C.imprimir };
   } catch (e) {
     console.log('fe emitir ' + L.slug + ': ' + (e && e.stack || e));
     return { ok: false, error: String(e && e.message || e).replace(/^Error:\s*/, '') };
@@ -450,7 +456,7 @@ function feAnular_(ss, L, cfg, id, quien) {
     const nid = feIdNuevo_(), ahora = new Date();
     nlAgregar_(ss, 'Facturas', { ID: nid, Fecha: Utilities.formatDate(ahora, NL_TZ, 'dd/MM/yyyy'), Hora: Utilities.formatDate(ahora, NL_TZ, 'HH:mm'), Comprobante: FE_TIPOS[nc], 'Punto de venta': String(C.pv),
       'Número': String(r.nro), CAE: r.cae, 'Vto CAE': feFechaTxt_(r.vto), Cliente: f.Cliente, Documento: f.Documento, 'Condición IVA': f['Condición IVA'], Neto: f.Neto, IVA: f.IVA, Total: f.Total,
-      Detalle: 'Anula ' + f.Comprobante + ' ' + feNumTxt_(f['Punto de venta'], f['Número']), Origen: 'Anulación', Referencia: '', Estado: 'Emitida', Asociada: f.ID, Entorno: f.Entorno,
+      'Ítems': f['Ítems'] || '', Detalle: 'Anula ' + f.Comprobante + ' ' + feNumTxt_(f['Punto de venta'], f['Número']), Origen: 'Anulación', Referencia: '', Estado: 'Emitida', Asociada: f.ID, Entorno: f.Entorno,
       Notas: (f.Referencia ? 'Cobro ' + f.Referencia + ' · ' : '') + (quien ? 'Emitió: ' + quien : '') }, 'ID');
     nlActualizar_(ss, 'Facturas', 'ID', { ID: f.ID, Estado: 'Anulada', Asociada: nid }, false);
     return { ok: true, id: nid, numero: feNumTxt_(C.pv, r.nro), link: feLink_(L.slug, nid) };
@@ -473,10 +479,12 @@ function feInterceptar_(e, b) {
   return ContentService.createTextOutput(JSON.stringify(r)).setMimeType(ContentService.MimeType.JSON);
 }
 function feApi_(acc, b) {
-  const A = feAcceso_(b); if (A.error) return { ok: false, error: A.error, sinPermiso: !!A.sinPermiso };
+  const A = feAcceso_(b, acc === 'fe_cuenta'); if (A.error) return { ok: false, error: A.error, sinPermiso: !!A.sinPermiso };
   const { L, ss, cfg, rol } = A, dueno = rol === 'Dueño', quien = rol === 'Dueño' ? 'Dueño' : 'Encargado';
+  if (acc === 'fe_cuenta') return feCuenta_(ss, L, cfg, b.mesa);
+  if (acc === 'fe_ticket') { const f = feFacturas_(ss).find(x => x.ID === String(b.id || '')); return f && f.CAE ? { ok: true, html: feTicketHtml_(f, feConf_(cfg, L), false) } : { ok: false, error: 'No encontré esa factura.' }; }
   if (acc === 'fe_estado') return feEstado_(ss, L, cfg, rol, !!b.lista);
-  if (acc === 'fe_emitir') return feEmitir_(ss, L, cfg, { monto: b.monto, detalle: b.detalle, origen: b.ref ? 'Cobro' : 'Manual', ref: b.ref, cliente: b.cliente }, quien);
+  if (acc === 'fe_emitir') return feEmitir_(ss, L, cfg, { monto: b.monto, detalle: b.detalle, origen: b.mesa ? 'Mesa ' + (+b.mesa || '') : b.ref ? 'Cobro' : 'Manual', ref: b.ref, cliente: b.cliente, items: b.items }, quien);
   if (acc === 'fe_anular') return feAnular_(ss, L, cfg, b.id, quien);
   if (!dueno) return { ok: false, error: 'Solo el dueño puede cambiar los ajustes de facturación.' };
   if (acc === 'fe_guardar') return feGuardar_(ss, L, cfg, b.datos || {});
@@ -495,14 +503,14 @@ function feEstado_(ss, L, cfg, rol, lista) {
   if (lista) {
     out.pendientes = fePendientes_(ss, L, 7);
     out.facturas = feFacturas_(ss).slice(-60).reverse().map(f => ({ id: f.ID, fecha: f.Fecha, hora: f.Hora, tipo: f.Comprobante, numero: f['Número'] ? feNumTxt_(f['Punto de venta'], f['Número']) : '',
-      cliente: f.Cliente, total: feNumPlata_(f.Total), estado: f.Estado, entorno: f.Entorno, notas: /rechaz/i.test(f.Estado || '') ? String(f.Notas || '').replace(/( · )?Emitió: .*$/, '') : '', link: /emitida|anulada/i.test(f.Estado || '') ? feLink_(L.slug, f.ID) : '',
+      cliente: f.Cliente, total: feNumPlata_(f.Total), estado: f.Estado, cae: !!f.CAE, entorno: f.Entorno, notas: /rechaz/i.test(f.Estado || '') ? String(f.Notas || '').replace(/( · )?Emitió: .*$/, '') : '', link: /emitida|anulada/i.test(f.Estado || '') ? feLink_(L.slug, f.ID) : '',
       ref: f.Referencia || '' }));
   }
   return out;
 }
 function feAlias_(slug) { return ('nodelico' + String(slug).replace(/[^a-z0-9]/gi, '')).slice(0, 30).toLowerCase(); }
 const FE_CAMPOS = { fe_activa: 'activa', fe_cuit: 'cuit', fe_razon: 'razon', fe_condicion: 'cond', fe_pv: 'pv', fe_domicilio: 'domicilio', fe_iibb: 'iibb', fe_inicio: 'inicio', fe_entorno: 'entorno',
-  fe_modo: 'modo', fe_auto: 'auto', fe_concepto: 'concepto', fe_iva: 'iva' };
+  fe_modo: 'modo', fe_auto: 'auto', fe_concepto: 'concepto', fe_iva: 'iva', fe_ticket: 'ticket', fe_imprimir: 'imprimir' };
 function feGuardar_(ss, L, cfg, d) {
   const v = {};
   Object.keys(FE_CAMPOS).forEach(k => { const x = d[FE_CAMPOS[k]]; if (x !== undefined && x !== null) v[k] = String(x).trim().slice(0, 160); });
@@ -515,6 +523,8 @@ function feGuardar_(ss, L, cfg, d) {
   if (v.fe_auto !== undefined && ['No', 'Mercado Pago', 'Todos'].indexOf(v.fe_auto) < 0) v.fe_auto = 'No';
   if (v.fe_concepto !== undefined) v.fe_concepto = ['1', '2', '3'].indexOf(v.fe_concepto) >= 0 ? v.fe_concepto : '2';
   if (v.fe_iva !== undefined) v.fe_iva = v.fe_iva === '10.5' ? '10.5' : '21';
+  if (v.fe_ticket !== undefined) v.fe_ticket = v.fe_ticket === '58' ? '58' : '80';
+  if (v.fe_imprimir !== undefined) v.fe_imprimir = tuSiFe_(v.fe_imprimir) ? 'Sí' : 'No';
   const lk = LockService.getScriptLock(); lk.waitLock(20000);
   try { Object.keys(v).forEach(k => nlActualizar_(ss, 'Configuración', 'Clave', { Clave: k, Valor: v[k] }, true)); } finally { lk.releaseLock(); }
   const C = feConf_(Object.assign({}, cfg, v), L);
@@ -598,7 +608,9 @@ function feComprobanteWeb_(q) {
   const L = feLocal_(slug); if (!L) return html(no);
   const ss = SpreadsheetApp.openById(L.sheet), f = feFacturas_(ss).find(x => x.ID === id);
   if (!f || !f.CAE) return html(no);
-  return html(feComprobanteHtml_(f, feConf_(feLeerCfg_(ss), L), feLink_(slug, id)));
+  const C = feConf_(feLeerCfg_(ss), L);
+  if (q.f === 'ticket') return html(feTicketHtml_(f, C, q.p === '1', q.w));
+  return html(feComprobanteHtml_(f, C, feLink_(slug, id)));
 }
 function feQrUrl_(f, C) {
   const tipo = +Object.keys(FE_TIPOS).find(k => FE_TIPOS[k] === f.Comprobante), doc = String(f.Documento || '').match(/^(CUIT|CUIL|DNI)\s+(\d+)/);
@@ -646,6 +658,121 @@ function feComprobanteHtml_(f, C, link) {
 }
 
 // ══════════════════════════════════════════════════════════════════════════
+// Ticket (impresora térmica de 80 o 58 mm) y cuenta de la mesa (precuenta)
+// El ticket es la representación impresa de la factura electrónica: mismos datos que el comprobante (CAE, vencimiento,
+// QR de ARCA, IVA contenido en la B), con el formato de ticket que imprimen los sistemas de caja. Se imprime desde el
+// navegador del panel en cualquier impresora instalada (USB, WiFi, AirPrint o Bluetooth con RawBT en Android).
+// ══════════════════════════════════════════════════════════════════════════
+function feRefs_(v) { return String(v == null ? '' : v).split(',').map(x => x.trim()).filter(String).slice(0, 60); }
+function feMenuPrecios_(ss) {
+  const m = {}; if (!ss.getSheetByName('Menú')) return m;
+  nlLeer_(ss, 'Menú').forEach(r => { const n = String(r.Plato || '').trim(); if (n) m[n.toLowerCase()] = { d: n, p: feNumPlata_(r.Precio) }; });
+  return m;
+}
+// Renglones del ticket: [{ c: cantidad, d: descripción, p: precio unitario, i: importe }]. Si los precios no cierran con el total,
+// van sin precio por renglón (el total es siempre el de la factura).
+function feItems_(ss, L, detalle, total, itemsIn) {
+  const cierra = a => a.length && a.every(x => x.p > 0) && Math.abs(a.reduce((t, x) => t + x.c * x.p, 0) - total) < 0.01;
+  const limpio = a => a.map(x => ({ c: Math.max(1, Math.min(999, Math.round(+x.c || 1))), d: String(x.d || '').replace(/\s+/g, ' ').trim().slice(0, 80), p: Math.round(feNumPlata_(x.p) * 100) / 100 }))
+    .filter(x => x.d).slice(0, 80);
+  const conImporte = a => a.map(x => Object.assign(x, { i: Math.round(x.c * x.p * 100) / 100 }));
+  if (Array.isArray(itemsIn)) { const a = limpio(itemsIn); if (cierra(a)) return conImporte(a); }
+  const partes = String(detalle || '').split(/\s*,\s*/).filter(String), lineas = partes.map(t => t.match(/^(\d{1,3})\s*x\s+(.+)$/i));
+  if (partes.length && lineas.every(Boolean)) {
+    const menu = L && L.tipo === 'resto' ? feMenuPrecios_(ss) : {};
+    const a = lineas.map(m => { const k = menu[m[2].trim().toLowerCase()]; return { c: +m[1], d: k ? k.d : m[2].trim(), p: k ? k.p : 0 }; });
+    if (cierra(a)) return conImporte(a);
+    return a.map(x => ({ c: x.c, d: x.d }));
+  }
+  return [{ c: 1, d: String(detalle || '').slice(0, 200) || 'Varios', p: total, i: total }];
+}
+function feMinDe_(v) { const x = String(v == null ? '' : v).match(/(\d{1,2})\/(\d{1,2})\/(\d{4})\D+(\d{1,2}):(\d{2})/); return x ? ((+x[3] * 12 + +x[2]) * 31 + +x[1]) * 1440 + +x[4] * 60 + +x[5] : 0; }
+// Cuenta de una mesa abierta: lo que se pidió desde que se abrió, agrupado, con precios de la carta.
+function feCuenta_(ss, L, cfg, mesa) {
+  mesa = parseInt(mesa, 10) || 0;
+  if (L.tipo !== 'resto' || !mesa) return { ok: false, error: 'Elegí la mesa.' };
+  const cm = ss.getSheetByName('Códigos de mesa') ? nlLeer_(ss, 'Códigos de mesa').find(r => (parseInt(String(r.Mesa).replace(/\D/g, ''), 10) || 0) === mesa) : null;
+  if (!cm || !String(cm['Código'] || '').replace(/\D/g, '')) return { ok: false, error: 'La mesa ' + mesa + ' no está abierta.' };
+  const desde = feMinDe_(cm.Desde), menu = feMenuPrecios_(ss), grupos = {}, refs = [], personas = {};
+  let total = 0;
+  nlLeer_(ss, 'Pedidos').forEach(r => {
+    if (String(r['Dirección'] || '') !== 'Mesa ' + mesa || /cancel/i.test(String(r.Estado || '')) || feMinDe_(r['Fecha y hora']) < desde || !r.ID) return;
+    const t = feNumPlata_(r.Total); total += t; refs.push(String(r.ID));
+    const quien = String(r.Nombre || '').split(' · ')[1] || ''; if (quien) personas[quien] = (personas[quien] || 0) + t;
+    String(r.Pedido || '').split(/\s*,\s*/).filter(String).forEach(txt => {
+      const m = txt.match(/^(\d{1,3})\s*x\s+(.+)$/i), c = m ? +m[1] : 1, d = (m ? m[2] : txt).trim(), k = menu[d.toLowerCase()];
+      const key = (k ? k.d : d).toLowerCase();
+      grupos[key] = grupos[key] || { c: 0, d: k ? k.d : d, p: k ? k.p : 0 }; grupos[key].c += c;
+    });
+  });
+  if (!refs.length) return { ok: false, error: 'La mesa ' + mesa + ' todavía no tiene pedidos.' };
+  let items = Object.keys(grupos).map(k => Object.assign(grupos[k], { i: Math.round(grupos[k].c * grupos[k].p * 100) / 100 }));
+  const cierra = items.every(x => x.p > 0) && Math.abs(items.reduce((t, x) => t + x.i, 0) - total) < 0.01;
+  if (!cierra) items = items.map(x => ({ c: x.c, d: x.d }));
+  const C = feConf_(cfg, L), hechas = feFacturas_(ss).filter(f => /emitida/i.test(f.Estado || '') && feRefs_(f.Referencia).some(x => refs.indexOf(x) >= 0));
+  const listo = C.activa && !feFaltan_(C).length && !!feCredenciales_(L.slug, cfg);
+  const d = { mesa, total, items, refs, personas: Object.keys(personas).map(n => ({ nombre: n, total: personas[n] })), facturada: hechas.length ? hechas[0].ID : '', fe: listo,
+    detalle: items.map(x => x.c + ' x ' + x.d).join(', ').slice(0, 200) };
+  d.html = feCuentaHtml_(d, C);
+  return Object.assign({ ok: true }, d);
+}
+function feTicketCss_(ancho) {
+  const w = ancho === '58' ? 58 : 80, papel = w === 58 ? 48 : 72;
+  return '<style>@page{size:' + w + 'mm auto;margin:0}*{box-sizing:border-box}html{background:#fff}body{margin:0 auto;width:' + w + 'mm;padding:4mm ' + ((w - papel) / 2) + 'mm 6mm;color:#000;' +
+    'font:' + (w === 58 ? 11 : 12) + 'px/1.35 "Courier New",Courier,ui-monospace,monospace;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+    '.c{text-align:center}.b{font-weight:700}.g{font-size:1.35em;font-weight:700}.m{font-size:.92em}.l{border-top:1px dashed #000;margin:5px 0}' +
+    '.f{display:flex;justify-content:space-between;gap:6px}.f>span:last-child{text-align:right;white-space:nowrap}.it{margin:2px 0}.it .d{word-break:break-word}' +
+    '.qr{display:flex;justify-content:center;margin:8px 0 4px}.qr img,.qr canvas{width:' + (w === 58 ? 30 : 36) + 'mm!important;height:' + (w === 58 ? 30 : 36) + 'mm!important}' +
+    '.agua{border:1px solid #000;text-align:center;font-weight:700;padding:3px;margin:4px 0}.bar{text-align:center;margin:14px 0}' +
+    '.bar button{font:600 14px system-ui;padding:10px 16px;border:1px solid #999;border-radius:10px;background:#fff}@media print{.bar{display:none}}</style>';
+}
+function feTicketPlata_(n) { return Number(n || 0).toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+function feTicketItems_(items, total) {
+  const e = feEsc_, pl = feTicketPlata_;
+  return (items || []).map(x => '<div class="it"><div class="f"><span class="d">' + (x.c > 1 || x.p ? x.c + ' x ' : '') + e(x.d) + '</span><span>' + (x.i != null && x.p ? pl(x.i) : '') + '</span></div>' +
+    (x.p && x.c > 1 ? '<div class="m">&nbsp;&nbsp;' + x.c + ' x ' + pl(x.p) + '</div>' : '') + '</div>').join('') || '<div class="f"><span>Varios</span><span>' + pl(total) + '</span></div>';
+}
+function feTicketHtml_(f, C, auto, w) {
+  const e = feEsc_, pl = feTicketPlata_, tipo = +Object.keys(FE_TIPOS).find(k => FE_TIPOS[k] === f.Comprobante), letra = { 1: 'A', 3: 'A', 6: 'B', 8: 'B', 11: 'C', 13: 'C' }[tipo] || '';
+  const discrimina = tipo === 1 || tipo === 3, transparencia = tipo === 6 || tipo === 8, prueba = /prueba/i.test(f.Entorno || '');
+  const condEmisor = C.cond === 'Responsable inscripto' ? 'IVA RESPONSABLE INSCRIPTO' : C.cond === 'Exento' ? 'IVA SUJETO EXENTO' : 'RESPONSABLE MONOTRIBUTO';
+  let items = []; try { items = JSON.parse(f['Ítems'] || '[]'); } catch (x) {}
+  if (!items.length) items = [{ c: 1, d: f.Detalle || 'Varios', p: feNumPlata_(f.Total), i: feNumPlata_(f.Total) }];
+  const total = feNumPlata_(f.Total), doc = String(f.Documento || '').match(/^(CUIT|CUIL|DNI)\s+(\d+)/), cuit = C.cuit.replace(/^(\d{2})(\d{8})(\d)$/, '$1-$2-$3');
+  const ancho = w === '58' || w === '80' ? w : C.ticket;
+  return '<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + e(f.Comprobante + ' ' + feNumTxt_(f['Punto de venta'], f['Número'])) + '</title>' + feTicketCss_(ancho) + '</head><body>' +
+    '<div class="c b g">' + e(C.razon) + '</div>' + (C.nombre && C.nombre !== C.razon ? '<div class="c">' + e(C.nombre) + '</div>' : '') +
+    '<div class="c m">' + e(C.domicilio) + '</div><div class="c m">CUIT ' + e(cuit) + '</div>' + (C.iibb ? '<div class="c m">IIBB ' + e(C.iibb) + '</div>' : '') +
+    '<div class="c m">Inicio de actividades ' + e(C.inicio) + '</div><div class="c m">' + condEmisor + '</div>' +
+    '<div class="l"></div><div class="f b"><span>' + e(f.Comprobante.toUpperCase()) + '</span><span>Cód. ' + ('00' + tipo).slice(-3) + '</span></div>' +
+    '<div class="c b g" style="margin:2px 0">' + letra + '</div><div class="f"><span>P.V. ' + ('0000' + f['Punto de venta']).slice(-5) + '</span><span>Nro ' + ('0000000' + f['Número']).slice(-8) + '</span></div>' +
+    '<div class="f"><span>Fecha ' + e(f.Fecha) + '</span><span>Hora ' + e(f.Hora) + '</span></div>' +
+    (prueba ? '<div class="agua">PRUEBA · SIN VALIDEZ FISCAL</div>' : '') +
+    '<div class="l"></div>' + (doc ? '<div>' + e(f.Cliente || '') + '</div><div>' + e(doc[1]) + ': ' + e(doc[2]) + '</div>' : '<div>A CONSUMIDOR FINAL</div>') +
+    '<div>Cond. IVA: ' + e(f['Condición IVA'] || 'Consumidor Final') + '</div><div>Condición de venta: Contado</div>' +
+    '<div class="l"></div>' + (/^Anula /.test(f.Detalle || '') ? '<div>' + e(f.Detalle) + '</div>' : '') + feTicketItems_(items, total) +
+    '<div class="l"></div>' + (discrimina ? '<div class="f"><span>Neto gravado</span><span>' + pl(f.Neto) + '</span></div><div class="f"><span>IVA ' + (C.iva === '10.5' ? '10,5' : '21') + '%</span><span>' + pl(f.IVA) + '</span></div>' : '') +
+    '<div class="f g"><span>TOTAL</span><span>$ ' + pl(total) + '</span></div>' +
+    (transparencia ? '<div class="l"></div><div class="m">Régimen de Transparencia Fiscal al Consumidor (Ley 27.743)</div><div class="f m"><span>IVA contenido</span><span>$ ' + pl(f.IVA) + '</span></div>' : '') +
+    (f.Estado === 'Anulada' ? '<div class="agua">ANULADA CON NOTA DE CRÉDITO</div>' : '') +
+    '<div class="qr" id="qr"></div><div class="c">CAE ' + e(f.CAE) + '</div><div class="c">Vto. CAE ' + e(f['Vto CAE']) + '</div><div class="c m" style="margin-top:3px">Comprobante autorizado por ARCA</div>' +
+    '<div class="c m" style="margin-top:6px">¡Gracias por su visita!</div>' +
+    (auto ? '' : '<div class="bar"><button onclick="window.print()">Imprimir ticket</button></div>') +
+    '<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script><script>(function(){try{new QRCode(document.getElementById("qr"),{text:' + JSON.stringify(feQrUrl_(f, C)) +
+    ',width:160,height:160,correctLevel:QRCode.CorrectLevel.M})}catch(x){}' + (auto ? 'setTimeout(function(){window.print()},500);' : '') + '})()</script></body></html>';
+}
+function feCuentaHtml_(d, C) {
+  const e = feEsc_, pl = feTicketPlata_, ahora = new Date();
+  return '<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Cuenta mesa ' + d.mesa + '</title>' + feTicketCss_(C.ticket) + '</head><body>' +
+    '<div class="c b g">' + e(C.nombre || C.razon || 'Cuenta') + '</div>' + (C.domicilio ? '<div class="c m">' + e(C.domicilio) + '</div>' : '') +
+    '<div class="l"></div><div class="c b">CUENTA · MESA ' + d.mesa + '</div><div class="f"><span>' + Utilities.formatDate(ahora, NL_TZ, 'dd/MM/yyyy') + '</span><span>' + Utilities.formatDate(ahora, NL_TZ, 'HH:mm') + '</span></div>' +
+    '<div class="l"></div>' + feTicketItems_(d.items, d.total) + '<div class="l"></div><div class="f g"><span>TOTAL</span><span>$ ' + pl(d.total) + '</span></div>' +
+    (d.personas.length > 1 ? '<div class="l"></div><div class="m b">Por persona</div>' + d.personas.map(p => '<div class="f m"><span>' + e(p.nombre) + '</span><span>' + pl(p.total) + '</span></div>').join('') : '') +
+    '<div class="agua" style="margin-top:8px">NO VÁLIDO COMO FACTURA</div><div class="c m">Pedí tu factura al pagar</div>' +
+    '<script>setTimeout(function(){window.print()},300)</script></body></html>';
+}
+
+// ══════════════════════════════════════════════════════════════════════════
 // Panel: pestaña Facturas (turnos, canchas, clases) y Facturación (restaurantes)
 // ══════════════════════════════════════════════════════════════════════════
 const FE_CSS = `<style>
@@ -666,7 +793,7 @@ const FE_CSS = `<style>
 .fe-f textarea{min-height:110px;font:12px ui-monospace,Menlo,monospace}.fe-dos{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:420px){.fe-dos{grid-template-columns:1fr}}
 .fe-seg{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.fe-seg button{flex:1;min-width:90px;border:1px solid var(--line,#E3DCD3);background:#fff;border-radius:11px;padding:10px;font:600 13.5px system-ui;color:inherit;cursor:pointer}.fe-seg button.on{background:var(--ink,#18211D);color:#fff;border-color:var(--ink,#18211D)}
 .fe-ol{margin:6px 0 10px;padding-left:20px;font-size:13.5px;line-height:1.5}.fe-ol li{margin:4px 0}.fe-ol b{font-weight:700}.fe-big{width:64px;height:64px;border-radius:50%;background:#DDEFD8;color:#245A2E;display:grid;place-items:center;font-size:32px;margin:6px auto 8px}
-.fe-cen{text-align:center}.fe-tipo{font-size:12.5px;color:var(--mut,#5B635E);margin-top:8px}.fe-vacio{color:var(--mut,#5B635E);font-size:13.5px;padding:8px 0}
+.fe-mb{margin-right:6px}.fe-cen{text-align:center}.fe-tipo{font-size:12.5px;color:var(--mut,#5B635E);margin-top:8px}.fe-vacio{color:var(--mut,#5B635E);font-size:13.5px;padding:8px 0}
 </style>`;
 
 function fePanelUi_(D, L, k) {
@@ -695,6 +822,19 @@ function feCliente_() {
   function ddmm(iso) { var p = String(iso || '').split('-'); return p.length === 3 ? p[2] + '/' + p[1] : ''; }
   function num(v) { var s = String(v == null ? '' : v).replace(/[^\d,]/g, '').replace(',', '.'); return +s || 0; }
   function llamar(o) { return api(o).catch(function () { return { ok: false, error: 'Sin conexión. Revisá internet y probá de nuevo.' }; }); }
+  // Imprime un ticket (HTML que se imprime solo) en un marco oculto: sale por la impresora elegida en el navegador.
+  function imprimir(html) {
+    var f = document.createElement('iframe'); f.setAttribute('aria-hidden', 'true'); f.style.cssText = 'position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0';
+    document.body.appendChild(f); f.srcdoc = html; setTimeout(function () { if (f.parentNode) f.parentNode.removeChild(f); }, 120000);
+  }
+  function ticket(id, b) {
+    if (b) { b.disabled = true; b.dataset.t = b.textContent; b.textContent = 'Preparando…'; }
+    return llamar({ accion: 'fe_ticket', id: id }).then(function (r) {
+      if (b) { b.disabled = false; b.textContent = b.dataset.t; }
+      if (!r.ok) { modal('<h3>No se pudo imprimir</h3><p class="fe-err">' + e(r.error) + '</p><button class="fe-b sec full" data-x>Cerrar</button>'); return; }
+      imprimir(r.html);
+    });
+  }
 
   // ── Modal ──
   var M = document.createElement('div'); M.className = 'fe-m'; M.innerHTML = '<div class="fe-c"></div>'; document.body.appendChild(M);
@@ -723,7 +863,20 @@ function feCliente_() {
   } else {
     R = document.getElementById('fe-root'); var nb = q('nav button[data-fe]'); if (!R || !nb) return;
     var ROL = (window.PP_ROL && PP_ROL.rol) || 'Dueño', PERMS = (window.PP_ROL && PP_ROL.perms) || [];
-    if (!(ROL === 'Dueño' || (ROL === 'Encargado' && PERMS.indexOf('caja') >= 0))) { nb.style.display = 'none'; return; }
+    var FACTURA = ROL === 'Dueño' || (ROL === 'Encargado' && PERMS.indexOf('caja') >= 0);
+    // En cada mesa abierta (llamado "pide la cuenta" y pestaña Mesas): Imprimir cuenta y, para quien cobra, Facturar.
+    var marcar = function () {
+      document.querySelectorAll('button[data-cobrar]').forEach(function (b) {
+        if (b.dataset.fe || (b.getAttribute('data-op') && b.getAttribute('data-op') !== 'cerrar')) return;
+        b.dataset.fe = '1'; var mesa = b.getAttribute('data-cobrar');
+        var bc = document.createElement('button'); bc.className = 'btn sec fe-mb'; bc.textContent = 'Imprimir cuenta'; bc.type = 'button';
+        bc.onclick = function (ev) { ev.stopPropagation(); cuentaMesa(mesa, bc, false); };
+        b.parentNode.insertBefore(bc, b);
+        if (FACTURA) { var bf = document.createElement('button'); bf.className = 'btn sec fe-mb'; bf.textContent = 'Facturar'; bf.type = 'button'; bf.onclick = function (ev) { ev.stopPropagation(); cuentaMesa(mesa, bf, true); }; b.parentNode.insertBefore(bf, b); }
+      });
+    };
+    try { new MutationObserver(marcar).observe(document.body, { childList: true, subtree: true }); } catch (x) {} marcar();
+    if (!FACTURA) { nb.style.display = 'none'; return; }
     nb.onclick = function () {
       try { window.TAB = 'fe'; } catch (x) {}
       document.querySelectorAll('nav button').forEach(function (b) { b.classList.toggle('on', b === nb); });
@@ -731,6 +884,19 @@ function feCliente_() {
       var tt = document.querySelector('header h1, .titulo, #titulo'); if (tt && tt.id === 'titulo') tt.textContent = 'Facturación';
       window.scrollTo(0, 0); cargar();
     };
+  }
+
+  function cuentaMesa(mesa, b, facturarla) {
+    var txt = b.textContent; b.disabled = true; b.textContent = 'Un momento…';
+    llamar({ accion: 'fe_cuenta', mesa: mesa }).then(function (r) {
+      b.disabled = false; b.textContent = txt;
+      if (!r.ok) { modal('<h3>Mesa ' + e(mesa) + '</h3><p class="fe-err">' + e(r.error) + '</p><button class="fe-b sec full" data-x>Cerrar</button>'); return; }
+      if (!facturarla) { imprimir(r.html); return; }
+      if (r.facturada) { modal('<h3>Mesa ' + r.mesa + '</h3><p class="fe-s">Esta cuenta ya tiene factura.</p><button class="fe-b full" id="fe-rt">Volver a imprimir el ticket</button><button class="fe-b sec full" data-x>Cerrar</button>'); q('#fe-rt', C).onclick = function () { ticket(r.facturada, this); }; return; }
+      if (!r.fe) { modal('<h3>Facturación</h3><p class="fe-s">Para facturar desde la mesa, primero completá la configuración en la sección Facturación.</p><button class="fe-b sec full" data-x>Cerrar</button>'); return; }
+      var seguir = function () { facturar({ monto: r.total, detalle: r.detalle, ref: r.refs.join(','), mesa: r.mesa, items: r.items, iso: '', titulo: 'Facturar mesa ' + r.mesa }); };
+      if (S) seguir(); else llamar({ accion: 'fe_estado' }).then(function (x) { if (x.ok) { S = x; S.pendientes = S.pendientes || []; S.facturas = S.facturas || []; seguir(); } else modal('<p class="fe-err">' + e(x.error) + '</p><button class="fe-b sec full" data-x>Cerrar</button>'); });
+    });
   }
 
   // ── Pantalla principal ──
@@ -762,7 +928,7 @@ function feCliente_() {
     h += '<div class="fe-card"><h3>Facturas</h3><div class="fe-l">' + (r.facturas.length ? r.facturas.map(function (f, i) {
       return '<div><span><b>' + e(f.tipo) + (f.numero ? ' ' + e(f.numero) : '') + '</b> · ' + pl(f.total) + '<small>' + e(f.fecha) + ' ' + e(f.hora) + ' · ' + e(f.cliente || 'Consumidor final') + (f.entorno === 'Prueba' ? ' · prueba' : '') + '</small>' +
         (f.notas ? '<small class="fe-r">' + e(f.notas) + '</small>' : '') + '</span><span class="fe-acc"><span class="fe-chip ' + e(f.estado) + '">' + e(f.estado) + '</span>' +
-        (f.link ? '<a class="fe-b sec chico" href="' + e(f.link) + '" target="_blank" rel="noopener">Ver</a>' : '') +
+        (f.link ? '<a class="fe-b sec chico" href="' + e(f.link) + '" target="_blank" rel="noopener">Ver</a>' : '') + (f.cae ? '<button class="fe-b sec chico" data-tk="' + i + '">Ticket</button>' : '') +
         (f.estado === 'Emitida' && !/^Nota/.test(f.tipo) ? '<button class="fe-b sec chico" data-a="' + i + '">Anular</button>' : '') + '</span></div>';
     }).join('') : '<div class="fe-vacio">Todavía no emitiste facturas.</div>') + '</div></div>';
     R.innerHTML = h;
@@ -770,12 +936,13 @@ function feCliente_() {
     var aj = q('#fe-aj', R); if (aj) aj.onclick = ajustes;
     R.querySelectorAll('[data-p]').forEach(function (b) { b.onclick = function () { facturar(S.pendientes[+b.getAttribute('data-p')]); }; });
     R.querySelectorAll('[data-a]').forEach(function (b) { b.onclick = function () { anular(S.facturas[+b.getAttribute('data-a')], b); }; });
+    R.querySelectorAll('[data-tk]').forEach(function (b) { b.onclick = function () { ticket(S.facturas[+b.getAttribute('data-tk')].id, b); }; });
   }
 
   // ── Facturar ──
   function facturar(p) {
     var c = S.cfg, ri = c.cond === 'Responsable inscripto', doc = 'cf';
-    modal('<h3>' + (p ? 'Facturar cobro' : 'Nueva factura') + '</h3>' + (p ? '<p class="fe-s">' + e(p.detalle) + (p.cliente ? ' · ' + e(p.cliente) : '') + ' · ' + ddmm(p.iso) + '</p>' : '') +
+    modal('<h3>' + (p ? e(p.titulo || 'Facturar cobro') : 'Nueva factura') + '</h3>' + (p ? '<p class="fe-s">' + e(p.detalle) + (p.cliente ? ' · ' + e(p.cliente) : '') + (p.iso ? ' · ' + ddmm(p.iso) : '') + '</p>' : '') +
       '<div class="fe-dos"><label class="fe-f"><span>Monto</span><input id="fe-mo" inputmode="decimal" value="' + (p ? e(String(p.monto).replace('.', ',')) : '') + '"></label>' +
       '<label class="fe-f"><span>Detalle</span><input id="fe-de" maxlength="200" value="' + e(p ? p.detalle : '') + '" placeholder="' + (c.concepto === 1 ? 'Ej.: consumición' : 'Ej.: corte y color') + '"></label></div>' +
       '<div class="fe-f"><span>Cliente</span><div class="fe-seg" id="fe-doc"><button data-d="cf" class="on">Consumidor final</button><button data-d="dni">Con DNI</button><button data-d="cuit">Con CUIT</button></div></div>' +
@@ -801,7 +968,7 @@ function feCliente_() {
       var monto = num(q('#fe-mo', C).value); if (!monto) { er.textContent = 'Poné el monto.'; return; }
       if (doc !== 'cf' && !(dn && dn.value.replace(/\D/g, ''))) { er.textContent = 'Poné el ' + (doc === 'dni' ? 'DNI' : 'CUIT') + ' del cliente.'; return; }
       b.disabled = true; b.textContent = 'Pidiendo el CAE a ARCA…'; er.textContent = '';
-      llamar({ accion: 'fe_emitir', monto: monto, detalle: q('#fe-de', C).value, ref: p ? p.ref : '', cliente: cliente }).then(function (r) {
+      llamar({ accion: 'fe_emitir', monto: monto, detalle: q('#fe-de', C).value, ref: p ? p.ref : '', cliente: cliente, mesa: p && p.mesa || '', items: p && p.items && monto === p.monto && q('#fe-de', C).value === p.detalle ? p.items : null }).then(function (r) {
         if (!r.ok) { b.disabled = false; b.textContent = 'Emitir factura'; er.textContent = r.error || 'No se pudo.'; if (r.id) cargar(); return; }
         listo(r, p);
       });
@@ -810,9 +977,11 @@ function feCliente_() {
   function listo(r, p) {
     var wa = p && p.wa ? String(p.wa).replace(/\D/g, '') : '', txt = r.tipo + ' ' + r.numero + ' por ' + pl(r.total) + ': ' + r.link;
     modal('<div class="fe-cen"><div class="fe-big">✓</div><h3>' + e(r.tipo) + ' emitida</h3><p class="fe-s">Nº ' + e(r.numero) + ' · ' + pl(r.total) + '<br>CAE ' + e(r.cae) + ' · vence ' + e(r.vto) + (r.prueba ? '<br>De prueba, sin validez fiscal.' : '') + '</p></div>' +
-      '<a class="fe-b full" href="' + e(r.link) + '" target="_blank" rel="noopener">Ver comprobante</a>' +
+      '<button class="fe-b full" id="fe-tk">Imprimir ticket</button><a class="fe-b sec full" href="' + e(r.link) + '" target="_blank" rel="noopener">Ver comprobante</a>' +
       '<a class="fe-b sec full" href="https://wa.me/' + (wa ? (wa.length <= 10 ? '549' + wa : wa) : '') + '?text=' + encodeURIComponent(txt) + '" target="_blank" rel="noopener">Mandar por WhatsApp</a>' +
       '<button class="fe-b sec full" data-x>Listo</button>');
+    q('#fe-tk', C).onclick = function () { ticket(r.id, this); };
+    if (r.imprimir) ticket(r.id, q('#fe-tk', C));
     cargar();
   }
   function anular(f, b) {
@@ -842,6 +1011,8 @@ function feCliente_() {
       '<div class="fe-dos"><label class="fe-f"><span>Ingresos brutos (opcional)</span><input id="fe-ib" maxlength="40" value="' + e(c.iibb) + '"></label>' +
       '<label class="fe-f"><span>Qué facturás</span>' + sel('fe-cp', [[2, 'Servicios'], [1, 'Productos'], [3, 'Productos y servicios']], c.concepto) + '</label></div>' +
       '<label class="fe-f" id="fe-iv-w"><span>Alícuota de IVA</span>' + sel('fe-iv', [['21', '21%'], ['10.5', '10,5%']], c.iva) + '</label>' +
+      '<div class="fe-dos"><label class="fe-f"><span>Impresora de tickets</span>' + sel('fe-tk', [['80', '80 mm (la más común)'], ['58', '58 mm (chica o portátil)']], c.ticket) + '</label>' +
+      '<label class="fe-f"><span>Imprimir al facturar</span>' + sel('fe-ip', [[false, 'No, toco Imprimir'], [true, 'Sí, sale solo el ticket']], c.imprimir) + '</label></div>' +
       '<label class="fe-f"><span>Facturación automática</span>' + sel('fe-au', [['No', 'No, facturo yo con un toque'], ['Mercado Pago', 'Sí, los cobros con Mercado Pago'], ['Todos', 'Sí, todos los cobros']], c.auto) + '</label>' +
       '<p class="fe-s">La automática hace factura a consumidor final cada 10 minutos para los cobros nuevos. Si el cliente pide factura con DNI o CUIT, hacela a mano antes.</p>' +
       '<p class="fe-err" id="fe-ge"></p><button class="fe-b full" id="fe-gu">Guardar datos</button>' +
@@ -856,7 +1027,7 @@ function feCliente_() {
     q('#fe-gu', C).onclick = function () {
       var b = this, er = q('#fe-ge', C); b.disabled = true; b.textContent = 'Guardando…'; er.textContent = '';
       var d = { activa: q('#fe-ac', C).value, entorno: ent, cuit: q('#fe-cu', C).value, cond: q('#fe-cd', C).value, razon: q('#fe-rz', C).value, domicilio: q('#fe-dm', C).value, pv: q('#fe-pv', C).value,
-        inicio: q('#fe-in', C).value, iibb: q('#fe-ib', C).value, concepto: q('#fe-cp', C).value, iva: q('#fe-iv', C).value, auto: q('#fe-au', C).value };
+        inicio: q('#fe-in', C).value, iibb: q('#fe-ib', C).value, concepto: q('#fe-cp', C).value, iva: q('#fe-iv', C).value, auto: q('#fe-au', C).value, ticket: q('#fe-tk', C).value, imprimir: q('#fe-ip', C).value };
       var cambioEnt = ent !== S.cfg.entorno;
       llamar({ accion: 'fe_guardar', datos: d }).then(function (r) {
         b.disabled = false; b.textContent = 'Guardar datos';
