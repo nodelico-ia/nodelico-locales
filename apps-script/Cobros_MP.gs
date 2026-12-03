@@ -276,8 +276,10 @@ function mpMedio_(D, p) {
 function mpAplicar_(ss, slug, cid, p) {
   const lk = LockService.getScriptLock(); lk.waitLock(25000);
   try {
+    // MP manda varios avisos casi juntos: la marca en caché corta los repetidos aunque la planilla todavía no muestre "Pagado".
+    const cache = CacheService.getScriptCache(), marca = 'mpok_' + slug + '_' + cid;
     const f = mpFila_(ss, cid); if (!f) return { ok: false, error: 'No encontré ese cobro.' };
-    if (/^pagado/i.test(f.Estado || '')) return mpEstado_(f);
+    if (/^pagado/i.test(f.Estado || '') || cache.get(marca)) return /^pagado/i.test(f.Estado || '') ? mpEstado_(f) : { ok: true, estado: 'Pagado', medio: mpMedioTxt_(p), error: '' };
     const monto = +p.transaction_amount || 0, total = tuNum_(f.Total);
     if ((p.currency_id && p.currency_id !== 'ARS') || monto + 1 < total) {
       nlActualizar_(ss, 'Cobros_MP', 'ID', { ID: cid, Notas: ('Llegó el pago ' + p.id + ' por ' + monto + ' y no coincide con el total. Revisalo en Mercado Pago.').slice(0, 240) }, false);
@@ -287,11 +289,12 @@ function mpAplicar_(ss, slug, cid, p) {
     let err = '';
     try { err = mpCargar_(ss, D, L, f, mpMedio_(D, p)) || ''; } catch (e) { console.log('MP cargar: ' + (e && e.stack || e)); err = 'Error al cargar en la caja.'; }
     const medio = mpMedioTxt_(p);
+    cache.put(marca, '1', 21600);
     nlActualizar_(ss, 'Cobros_MP', 'ID', { ID: cid, Estado: 'Pagado', 'Pago MP': String(p.id), 'Medio MP': medio, Cargado: err ? 'No' : 'Sí',
       Notas: err ? ('No se cargó solo: ' + err + '. Cargalo a mano en la caja.').slice(0, 240) : '' }, false);
     if (f.Origen !== 'Caja') nlAvisar_(L, 'pago_mp', { id: cid, origen: f.Origen, detalle: f.Detalle, total: monto, medio, error: err });
     return { ok: true, estado: 'Pagado', medio, error: err };
-  } finally { lk.releaseLock(); }
+  } finally { try { SpreadsheetApp.flush(); } catch (e) {} lk.releaseLock(); }
 }
 // Carga el cobro pagado en la caja que use el local (Canchas.gs o Caja_Turnos.gs). Devuelve '' o el problema.
 function mpCargar_(ss, D, L, f, medio) {
