@@ -1,0 +1,17 @@
+[
+ [
+  "MiLocal_Ideas.gs",
+  "  if (typeof mpInterceptar_ === 'function') { const mpc = mpInterceptar_(e, b || {}); if (mpc) return mpc; } // Cobros_MP.gs\n",
+  "  if (typeof feInterceptar_ === 'function') { const fec = feInterceptar_(e, b || {}); if (fec) return fec; } // Facturacion.gs\n  if (typeof mpInterceptar_ === 'function') { const mpc = mpInterceptar_(e, b || {}); if (mpc) return mpc; } // Cobros_MP.gs\n"
+ ],
+ [
+  "Turnos_Local.gs",
+  "${typeof mpPanelUi_ === 'function' ? mpPanelUi_(D, L, k) : ''}</body></html>`;",
+  "${typeof mpPanelUi_ === 'function' ? mpPanelUi_(D, L, k) : ''}${typeof fePanelUi_ === 'function' ? fePanelUi_(D, L, k) : ''}</body></html>`;"
+ ],
+ [
+  "Pagina_Local.gs",
+  "return [{ json: { ct: 'text/html; charset=utf-8', body: typeof PP_panel_ === 'function' ? (typeof rpPanel_ === 'function' ? rpPanel_(PP_panel_(html, V, L), V, L) : PP_panel_(html, V, L)) : html } }];",
+  "return [{ json: { ct: 'text/html; charset=utf-8', body: (typeof fePanelResto_ === 'function' ? fePanelResto_ : function (h) { return h; })(typeof PP_panel_ === 'function' ? (typeof rpPanel_ === 'function' ? rpPanel_(PP_panel_(html, V, L), V, L) : PP_panel_(html, V, L)) : html, V, L) } }];"
+ ]
+]
