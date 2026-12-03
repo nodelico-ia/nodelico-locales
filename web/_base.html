@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="{{lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{{@titulo}}</title>
+<meta name="description" content="{{@desc}}">
+<meta name="theme-color" content="#FAFAF8">
+<link rel="canonical" href="{{@url}}">
+{{@hreflang}}
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Nodelico">
+<meta property="og:title" content="{{@titulo}}">
+<meta property="og:description" content="{{@desc}}">
+<meta property="og:url" content="{{@url}}">
+<meta property="og:image" content="{{@base}}marca/og.png">
+<meta property="og:locale" content="{{locale}}">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="{{@raiz}}marca/nodelico-icono.svg" type="image/svg+xml">
+<link rel="icon" href="{{@raiz}}marca/icono-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="{{@raiz}}marca/icono-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..700&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="{{@raiz}}sitio.css?v={{@version}}">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"Nodelico","url":"https://nodelico.com/","logo":"https://nodelico.com/marca/icono-512.png","areaServed":"AR","address":{"@type":"PostalAddress","addressLocality":"Buenos Aires","addressCountry":"AR"}}</script>
+</head>
+<body>
+<a class="saltar" href="#contenido">{{@saltar}}</a>
+
+<body>
+<a class="saltar" href="#contenido">{{@saltar}}</a>
+
+<header class="barra" id="barra">
+  <div class="ancho barra-in">
+    <a class="logo" href="{{@inicio}}" aria-label="Nodelico">{{@logo}}</a>
+    <nav class="nav" id="nav" aria-label="{{nav.menu}}">{{@nav}}</nav>
+    <div class="barra-der">
+      <a class="btn btn-chico" href="{{@r}}contacto/">{{nav.cta}}</a>
+      <details class="menu-cel"><summary aria-label="{{nav.menu}}"><span></span><span></span></summary><nav class="menu-cel-nav" aria-label="{{nav.menu}}">{{@nav}}<a href="{{@r}}contacto/">{{nav.cta}}</a></nav></details>
+    </div>
+  </div>
+</header>
+
+<main id="contenido">
+{{@cuerpo}}
+</main>
+
+<footer class="pie">
+  <div class="ancho pie-in">
+    <div class="pie-marca">
+      <span class="logo logo-pie">{{@logo}}</span>
+      <p>{{pie.frase}}</p>
+      <p class="pie-ciudad">{{pie.ciudad}} · © 2026</p>
+    </div>
+    <nav aria-label="{{pie.producto}}">
+      <h4>{{pie.producto}}</h4>
+      <a href="{{@r}}servicios/">{{nav.servicios}}</a>
+      <a href="{{@inicio}}#como">{{nav.como}}</a>
+      <a href="{{@r}}planes/">{{nav.planes}}</a>
+      <a href="{{@r}}calculadora/">{{nav.calculadora}}</a>
+      <a href="{{@demos}}">{{pie.demos}}</a>
+    </nav>
+    <nav aria-label="{{pie.empresa}}">
+      <h4>{{pie.empresa}}</h4>
+      <a href="{{@r}}contacto/">{{nav.cta}}</a>
+      <a href="mailto:{{@email}}">{{@email}}</a>
+      <a href="https://local.nodelico.com/privacidad.html">{{pie.privacidad}}</a>
+    </nav>
+    <div>
+      <h4>{{pie.idioma}}</h4>
+      {{@idiomas}}
+    </div>
+  </div>
+</footer>
+
+<script>window.NODELICO = {{@config}};</script>
+{{@demo_script}}
+<script src="{{@raiz}}sitio.js?v={{@version}}" defer></script>
+</body>
+</html>
