@@ -186,7 +186,7 @@ function feSoap_(cred, cuit, metodo, cuerpo) {
   const x = r.getContentText();
   if (r.getResponseCode() >= 500 && !feTag_(x, metodo + 'Result')) throw new Error('ARCA no responde (' + r.getResponseCode() + '). Probá de nuevo en unos minutos.');
   const errs = feMsgs_(feTag_(x, metodo + 'Result'), 'Errors', 'Err');
-  if (errs.some(e => /^(600|601|602)$/.test(e.code))) feProps_().deleteProperty('FE_TA_' + cred.quien + '_' + cred.ent); // token o firma inválidos
+  if (errs.some(e => e.code === '600')) feProps_().deleteProperty('FE_TA_' + cred.quien + '_' + cred.ent); // token vencido o firma inválida: pedir otro
   return x;
 }
 function feUltimo_(cred, cuit, pv, tipo) {
@@ -210,11 +210,10 @@ function feErrorTxt_(errs) {
     '10016': 'El número de comprobante no es el siguiente. Probá de nuevo.',
     '10015': 'Ese punto de venta no está habilitado para web services en ARCA.',
     '600': 'El permiso de ARCA venció. Probá de nuevo.',
-    '602': 'El CUIT no tiene permiso para facturar con este certificado. Revisá la relación en ARCA (Administrador de Relaciones).',
+    '601': 'El CUIT no tiene permiso para facturar con este certificado. Revisá la relación en ARCA (Administrador de Relaciones).',
     '10246': 'Falta la condición frente al IVA del cliente.',
     '10243': 'La condición frente al IVA del cliente no corresponde a este tipo de factura.',
-    '10013': 'Con ese monto hay que identificar al cliente (DNI o CUIT).',
-    '10015b': ''
+    '10013': 'Con ese monto hay que identificar al cliente (DNI o CUIT).'
   };
   return errs.map(e => amable[e.code] || (e.code + ': ' + e.msg)).join(' · ');
 }
