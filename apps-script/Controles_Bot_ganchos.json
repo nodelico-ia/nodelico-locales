@@ -1,0 +1,22 @@
+[
+[
+"Bot",
+"    try { r = botCanal_(acc, b) || botManejar_(acc, b); if (r && r.ok) botCanalDespues_(acc, b, r); }",
+"    try { r = botCanal_(acc, b) || botManejar_(acc, b); if (r && r.ok) botCanalDespues_(acc, b, r); if (typeof cbTrasBot_ === 'function') try { r = cbTrasBot_(acc, b, r) || r; } catch (x) { console.log('cbTrasBot_: ' + x); } }"
+],
+[
+"Turnos_Local",
+"  if (typeof cjManejar_ === 'function') { const rj = cjManejar_(q, b, T, ss, D, L, lock, cjR); if (rj) return rj; } // Caja_Turnos.gs",
+"  if (typeof cjManejar_ === 'function') { const rj = cjManejar_(q, b, T, ss, D, L, lock, cjR); if (rj) return rj; } // Caja_Turnos.gs\n  if (typeof cbManejarTurnos_ === 'function') { const rcb = cbManejarTurnos_(q, b, T, ss, D, L, lock, cjR); if (rcb) return rcb; } // Controles_Bot.gs"
+],
+[
+"Turnos_Local",
+"${typeof fePanelUi_ === 'function' ? fePanelUi_(D, L, k) : ''}</body></html>",
+"${typeof fePanelUi_ === 'function' ? fePanelUi_(D, L, k) : ''}${typeof cbPanelTurnos_ === 'function' ? cbPanelTurnos_(D, L, k) : ''}</body></html>"
+],
+[
+"Pagina_Local",
+"return [{ json: { ct: 'text/html; charset=utf-8', body: (typeof fePanelResto_ === 'function' ? fePanelResto_ : function (h) { return h; })(typeof PP_panel_ === 'function' ? (typeof rpPanel_ === 'function' ? rpPanel_(PP_panel_(html, V, L), V, L) : PP_panel_(html, V, L)) : html, V, L) } }];",
+"return [{ json: { ct: 'text/html; charset=utf-8', body: (typeof cbPanelResto_ === 'function' ? cbPanelResto_ : function (h) { return h; })((typeof fePanelResto_ === 'function' ? fePanelResto_ : function (h) { return h; })(typeof PP_panel_ === 'function' ? (typeof rpPanel_ === 'function' ? rpPanel_(PP_panel_(html, V, L), V, L) : PP_panel_(html, V, L)) : html, V, L), V, L) } }];"
+]
+]
