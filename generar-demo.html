@@ -212,6 +212,7 @@ details summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--acento
       .then(function (o) {
         clearInterval(tim); b.disabled = false; $('progreso').hidden = true; $('barra').style.width = '0';
         if (!o.ok) return mal(o.error || 'No se pudo crear.');
+        try { fetch('https://' + o.slug + '.nodelico.com/_n/refrescar?l=' + encodeURIComponent(o.slug), { mode: 'no-cors' }); } catch (e) {} // copia rápida de la página (Worker)
         $('resTitulo').textContent = 'Demo de ' + o.nombre + ' lista';
         $('resPagina').href = o.pagina; $('resPanel').href = o.panel;
         var txt = 'Hola! Te armé una vista previa de cómo quedaría ' + o.nombre + ' con atención 24 h y reservas o pedidos online: ' + o.pagina;
@@ -237,7 +238,8 @@ details summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--acento
     var b = e.target.closest('[data-borrar]'); if (!b) return;
     if (!b.classList.contains('peligro')) { b.classList.add('peligro'); b.classList.remove('sec'); b.textContent = '¿Seguro?'; setTimeout(function () { if (b.isConnected && b.textContent === '¿Seguro?') { b.classList.remove('peligro'); b.classList.add('sec'); b.textContent = 'Borrar'; } }, 4000); return; }
     b.disabled = true; b.textContent = 'Borrando…';
-    api({ accion: 'demo_borrar', slug: b.dataset.borrar }).then(function (o) { if (!o.ok) { b.textContent = 'Error'; alert(o.error); } cargar(); }).catch(function () { b.textContent = 'Error'; });
+    var sl = b.dataset.borrar;
+    api({ accion: 'demo_borrar', slug: sl }).then(function (o) { if (!o.ok) { b.textContent = 'Error'; alert(o.error); } else { try { fetch('https://' + sl + '.nodelico.com/_n/refrescar?l=' + encodeURIComponent(sl), { mode: 'no-cors' }); } catch (e) {} } cargar(); }).catch(function () { b.textContent = 'Error'; });
   };
 
   // Llega desde el panel de prospección: ?nombre=&rubro=&web=&p=
