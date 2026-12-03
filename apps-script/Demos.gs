@@ -189,7 +189,7 @@ function dgCrear_(b) {
   const logo = dgGuardarLogo_(x.logo, carpeta, r.slug);
   if (logo) extra.logo_url = logo;
   Object.keys(extra).forEach(function (k) { nlActualizar_(ss, 'Configuración', 'Clave', { Clave: k, Valor: extra[k] }, true); });
-  try { dgSembrar_(ss, turnos, String(row.Comercio_ID || '')); } catch (e) { console.log('dgSembrar_ ' + e); }
+  try { dgSembrar_(ss, turnos, String(row.Comercio_ID || ''), !!R.reservas); } catch (e) { console.log('dgSembrar_ ' + e); }
   nlActualizar_(lc, 'Locales', 'Slug', { Slug: r.slug, Nombre: nombre + ' (demo)', Origen: 'Demo', Bot_activo: 'No' }, false);
   const H = dgHoja_();
   nlActualizar_(H.lc, DG_HOJA, 'Slug', { Slug: r.slug, Nombre: nombre, Rubro: x.rubro, Creada: alAhora_(), 'Página': r.pagina, Panel: r.panel, Planilla: ss.getId(), Carpeta: carpeta.getId(),
@@ -209,7 +209,7 @@ function dgGuardarLogo_(dataUri, carpeta, slug) {
 }
 
 // Agenda, pedidos, reservas y opiniones de ejemplo para que el panel no arranque vacío.
-function dgSembrar_(ss, turnos, cid) {
+function dgSembrar_(ss, turnos, cid, conReservas) {
   const hoy = tuHoy_(), dia = function (n) { return tuDdmm_(tuSumarDias_(hoy, n)); }, G = DG_GENTE;
   if (turnos) {
     const serv = nlLeer_(ss, 'Servicios').filter(function (s) { return s.Servicio; });
@@ -234,7 +234,7 @@ function dgSembrar_(ss, turnos, cid) {
   const item = function (i) { const m = menu[i % Math.max(1, menu.length)] || {}; return { n: m.Plato || 'Plato del día', p: alPrecio_(m.Precio) || 9000 }; };
   try {
     const sh = ss.getSheetByName('Reservas');
-    if (sh) [[0, '13:00', 4, 'Confirmada', 'WhatsApp', ''], [0, '21:30', 2, 'Confirmada', 'WhatsApp', 'Aniversario'], [1, '21:00', 8, 'Pendiente', 'Instagram', 'Cumpleaños'], [2, '13:30', 3, 'Confirmada', 'WhatsApp', '']]
+    if (sh && conReservas) [[0, '13:00', 4, 'Confirmada', 'WhatsApp', ''], [0, '21:30', 2, 'Confirmada', 'WhatsApp', 'Aniversario'], [1, '21:00', 8, 'Pendiente', 'Instagram', 'Cumpleaños'], [2, '13:30', 3, 'Confirmada', 'WhatsApp', '']]
       .forEach(function (r, i) { const g = G[i]; nlActualizar_(ss, 'Reservas', 'ID', { Comercio_ID: cid, ID: 'R-DEMO-' + (i + 1), Fecha: dia(r[0]), Hora: r[1], Nombre: g[0], WhatsApp: g[1], Personas: r[2], Sector: 'Salón', 'Ocasión': r[5], Estado: r[3], Recordatorio: 'Pendiente', Origen: r[4], Notas: '' }, true); });
   } catch (e) { console.log('reservas ' + e); }
   try {
@@ -278,7 +278,8 @@ function dgDatos_(slug) {
   let d = {};
   try {
     const TU = tuLocales_()[slug], L = TU ? null : nlLocales_()[slug], id = TU ? TU.sheet : (L && L.sheet);
-    if (id) { const cfg = botCfg_(SpreadsheetApp.openById(id)); d = { logo: /^https:\/\//.test(String(cfg.logo_url || '')) ? String(cfg.logo_url) : '', demo: /^s[ií]$/i.test(String(cfg.demo || '')) }; }
+    if (id) { const cfg = botCfg_(SpreadsheetApp.openById(id)); d = { logo: /^https:\/\//.test(String(cfg.logo_url || '')) ? String(cfg.logo_url) : '', demo: /^s[ií]$/i.test(String(cfg.demo || '')),
+      color: /^#[0-9a-f]{6}$/i.test(String(cfg.tema_color || '').trim()) && !String(cfg.tema || '').trim() ? String(cfg.tema_color).trim() : '' }; }
   } catch (e) { console.log('dgDatos_ ' + e); }
   cache.put(k, JSON.stringify(d), 600);
   return d;
@@ -290,9 +291,18 @@ function dgPagina_(html, q) {
     if (Object.keys(q).some(function (k) { return ['l', 'f', 'a', 't', 'm'].indexOf(k) < 0; })) return html;
     const d = dgDatos_(slug);
     if (!d.logo && !d.demo) return html;
+    // Demo con color y sin estilo elegido: la cabecera toma el color de la marca (en locales reales no cambia nada).
+    let tinte = '';
+    if (d.demo && d.color) {
+      const c = d.color, rgb = [1, 3, 5].map(function (i) { return parseInt(c.substr(i, 2), 16); }), luz = (rgb[0] * 299 + rgb[1] * 587 + rgb[2] * 114) / 1000;
+      const osc = '#' + rgb.map(function (v) { return ('0' + Math.round(v * .72).toString(16)).slice(-2); }).join('');
+      const tx = luz > 165 ? '#1d1d1f' : '#ffffff';
+      tinte = 'header{background:linear-gradient(180deg,' + c + ' 0%,' + osc + ' 100%)!important;color:' + tx + '!important}header h1{color:' + tx + '!important}header .tipo{color:' + tx + '!important;opacity:.78}' +
+        '.ic svg,.ac svg{stroke:' + c + '}';
+    }
     const e = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
     let css = '<style>.dg-logo{display:block;width:84px;height:84px;object-fit:contain;border-radius:22px;background:#fff;padding:8px;box-sizing:border-box;margin:0 0 16px;box-shadow:0 6px 24px rgba(0,0,0,.14)}' +
-      '.dg-c .dg-logo{margin:0 auto 16px}.dg-prev{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:60;font:600 11px/1 system-ui,-apple-system,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#fff;background:rgba(20,20,20,.55);padding:7px 11px;border-radius:99px;backdrop-filter:blur(6px);pointer-events:none}</style>';
+      '.dg-c .dg-logo{margin:0 auto 16px}' + tinte + '.dg-prev{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:60;font:600 11px/1 system-ui,-apple-system,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#fff;background:rgba(20,20,20,.55);padding:7px 11px;border-radius:99px;backdrop-filter:blur(6px);pointer-events:none}</style>';
     if (d.logo) html = html.replace('<header><div class="tipo">', '<header><img class="dg-logo" src="' + e(d.logo) + '" alt="" onerror="this.remove()"><div class="tipo">');
     const js = '<script>(function(){var h=document.querySelector("header");if(h&&getComputedStyle(h).textAlign==="center")h.classList.add("dg-c")})();<\/script>';
     const marca = d.demo ? '<div class="dg-prev">Vista previa · datos de ejemplo</div>' : '';
@@ -305,3 +315,5 @@ function probarGeneradorDemo() {
   const r = dgCrear_({ k: nlProp_('ALTA_ADMIN'), datos: { nombre: 'Burger Ficticia', rubro: 'Hamburguesería', tema: '', color: '#D9480F' } });
   Logger.log(JSON.stringify(r));
 }
+// Prueba de "Traer datos" con la web de Nodelico (no toca nada).
+function probarDemoWeb() { const r = dgWeb_({ url: 'https://nodelico.com' }); r.logo = r.logo ? r.logo.slice(0, 40) + '… (' + r.logo.length + ')' : ''; Logger.log(JSON.stringify(r)); }

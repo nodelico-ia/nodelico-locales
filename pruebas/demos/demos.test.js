@@ -11,7 +11,7 @@ const ctx = {
   CacheService: { getScriptCache: () => ({ get: () => null, put: () => {} }) },
   alAdmin_: (k) => { if (k !== 'ok') throw new Error('Código de administrador incorrecto'); },
   tuLocales_: () => ({ 'burger-ficticia': { sheet: 'S1' } }), nlLocales_: () => ({}),
-  SpreadsheetApp: { openById: () => ({}) }, botCfg_: () => ({ logo_url: 'https://lh3.googleusercontent.com/d/abc=w400', demo: 'Sí' })
+  SpreadsheetApp: { openById: () => ({}) }, botCfg_: () => ({ logo_url: 'https://lh3.googleusercontent.com/d/abc=w400', demo: 'Sí', tema: '', tema_color: '#D9480F' })
 };
 const fn = new Function(...Object.keys(ctx), src + '\nreturn { dgManejar_, dgWeb_, dgPagina_, DG_RUBROS, DG_TEMA_RUBRO };');
 const M = fn(...Object.values(ctx));
@@ -47,6 +47,7 @@ const PAG = '<html><body><header><div class="tipo">Restaurante</div><h1>Burger</
 t('página: pone logo y marca de vista previa', () => {
   const h = M.dgPagina_(PAG, { l: 'burger-ficticia', f: 'json' });
   assert(h.indexOf('<header><img class="dg-logo" src="https://lh3.googleusercontent.com/d/abc=w400"') >= 0); assert(h.indexOf('Vista previa') > 0);
+  assert(h.indexOf('header{background:linear-gradient(180deg,#D9480F') > 0, 'cabecera con el color de la marca');
 });
 t('página: no toca el panel ni subpáginas', () => {
   assert.strictEqual(M.dgPagina_(PAG, { l: 'burger-ficticia', vista: 'qr' }), PAG);
