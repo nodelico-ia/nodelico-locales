@@ -562,3 +562,35 @@ details p { padding: 0 40px 24px 0; color: var(--tinta-2); max-width: 62ch; }
   .cta-banda { padding-block: 64px; }
   .barra-der .btn { display: none; }
 }
+
+/* Formas directas de contacto (agenda y WhatsApp) */
+.vias { display: grid; gap: 12px; margin: 8px 0 28px; max-width: 520px; }
+.cierre-txt .vias-tit { font: 500 12px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: #8C9197; margin: 0 0 4px; }
+.via { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 18px 20px; border-radius: 14px; border: 1px solid #34383D; color: #fff; text-decoration: none; transition: border-color .15s, background .15s, transform .15s; }
+.via:hover { border-color: #6B7076; background: #1E2125; }
+.via:active { transform: translateY(1px); }
+.via-ico { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: #24282C; color: var(--verde); }
+.via-txt { display: grid; gap: 4px; min-width: 0; }
+.via-txt b { font: 600 17px/1.25 var(--texto); }
+.via-txt small { color: #A9AEB4; font-size: 14px; line-height: 1.4; }
+.via-flecha { color: #8C9197; font-size: 18px; transition: transform .15s, color .15s; }
+.via:hover .via-flecha { transform: translateX(3px); color: #fff; }
+.via-agenda { background: var(--tiza); border-color: var(--tiza); color: var(--tinta); }
+.via-agenda:hover { background: #fff; border-color: #fff; }
+.via-agenda .via-ico { background: var(--tinta); color: #fff; }
+.via-agenda .via-txt small { color: var(--gris); }
+.via-agenda .via-flecha, .via-agenda:hover .via-flecha { color: var(--tinta); }
+.cierre-txt .vias-o { margin: 6px 0 0; font-size: 15px; color: #8C9197; }
+
+/* Botón flotante de WhatsApp */
+.wa-flot { position: fixed; right: max(20px, env(safe-area-inset-right)); bottom: max(20px, env(safe-area-inset-bottom)); z-index: 40; display: inline-flex; align-items: center; gap: 10px; height: 52px; padding: 0 20px 0 16px; border-radius: 999px; background: var(--tinta); color: #fff; font: 500 15px/1 var(--texto); text-decoration: none; box-shadow: 0 1px 2px rgba(0,0,0,.12), 0 8px 24px rgba(23,25,28,.18); transition: transform .2s, background .15s, opacity .25s; }
+.wa-flot svg { color: #25D366; flex: none; }
+.wa-flot:hover { background: #000; transform: translateY(-2px); }
+.wa-flot:focus-visible { outline: 2px solid var(--verde); outline-offset: 3px; }
+@media (max-width: 640px) {
+  .wa-flot { width: 56px; height: 56px; padding: 0; justify-content: center; right: 16px; bottom: 16px; }
+  .wa-flot span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .wa-flot svg { width: 26px; height: 26px; }
+  .via { padding: 16px; gap: 14px; }
+}
+@media (prefers-reduced-motion: reduce) { .wa-flot, .via, .via-flecha { transition: none; } }

@@ -23,6 +23,9 @@ El script genera `web/pt/index.html`, agrega los `hreflang` para Google, el sele
 - `leadUrl`: URL del Apps Script que recibe el formulario (`accion: "lead_web"`). Vacío = el formulario no envía.
 - `whatsapp`: número de Nodelico en formato internacional sin `+` (ej. `5491100000000`). Si no hay `leadUrl`, el formulario abre WhatsApp.
 - `email`: último recurso si no hay ninguno de los dos.
+- `whatsapp` también muestra el botón flotante (todas las páginas menos Contacto) y la opción "Escribinos por WhatsApp" en Contacto y en las páginas por rubro. Vacío = no aparece.
+- `agenda`: link de la página de reservas de Google Calendar (cuenta Nodelico, turnos de 30 min lun a vie 10 a 18). Muestra "Agendá una demo por videollamada". Vacío = no aparece.
+- `medir`: `true` manda contadores anónimos (visitas y clics) al mismo Apps Script de `leadUrl` (`accion: "evento_web"`, archivo `apps-script/Web_Medicion.gs`). Se ven en el CRM, pestaña `Web_Resumen`. Sin cookies ni datos personales. Solo cuenta en nodelico.com. Para no contar tus visitas, abrí una vez `nodelico.com/?nomedir` en cada equipo (`?medir` lo vuelve a activar).
 - `demos`: link a la página de demos por rubro.
 
 ## Marca
