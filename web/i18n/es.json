@@ -1392,5 +1392,19 @@
       "titulo": "Pedí una demo · Nodelico",
       "desc": "Dejanos tus datos y te mostramos en 20 minutos cómo atendería tu local. Sin compromiso."
     }
+  },
+  "vias": {
+    "titulo": "Elegí cómo seguir",
+    "agenda_t": "Agendá una demo por videollamada",
+    "agenda_d": "30 minutos, el día y la hora que elijas. Te llega la invitación con el link.",
+    "wa_t": "Escribinos por WhatsApp",
+    "wa_d": "Contanos qué tenés y te respondemos por ahí.",
+    "wa_msj": "Hola, vengo de nodelico.com y quiero ver una demo para mi negocio.",
+    "form_o": "O dejanos tus datos y te escribimos nosotros."
+  },
+  "flotante": {
+    "texto": "Escribinos",
+    "aria": "Escribinos por WhatsApp",
+    "msj": "Hola, estaba viendo nodelico.com y tengo una consulta."
   }
 }

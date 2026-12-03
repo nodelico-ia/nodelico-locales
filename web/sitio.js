@@ -2,6 +2,51 @@
 (function () {
   var C = window.NODELICO || {};
 
+  // Medición anónima: solo cuenta visitas y clics por página y origen (sin cookies, sin IP, sin datos personales).
+  // Para no contar tus propias visitas: abrí una vez nodelico.com/?nomedir en cada equipo (y ?medir para volver).
+  var medir = (function () {
+    var url = C.medir, host = location.hostname;
+    try {
+      var q = new URLSearchParams(location.search);
+      if (q.has('nomedir')) localStorage.setItem('nodelico_nomedir', '1');
+      if (q.has('medir')) localStorage.removeItem('nodelico_nomedir');
+      if (localStorage.getItem('nodelico_nomedir')) url = '';
+    } catch (e) {}
+    if (!url || !/(^|\.)nodelico\.com$/.test(host)) return function () {};
+    var origen = 'directo';
+    try {
+      var utm = new URLSearchParams(location.search).get('utm_source'), ref = document.referrer ? new URL(document.referrer).hostname : '';
+      var guardado = sessionStorage.getItem('nodelico_origen');
+      if (utm) origen = utm;
+      else if (ref && !/(^|\.)nodelico\.com$/.test(ref)) origen = ref.replace(/^(www|m|l|lm)\./, '').replace(/\.(com|net|org)(\.\w\w)?$/, '');
+      else if (guardado) origen = guardado;
+      sessionStorage.setItem('nodelico_origen', origen);
+    } catch (e) {}
+    return function (ev) {
+      try {
+        var b = JSON.stringify({ accion: 'evento_web', e: ev, p: location.pathname, o: origen });
+        if (navigator.sendBeacon && navigator.sendBeacon(url, new Blob([b], { type: 'text/plain;charset=utf-8' }))) return;
+        fetch(url, { method: 'POST', mode: 'no-cors', keepalive: true, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: b });
+      } catch (e) {}
+    };
+  })();
+  medir('visita');
+  if (/^\/(estetica|peluquerias|canchas|restaurantes)\//.test(location.pathname)) medir('rubro');
+  document.addEventListener('click', function (ev) {
+    var a = ev.target.closest && ev.target.closest('a');
+    if (!a) return;
+    var h = a.getAttribute('href') || '', k = a.dataset.medir;
+    if (!k) {
+      if (a.id === 'calc-cta') k = 'calculadora_cta';
+      else if (a.closest('.plan-pie')) k = 'plan_consultar';
+      else if (/wa\.me\//.test(h)) k = 'whatsapp';
+      else if (/^mailto:/.test(h)) k = 'mail';
+      else if (/contacto\/?(\?|#|$)/.test(h)) k = 'cta_demo';
+      else if (/local\.nodelico\.com\/(planes|demo|\?l=)/.test(h)) k = 'probar_demo';
+    }
+    if (k) medir(k);
+  });
+
   // Línea bajo la barra al hacer scroll
   var barra = document.getElementById('barra');
   function linea() { if (barra) barra.classList.toggle('con-linea', window.scrollY > 8); }
@@ -99,6 +144,7 @@
       if (cta.getAttribute('href').charAt(0) === '#') { if (h) h.value = txt; }
       else cta.href = cta.getAttribute('href').split('?')[0] + '?plan=' + encodeURIComponent(txt);
     });
+    var usada = false; f.addEventListener('input', function () { if (!usada) { usada = true; medir('calculadora_uso'); } });
     f.addEventListener('input', cuenta); f.addEventListener('change', cuenta); cuenta();
   })();
 
@@ -124,7 +170,7 @@
     if (!d.nombre || !d.negocio || !d.contacto || !form.querySelector('#f-consent').checked) { decir(form.dataset.falta, 'mal'); return; }
     d.idioma = form.dataset.lang; d.origen = location.href; d.fecha = new Date().toISOString();
     var boton = form.querySelector('button'); boton.disabled = true; decir(form.dataset.enviando);
-    function fin(ok) { boton.disabled = false; if (ok) { form.reset(); decir(form.dataset.ok, 'ok'); } else decir(form.dataset.error, 'mal'); }
+    function fin(ok) { boton.disabled = false; if (ok) { form.reset(); decir(form.dataset.ok, 'ok'); medir('formulario_enviado'); } else decir(form.dataset.error, 'mal'); }
     if (C.leadUrl) {
       // Apps Script: text/plain evita el preflight CORS
       fetch(C.leadUrl, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ accion: 'lead_web', datos: d }) })
