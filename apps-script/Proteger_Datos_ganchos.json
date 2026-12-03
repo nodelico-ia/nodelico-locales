@@ -1,0 +1,47 @@
+[
+ [
+  "Turnos_Local",
+  "try { return f(); } finally { lk.releaseLock(); }",
+  "try { return f(); } finally { try { SpreadsheetApp.flush(); } catch (e) {} lk.releaseLock(); }"
+ ],
+ [
+  "Bot",
+  "try { return f(); } finally { lk.releaseLock(); }",
+  "try { return f(); } finally { try { SpreadsheetApp.flush(); } catch (e) {} lk.releaseLock(); }"
+ ],
+ [
+  "Clases",
+  "try { return f(); } finally { lk.releaseLock(); }",
+  "try { return f(); } finally { try { SpreadsheetApp.flush(); } catch (e) {} lk.releaseLock(); }"
+ ],
+ [
+  "Pagina_Local",
+  "try { return f(); } finally { lk.releaseLock(); }",
+  "try { return f(); } finally { try { SpreadsheetApp.flush(); } catch (e) {} lk.releaseLock(); }"
+ ],
+ [
+  "Panel_Pro",
+  "try { return f(); } finally { lk.releaseLock(); }",
+  "try { return f(); } finally { try { SpreadsheetApp.flush(); } catch (e) {} lk.releaseLock(); }"
+ ],
+ [
+  "Extras",
+  "try { return f(); } finally { lk.releaseLock(); }",
+  "try { return f(); } finally { try { SpreadsheetApp.flush(); } catch (e) {} lk.releaseLock(); }"
+ ],
+ [
+  "Turnos_Local",
+  "} else if (!prof) prof = S.profes[0] || '';",
+  "} else {\n        if (!prof) prof = S.profes[0] || '';\n        if (typeof pdChoquePanel_ === 'function') { const ch = pdChoquePanel_(ss, L, iso, hora, S.dur, prof, b); if (ch) return { resp: ch }; } // Proteger_Datos.gs\n      }"
+ ],
+ [
+  "Turnos_Local",
+  "r = { resp: { ok: false, error: 'Algo falló. Probá de nuevo en un momento.' } }; }",
+  "r = { resp: { ok: false, error: /lock|bloqueo|espera/i.test(String(err && err.message || err)) ? 'Hay mucha gente reservando a la vez. Probá de nuevo en unos segundos.' : 'Algo falló. Probá de nuevo en un momento.' } }; }"
+ ],
+ [
+  "Pagina_Local",
+  "    case 'reserva':\n      conLock(function () { nlAgregar_(ss, 'Reservas', V.fila, 'ID'); });\n      return { resp: V.resp };",
+  "    case 'reserva':\n      if (typeof pdReservaPanel_ === 'function') return { resp: pdReservaPanel_(ss, L, V, conLock) }; // Proteger_Datos.gs\n      conLock(function () { nlAgregar_(ss, 'Reservas', V.fila, 'ID'); });\n      return { resp: V.resp };"
+ ]
+]
