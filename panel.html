@@ -20,6 +20,14 @@ if (!p.get('l')) document.getElementById('nl-cargando').innerHTML = '<b>Falta el
 else {
   if (p.get('vista') === 'salon') try { localStorage.setItem('nl_panel', JSON.stringify({ l: p.get('l'), k: p.get('k') || '' })); } catch (e) {}
   nlAvisarCambios(p.get('l'));
-  nlCargar(p, function (h) { return h.replace(/<link rel="manifest"[^>]*>/, '<link rel="manifest" href="manifest.webmanifest">'); }, { recordar: true });
+  nlCargar(p, function (h) { return nlGuia(h.replace(/<link rel="manifest"[^>]*>/, '<link rel="manifest" href="manifest.webmanifest">')); }, { recordar: true });
+}
+// Botón "Guía" abajo a la izquierda: lleva a la guía del rubro de este panel (guia/*.html).
+function nlGuia(h) {
+  if (p.get('vista') && p.get('vista') !== 'salon') return h;
+  var g = /data-t="ahora"/.test(h) ? 'restaurantes' : /data-t="clases"/.test(h) ? 'clases' : /Nuevo turno fijo|ca-fj-nuevo/.test(h) ? 'canchas' : 'turnos';
+  var b = '<a id="nl-guia" href="guia/' + g + '.html" target="_blank" rel="noopener" aria-label="Guía del panel" style="position:fixed;left:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:40;display:inline-flex;align-items:center;gap:6px;padding:9px 13px;border-radius:99px;background:#fff;color:#202327;border:1px solid rgba(0,0,0,.12);box-shadow:0 6px 18px -8px rgba(0,0,0,.35);font:600 13px/1 system-ui,-apple-system,sans-serif;text-decoration:none">' +
+    '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/></svg>Guía</a>';
+  return h.indexOf('</body>') > 0 ? h.replace('</body>', b + '</body>') : h + b;
 }
 </script></body></html>
