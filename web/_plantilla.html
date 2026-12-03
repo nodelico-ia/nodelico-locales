@@ -32,10 +32,11 @@
   <div class="ancho barra-in">
     <a class="logo" href="{{@inicio}}" aria-label="Nodelico">{{@logo}}</a>
     <nav class="nav" id="nav" aria-label="{{nav.menu}}">
+      <a href="#rubros">{{nav.rubros}}</a>
       <a href="#servicios">{{nav.servicios}}</a>
-      <a href="#como">{{nav.como}}</a>
       <a href="#planes">{{nav.planes}}</a>
-            <a href="#preguntas">{{nav.preguntas}}</a>
+      <a href="#calculadora">{{nav.calculadora}}</a>
+      <a href="#preguntas">{{nav.preguntas}}</a>
     </nav>
     <a class="btn btn-chico" href="#contacto">{{nav.cta}}</a>
   </div>
@@ -87,6 +88,15 @@
 
 
 
+<section class="rubros-h" id="rubros">
+  <div class="ancho">
+    <p class="eyebrow">{{rubros_home.eyebrow}}</p>
+    <h2 class="h2-ancho">{{rubros_home.titulo}}</h2>
+    <ul class="rubros-cards">{{@rubros_cards}}</ul>
+    <p class="rubros-otros">{{rubros_home.otros}} <a href="#contacto">{{rubros_home.otros_cta}} →</a></p>
+  </div>
+</section>
+
 <section class="servicios" id="servicios">
   <div class="ancho">
     <div class="serv-cab">
@@ -123,6 +133,7 @@
         <p class="plan-precio"><b>{{planes.n0_p}}</b> <span>{{planes.por_mes}}</span></p>
         <p class="plan-mas">{{planes.n0_mas}}</p>
         <div class="plan-lista"><ul>{{#each planes.n0_i}}<li>{{.}}</li>{{/each}}</ul><details class="plan-todo"><summary>{{planes.ver_todo}}</summary><ul>{{#each planes.n0_x}}<li>{{.}}</li>{{/each}}</ul></details></div>
+        <dl class="plan-cond" aria-label="{{planes.cond_t}}">{{#each planes.n0_c}}<div><dt>{{.0}}</dt><dd>{{.1}}</dd></div>{{/each}}</dl>
         <div class="plan-pie"><span class="plan-sin">{{planes.sin_instalacion}}</span><a class="btn btn-linea btn-chico" href="#contacto" data-plan="{{planes.n0_nivel}}">{{planes.cta}}</a></div>
       </article>
       <article class="plan">
@@ -132,6 +143,7 @@
         <p class="plan-precio"><b>{{planes.n1_p}}</b> <span>{{planes.por_mes}}</span></p>
         <p class="plan-mas">{{planes.incluye_anterior}}</p>
         <div class="plan-lista"><ul>{{#each planes.n1_i}}<li>{{.}}</li>{{/each}}</ul><details class="plan-todo"><summary>{{planes.ver_todo}}</summary><ul>{{#each planes.n1_x}}<li>{{.}}</li>{{/each}}</ul></details></div>
+        <dl class="plan-cond" aria-label="{{planes.cond_t}}">{{#each planes.n1_c}}<div><dt>{{.0}}</dt><dd>{{.1}}</dd></div>{{/each}}</dl>
         <div class="plan-pie"><span class="plan-sin">{{planes.sin_instalacion}}</span><a class="btn btn-linea btn-chico" href="#contacto" data-plan="{{planes.n1_nivel}}">{{planes.cta}}</a></div>
       </article>
       <article class="plan plan-reco">
@@ -141,6 +153,7 @@
         <p class="plan-precio"><b>{{planes.n2_p}}</b> <span>{{planes.por_mes}}</span></p>
         <p class="plan-mas">{{planes.incluye_anterior}}</p>
         <div class="plan-lista"><ul>{{#each planes.n2_i}}<li>{{.}}</li>{{/each}}</ul><details class="plan-todo"><summary>{{planes.ver_todo}}</summary><ul>{{#each planes.n2_x}}<li>{{.}}</li>{{/each}}</ul></details></div>
+        <dl class="plan-cond" aria-label="{{planes.cond_t}}">{{#each planes.n2_c}}<div><dt>{{.0}}</dt><dd>{{.1}}</dd></div>{{/each}}</dl>
         <div class="plan-pie"><span class="plan-sin">{{planes.sin_instalacion}}</span><a class="btn btn-chico" href="#contacto" data-plan="{{planes.n2_nivel}}">{{planes.cta}}</a></div>
       </article>
       <article class="plan">
@@ -150,6 +163,7 @@
         <p class="plan-precio"><b>{{planes.n3_p}}</b> <span>{{planes.por_mes}}</span></p>
         <p class="plan-mas">{{planes.incluye_anterior}}</p>
         <div class="plan-lista"><ul>{{#each planes.n3_i}}<li>{{.}}</li>{{/each}}</ul><details class="plan-todo"><summary>{{planes.ver_todo}}</summary><ul>{{#each planes.n3_x}}<li>{{.}}</li>{{/each}}</ul></details></div>
+        <dl class="plan-cond" aria-label="{{planes.cond_t}}">{{#each planes.n3_c}}<div><dt>{{.0}}</dt><dd>{{.1}}</dd></div>{{/each}}</dl>
         <div class="plan-pie"><span class="plan-sin">{{planes.sin_instalacion}}</span><a class="btn btn-linea btn-chico" href="#contacto" data-plan="{{planes.n3_nivel}}">{{planes.cta}}</a></div>
       </article>
     </div>
@@ -167,8 +181,14 @@
       </div>
     </div>
     <p class="carta-nota">{{planes.nota}}</p>
+    <div class="cond" id="condiciones">
+      <div class="cond-cab"><p class="eyebrow">{{condiciones.eyebrow}}</p><h3>{{condiciones.titulo}}</h3></div>
+      <ul class="cond-lista">{{#each condiciones.items}}<li><h4>{{.0}}</h4><p>{{.1}}</p></li>{{/each}}</ul>
+    </div>
   </div>
 </section>
+
+{{@calc}}
 
 <section class="planilla">
   <div class="ancho planilla-in">

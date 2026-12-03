@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="{{lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{{p.titulo_meta}}</title>
+<meta name="description" content="{{p.desc_meta}}">
+<meta name="theme-color" content="#FAFAF8">
+<link rel="canonical" href="{{@url}}">
+{{@hreflang}}
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Nodelico">
+<meta property="og:title" content="{{p.titulo_meta}}">
+<meta property="og:description" content="{{p.desc_meta}}">
+<meta property="og:url" content="{{@url}}">
+<meta property="og:image" content="{{@base}}marca/og.png">
+<meta property="og:locale" content="{{locale}}">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="{{@raiz}}marca/nodelico-icono.svg" type="image/svg+xml">
+<link rel="icon" href="{{@raiz}}marca/icono-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="{{@raiz}}marca/icono-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..700&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="{{@raiz}}sitio.css?v={{@version}}">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"Nodelico","url":"https://nodelico.com/","logo":"https://nodelico.com/marca/icono-512.png","areaServed":"AR","address":{"@type":"PostalAddress","addressLocality":"Buenos Aires","addressCountry":"AR"}}</script>
+</head>
+<body>
+<a class="saltar" href="#contenido">{{@saltar}}</a>
+
+<header class="barra" id="barra">
+  <div class="ancho barra-in">
+    <a class="logo" href="{{@inicio}}" aria-label="Nodelico">{{@logo}}</a>
+    <nav class="nav" id="nav" aria-label="{{nav.menu}}">
+      <a href="#beneficios">{{p.tab}}</a>
+      <a href="#demo-local">{{rubro_txt.demo_eyebrow}}</a>
+      <a href="#calculadora">{{nav.calculadora}}</a>
+      <a href="#preguntas">{{nav.preguntas}}</a>
+      <a href="{{@inicio}}#planes">{{nav.planes}}</a>
+    </nav>
+    <a class="btn btn-chico" href="#contacto">{{nav.cta}}</a>
+  </div>
+</header>
+
+<main id="contenido">
+
+<section class="hero hero-rubro">
+  <div class="ancho hero-in">
+    <div class="hero-txt">
+      <p class="miga"><a href="{{@inicio}}#rubros">{{rubro_txt.volver}}</a> / {{p.tab}}</p>
+      <p class="eyebrow"><span class="punto" aria-hidden="true"></span>{{p.eyebrow}}</p>
+      <h1>{{p.h1_1}} <span class="h1-b">{{p.h1_2}}</span></h1>
+      <p class="bajada">{{p.bajada}}</p>
+      <div class="acciones">
+        <a class="btn" href="#contacto">{{nav.cta}}</a>
+        <a class="btn btn-linea" href="#demo-local">{{rubro_txt.demo_t}}</a>
+      </div>
+      <p class="nota">{{hero.nota}}</p>
+    </div>
+
+    <div class="demo" id="demo">
+      <div class="demo-tabs" role="tablist" aria-label="{{demo.elegir}}">{{@tabs}}</div>
+      <figure class="escena" aria-label="{{demo.pie}}">
+        <div class="chat">
+          <div class="chat-cab">
+            <span class="chat-av" aria-hidden="true" id="d-av">{{@d_inicial}}</span>
+            <div><b id="d-contacto">{{@d_contacto}}</b><small id="d-estado" data-en="{{demo.estado}}" data-esc="{{demo.escribiendo}}"><span class="punto punto-chico"></span><span>{{demo.estado}}</span></small></div>
+            <span class="chat-hora mono" id="d-hora">{{@d_hora}}</span>
+          </div>
+          <div class="chat-cuerpo" id="d-chat" aria-live="polite">{{@d_msjs}}</div>
+          <div class="chat-chips" id="d-chips" aria-label="{{demo.probar}}"><span class="chips-tit">{{demo.probar}}</span>{{@d_chips}}</div>
+        </div>
+        <div class="hoja">
+          <div class="hoja-cab"><span class="hoja-ico" aria-hidden="true"></span><span id="d-hoja">{{@d_hoja}}</span></div>
+          <div class="hoja-tabla" role="table" id="d-tabla">{{@d_tabla}}</div>
+        </div>
+        <figcaption><span>{{demo.pie}} {{demo.pausa}}</span></figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section class="beneficios-r" id="beneficios">
+  <div class="ancho">
+    <p class="eyebrow">{{p.tab}}</p>
+    <h2 class="h2-ancho">{{p.ben_t}}</h2>
+    <ol class="ben-grilla">{{#each p.ben}}<li><h3>{{.0}}</h3><p>{{.1}}</p></li>{{/each}}</ol>
+  </div>
+</section>
+
+<section class="demo-local" id="demo-local">
+  <div class="ancho demo-local-in">
+    <div>
+      <p class="eyebrow">{{rubro_txt.demo_eyebrow}} · {{p.demo_n}}</p>
+      <h2>{{rubro_txt.demo_t}}</h2>
+      <p class="texto">{{rubro_txt.demo_d}}</p>
+      <div class="acciones"><a class="btn" href="{{@demo_url}}" target="_blank" rel="noopener">{{rubro_txt.demo_abrir}} ↗</a></div>
+      {{@otras}}
+      <div class="plan-sug">
+        <p class="eyebrow">{{rubro_txt.plan_eyebrow}}</p>
+        <h3>{{p.plan_t}}</h3>
+        <p>{{p.plan_d}}</p>
+        <a class="link-flecha" href="{{@inicio}}#planes">{{rubro_txt.ver_planes}} →</a>
+      </div>
+    </div>
+    <div class="tel" aria-hidden="true"><div class="tel-pantalla"><iframe src="{{@demo_url}}" title="{{p.demo_n}}" loading="lazy" tabindex="-1"></iframe></div></div>
+  </div>
+</section>
+
+{{@calc}}
+
+<section class="faq" id="preguntas">
+  <div class="ancho faq-in">
+    <div>
+      <p class="eyebrow">{{faq.eyebrow}}</p>
+      <h2>{{rubro_txt.faq_t}}</h2>
+    </div>
+    <div class="faq-lista">
+      {{#each p.faq}}<details><summary>{{.0}}</summary><p>{{.1}}</p></details>{{/each}}
+    </div>
+  </div>
+</section>
+
+<section class="cierre" id="contacto">
+  <div class="ancho cierre-in">
+    <div class="cierre-txt">
+      <h2>{{rubro_txt.cierre_t}}</h2>
+      <p>{{rubro_txt.cierre_d}}</p>
+      <a class="enlace-claro" href="{{@demos}}">{{cierre.cta_2}} →</a>
+      <p class="cierre-mail">{{cierre.mail}} <a class="enlace-claro" href="mailto:{{@email}}">{{@email}}</a></p>
+      <div class="facu">
+        <span class="facu-foto" aria-hidden="true">{{@facu_foto}}</span>
+        <div><p class="eyebrow eyebrow-claro">{{facu.eyebrow}}</p><h3>{{facu.titulo}}</h3><p>{{facu.texto}}</p><p class="facu-firma">{{facu.firma}}</p></div>
+      </div>
+    </div>
+    <form class="form" id="form" novalidate data-ok="{{form.ok}}" data-error="{{form.error}}" data-falta="{{form.falta}}" data-enviando="{{form.enviando}}" data-lang="{{lang}}">
+      <h3>{{form.titulo}}</h3>
+      <div class="campos">
+        <label for="f-nombre">{{form.nombre}}<input id="f-nombre" name="nombre" autocomplete="name" required></label>
+        <label for="f-negocio">{{form.negocio}}<input id="f-negocio" name="negocio" autocomplete="organization" required></label>
+        <label for="f-rubro">{{form.rubro}}<select id="f-rubro" name="rubro"><option value="">{{form.rubro_elegir}}</option>{{@rubro_opts}}</select></label>
+        <label for="f-pais">{{form.pais}}<input id="f-pais" name="pais" value="{{form.pais_def}}" autocomplete="country-name"></label>
+        <label for="f-contacto" class="campo-ancho">{{form.contacto}}<input id="f-contacto" name="contacto" autocomplete="tel" required></label>
+      </div>
+      <input type="hidden" name="plan" id="f-plan">
+      <label class="trampa" aria-hidden="true">Web<input id="f-web" name="web" tabindex="-1" autocomplete="off"></label>
+      <label class="consent" for="f-consent"><input type="checkbox" id="f-consent" name="consentimiento" required> <span>{{form.consentimiento}}</span></label>
+      <button class="btn btn-verde" type="submit">{{form.enviar}}</button>
+      <p class="form-estado" id="form-estado" role="status" aria-live="polite"></p>
+    </form>
+  </div>
+</section>
+
+</main>
+
+<footer class="pie">
+  <div class="ancho pie-in">
+    <div class="pie-marca">
+      <span class="logo logo-pie">{{@logo}}</span>
+      <p>{{pie.frase}}</p>
+      <p class="pie-ciudad">{{pie.ciudad}} · © 2026</p>
+    </div>
+    <nav aria-label="{{pie.producto}}">
+      <h4>{{pie.producto}}</h4>
+      <a href="{{@inicio}}#servicios">{{nav.servicios}}</a>
+      <a href="{{@inicio}}#como">{{nav.como}}</a>
+      <a href="{{@inicio}}#planes">{{nav.planes}}</a>
+      <a href="{{@demos}}">{{pie.demos}}</a>
+    </nav>
+    <nav aria-label="{{pie.empresa}}">
+      <h4>{{pie.empresa}}</h4>
+      <a href="#contacto">{{nav.cta}}</a>
+      <a href="mailto:{{@email}}">{{@email}}</a>
+      <a href="https://local.nodelico.com/privacidad.html">{{pie.privacidad}}</a>
+    </nav>
+    <div>
+      <h4>{{pie.idioma}}</h4>
+      {{@idiomas}}
+    </div>
+  </div>
+</footer>
+
+<script>window.NODELICO = {{@config}};</script>
+<script type="application/json" id="d-datos">{{@demo_json}}</script>
+<script src="{{@raiz}}sitio.js?v={{@version}}" defer></script>
+</body>
+</html>
