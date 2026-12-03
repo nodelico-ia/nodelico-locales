@@ -18,7 +18,7 @@
 </style>
 </head>
 <body>
-<header class="top"><div class="marca">Nodelico</div><div class="pasos"></div></header>
+<header class="top"><div class="marca">Nodelico</div><a class="link" id="aDemo" href="generar-demo.html">Generar demo</a></header>
 <main>
   <p class="eyebrow">Solo Nodelico</p>
   <h1>Invitar a un negocio</h1>
@@ -48,6 +48,7 @@
   var esc = function (s) { return String(s || '').replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   if (!K) { $('sinClave').hidden = false; $('form').hidden = true; return; }
   $('probar').href = 'alta.html?k=' + encodeURIComponent(K);
+  $('aDemo').href = 'generar-demo.html?k=' + encodeURIComponent(K);
   function api(o) { o.k = K; return fetch(API, { method: 'POST', body: JSON.stringify(o) }).then(function (r) { return r.json(); }); }
   function cargar() {
     api({ accion: 'alta_lista' }).then(function (o) {

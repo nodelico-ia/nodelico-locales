@@ -8,8 +8,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="alta.css?v=2">
 <style>
-.tarjeta{margin:0 0 18px;padding:18px;border:1px solid var(--linea);border-radius:14px;background:var(--papel)}
-.tarjeta h2{margin:0 0 12px;font-size:16px}
+.bloque{margin:0 0 18px;padding:18px;border:1px solid var(--linea);border-radius:14px;background:var(--papel)}
+.bloque h2{margin:0 0 12px;font-size:16px}
 .traer{display:flex;gap:8px}.traer input{flex:1;min-width:0}.traer .btn{flex:none}
 .logo-fila{display:flex;align-items:center;gap:14px}
 .logo-caja{flex:none;width:84px;height:84px;border-radius:20px;border:1px dashed var(--linea);background:var(--campo);display:flex;align-items:center;justify-content:center;overflow:hidden;color:var(--suave);font-size:12px;text-align:center;line-height:1.2}
@@ -31,7 +31,7 @@
 .resultado{padding:18px;border-radius:14px;background:var(--okf);margin-top:16px}
 .resultado b{display:block;font-size:17px;margin-bottom:10px;color:var(--ok)}
 .resultado .links{display:grid;gap:8px}
-.resultado .links a.btn{justify-content:flex-start}
+.resultado .links .btn{justify-content:flex-start}
 .lista{margin:8px 0 0;padding:0;list-style:none;font-size:14px}
 .lista li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--linea)}
 .lista li>span{min-width:0}
@@ -50,13 +50,13 @@ details summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--acento
   <h1>Generar una demo</h1>
   <p class="lead">Cargá el comercio y en un minuto tenés su página y su panel con datos de ejemplo, para mostrárselo en la reunión o mandárselo.</p>
 
-  <div id="sinClave" class="tarjeta" hidden>
+  <div id="sinClave" class="bloque" hidden>
     <label class="campo"><span>Código de administrador</span><input id="clave" autocomplete="off" placeholder="El mismo de invitar.html"></label>
     <button class="btn" id="guardarClave">Entrar</button>
   </div>
 
   <div id="form" hidden>
-    <div class="tarjeta">
+    <div class="bloque">
       <h2>1. El comercio</h2>
       <label class="campo"><span>Web o Instagram <i>opcional: traemos nombre, logo y color</i></span>
         <div class="traer"><input id="web" placeholder="https://… o @usuario" autocomplete="off"><button class="btn sec chico" id="traer">Traer datos</button></div>
@@ -70,7 +70,7 @@ details summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--acento
       <label class="campo"><span>Barrio o dirección <i>opcional</i></span><input id="direccion" maxlength="120" placeholder="Ej.: Núñez"></label>
     </div>
 
-    <div class="tarjeta">
+    <div class="bloque">
       <h2>2. Logo y estilo</h2>
       <div class="logo-fila">
         <div class="logo-caja" id="logoCaja">Sin logo</div>
@@ -84,7 +84,7 @@ details summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--acento
       <label class="campo"><span>Letra</span><select id="letra"><option value="">La del estilo</option><option>Elegante</option><option>Editorial</option><option>Moderna</option><option>Fuerte</option></select></label>
     </div>
 
-    <div class="tarjeta">
+    <div class="bloque">
       <h2>3. Carta o servicios <i style="font-weight:400;color:var(--suave);font-style:normal">opcional</i></h2>
       <details id="detCarta"><summary>Pegar la carta o la lista de precios del comercio</summary>
         <label class="campo" style="margin-top:10px"><textarea id="lista" placeholder=""></textarea><small>Si lo dejás vacío usamos una de ejemplo del rubro. Uno por línea con su precio; los títulos arman las secciones. En turnos, poné también la duración (ej.: Corte - 40 min - $15.000).</small></label>
