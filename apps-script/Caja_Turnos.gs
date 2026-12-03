@@ -647,7 +647,7 @@ const CJ_HTML = `<div class="modal" id="cj-m-cob"><div class="caja"><h3>Cobrar</
 <div class="campo"><span>Detalle (opcional)</span><input id="cj-s-det" maxlength="120" placeholder="Ej.: proveedor, factura"></div>
 <div class="err" id="cj-s-err"></div><div class="pie"><button class="btn sec" data-cerrar>Cancelar</button><button class="btn" id="cj-s-ok">Guardar</button></div></div></div>`;
 const CJ_JS = `(function(){
-var PRO=CJC.rol==='Profesional',CJ={cob:null,medio:'Efectivo',vm:'Efectivo',gm:'Efectivo',dia:null,prods:null,cant:{},nu:null,smot:'Compra',sprod:null,editar:'',eq:null,hq:'',hn:80};
+window.CJX=function(){return CJ};var PRO=CJC.rol==='Profesional',CJ={cob:null,medio:'Efectivo',vm:'Efectivo',gm:'Efectivo',dia:null,prods:null,cant:{},nu:null,smot:'Compra',sprod:null,editar:'',eq:null,hq:'',hn:80};
 function q(s){return document.querySelector(s)}
 function num(v){return +(String(v==null?'':v).replace(/[^0-9]/g,''))||0}
 function fdmy(iso){var p=String(iso||'').split('-');return p.length===3?p[2]+'/'+p[1]:''}
