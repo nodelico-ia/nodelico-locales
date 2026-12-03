@@ -9,9 +9,10 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 function base(props, libros, MP) {
   const ctx = {
     console: { log() {}, error: (...a) => console.error(...a) }, NL_TZ: 'America/Argentina/Buenos_Aires',
-    SpreadsheetApp: { openById: id => libros[id], CopyPasteType: {}, newDataValidation: () => ({}) },
+    SpreadsheetApp: { flush() {}, openById: id => libros[id], CopyPasteType: {}, newDataValidation: () => ({}) },
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k] || null, setProperty: (k, v) => { props[k] = v; }, setProperties: o => Object.assign(props, o), deleteProperty: k => { delete props[k]; } }) },
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
+    CacheService: { getScriptCache: () => ({ get: k => ctx.CACHE[k] || null, put: (k, v) => { ctx.CACHE[k] = v; } }) }, CACHE: {},
     Utilities: { formatDate: (d, tz, f) => f.indexOf("'T'") >= 0 ? d.toISOString() : fmt(d, tz, f), getUuid: () => 'u' + Math.random(), computeHmacSha256Signature: (a, b) => [...require('crypto').createHmac('sha256', b).update(a).digest()],
       base64EncodeWebSafe: b => Buffer.from(b).toString('base64url') },
     ScriptApp: { getService: () => ({ getUrl: () => 'https://script.google.com/macros/s/X/exec' }) },
@@ -101,6 +102,10 @@ let f = c.mpFila_(CA, r.id); ok(f.Estado === 'Pagado' && f.Cargado === 'Sí' && 
 // Aviso repetido: no duplica
 c.mpInterceptar_({ parameter: { ml: 'mpc', l: 'complejo', type: 'payment', 'data.id': pid } }, {});
 ok(c.nlLeer_(CA, 'Caja').length === 2, 'no duplica');
+c.nlActualizar_(CA, 'Cobros_MP', 'ID', { ID: r.id, Estado: 'Pendiente' }, false); // como si la planilla no estuviera al día
+c.mpInterceptar_({ parameter: { ml: 'mpc', l: 'complejo', type: 'payment', 'data.id': pid } }, {});
+ok(c.nlLeer_(CA, 'Caja').length === 2, 'aviso doble con planilla atrasada no duplica');
+c.nlActualizar_(CA, 'Cobros_MP', 'ID', { ID: r.id, Estado: 'Pagado' }, false);
 ok(c.mpManejar_({}, { accion: 'panel_mp_ver', id: r.id }, {}, CA, D, L, f => f()).resp.estado === 'Pagado', 'panel ve pagado');
 // Webhook falso de otro local / pago inexistente
 ok(JSON.parse(c.mpInterceptar_({ parameter: { ml: 'mpc', l: 'otro', type: 'payment', 'data.id': pid } }, {}).t).ignorado, 'otro local ignorado');
