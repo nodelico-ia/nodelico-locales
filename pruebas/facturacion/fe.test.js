@@ -254,6 +254,50 @@ ok(/solo el dueño/i.test(api(c2, { accion: 'fe_guardar', slug: 'esquina', k: 'E
 r = api(c2, { accion: 'fe_emitir', slug: 'esquina', k: 'ENC1', ref: 'P-1', monto: 24500, detalle: '2x Milanesa' });
 ok(r.ok && /<Concepto>1<\/Concepto>/.test(A.ult) && !/<FchServDesde>/.test(A.ult) && /Emitió: Encargado/.test(c2.feFacturas_(RE)[0].Notas), 'resto emite (productos, sin fechas de servicio)');
 
+// ═══ 10. Ticket, cuenta de la mesa y una factura por mesa ═══
+RE.getSheetByName('Pedidos').v.push(['M-1', dmy(hoy) + ' 22:00', 'Mesa 7 · Ana', '', '2 x Milanesa, 1 x Agua', '26000', '', 'Entregado', 'Mesa']);
+RE.getSheetByName('Pedidos').v.push(['M-2', dmy(hoy) + ' 22:20', 'Mesa 7 · Juan', '', '1 x Milanesa', '12000', '', 'Entregado', 'Mesa']);
+RE.getSheetByName('Pedidos').v.push(['M-0', dmy(hoy) + ' 19:00', 'Mesa 7 · Otro', '', '1 x Agua', '2000', '', 'Entregado', 'Mesa']);
+RE.getSheetByName('Pedidos').v[2].push('Dirección'); RE.getSheetByName('Pedidos').v.slice(3).forEach(r => r[9] = /^Mesa \d/.test(r[2]) ? r[2].split(' · ')[0] : '');
+RE.insertSheet('Menú').v = H('M', ['Plato', 'Precio', 'Disponible'], [['Milanesa', '12000', 'Sí'], ['Agua', '2000', 'Sí']]);
+RE.insertSheet('Códigos de mesa').v = H('CM', ['Mesa', 'Código', 'Desde'], [['7', '1234', dmy(hoy) + ' 21:30'], ['8', '', '']]);
+ok(api(c2, { accion: 'fe_cuenta', slug: 'esquina', k: 'MOZO1', mesa: 8 }).error.indexOf('no está abierta') > 0, 'mesa cerrada');
+ok(api(c2, { accion: 'fe_cuenta', slug: 'esquina', k: 'X', mesa: 7 }).sinPermiso, 'sin código no imprime');
+r = api(c2, { accion: 'fe_cuenta', slug: 'esquina', k: 'MOZO1', mesa: 7 });
+ok(r.ok && r.total === 38000 && r.refs.join() === 'M-1,M-2' && r.items.length === 2 && r.items[0].c === 3 && r.items[0].i === 36000 && r.personas.length === 2 && r.fe, 'cuenta de la mesa ' + JSON.stringify(r.items));
+ok(/NO VÁLIDO COMO FACTURA/.test(r.html) && /MESA 7/.test(r.html) && /36\.000,00/.test(r.html) && /window\.print/.test(r.html), 'precuenta');
+fs.writeFileSync(path.join(os.tmpdir(), 'fe_cuenta.html'), r.html);
+ok(api(c2, { accion: 'fe_emitir', slug: 'esquina', k: 'MOZO1', monto: 1 }).sinPermiso, 'el mozo no factura');
+let fm = api(c2, { accion: 'fe_emitir', slug: 'esquina', k: 'ENC1', monto: r.total, detalle: r.detalle, ref: r.refs.join(','), mesa: 7, items: r.items });
+ok(fm.ok, 'factura de la mesa ' + JSON.stringify(fm));
+let ff = c2.feFacturas_(RE).find(x => x.ID === fm.id);
+ok(ff.Referencia === 'M-1,M-2' && ff.Origen === 'Mesa 7' && JSON.parse(ff['Ítems']).length === 2, 'fila con ítems y pedidos');
+ok(api(c2, { accion: 'fe_cuenta', slug: 'esquina', k: 'ENC1', mesa: 7 }).facturada === fm.id, 'la mesa queda facturada');
+ok(/ya tiene factura/.test(api(c2, { accion: 'fe_emitir', slug: 'esquina', k: 'ENC1', monto: 12000, ref: 'M-2' }).error), 'no factura un pedido de la mesa otra vez');
+ok(!api(c2, { accion: 'fe_estado', lista: true, slug: 'esquina', k: 'ENC1' }).pendientes.some(p => /^M-[12]$/.test(p.ref)), 'pedidos de la mesa fuera de pendientes');
+let tk = api(c2, { accion: 'fe_ticket', slug: 'esquina', k: 'ENC1', id: fm.id });
+ok(tk.ok && /FACTURA C/.test(tk.html) && /Cód\. 011/.test(tk.html) && /3 x Milanesa/.test(tk.html) && /36\.000,00/.test(tk.html) && /CAE 86/.test(tk.html) && /size:80mm/.test(tk.html) && /afip\.gob\.ar\/fe\/qr/.test(tk.html), 'ticket 80 mm');
+ok(/PRUEBA · SIN VALIDEZ FISCAL/.test(tk.html) && /A CONSUMIDOR FINAL/.test(tk.html), 'ticket de prueba a consumidor final');
+fs.writeFileSync(path.join(os.tmpdir(), 'fe_ticket_c.html'), tk.html);
+// Pedido suelto: ítems con precios de la carta
+fm = api(c2, { accion: 'fe_emitir', slug: 'esquina', k: 'ENC1', monto: 14000, detalle: '1 x Milanesa, 1 x Agua' });
+ok(JSON.parse(c2.feFacturas_(RE).find(x => x.ID === fm.id)['Ítems'])[1].p === 2000, 'precios de la carta');
+fm = api(c2, { accion: 'fe_emitir', slug: 'esquina', k: 'ENC1', monto: 999, detalle: '1 x Milanesa' });
+ok(!JSON.parse(c2.feFacturas_(RE).find(x => x.ID === fm.id)['Ítems'])[0].p, 'si no cierra, sin precio por renglón');
+// Responsable inscripto: B con IVA contenido, 58 mm, imprimir solo
+r = api(c2, { accion: 'fe_guardar', slug: 'esquina', k: 'SALON1', datos: { cond: 'Responsable inscripto', ticket: '58', imprimir: true } });
+ok(r.ok && r.cfg.ticket === '58' && r.cfg.imprimir, 'ajustes de ticket');
+fm = api(c2, { accion: 'fe_emitir', slug: 'esquina', k: 'SALON1', monto: 24200, detalle: '2 x Milanesa', cliente: { docTipo: 96, docNro: '30123456', nombre: 'Juan Ficticio' } });
+ok(fm.ok && fm.imprimir && fm.tipo === 'Factura B', 'B imprime sola');
+tk = api(c2, { accion: 'fe_ticket', slug: 'esquina', k: 'SALON1', id: fm.id });
+ok(/size:58mm/.test(tk.html) && /Transparencia Fiscal/.test(tk.html) && /IVA contenido/.test(tk.html) && /DNI: 30123456/.test(tk.html) && /IVA RESPONSABLE INSCRIPTO/.test(tk.html), 'ticket B 58 mm');
+fs.writeFileSync(path.join(os.tmpdir(), 'fe_ticket_b.html'), tk.html);
+w = c2.feInterceptar_({ parameter: Object.assign(Object.fromEntries(new URL(c2.feLink_('esquina', fm.id)).searchParams), { f: 'ticket', w: '80' }) }, {});
+ok(/size:80mm/.test(w.h) && /Imprimir ticket/.test(w.h), 'ticket por link');
+// Hoja vieja sin la columna Ítems: se agrega
+const vieja = RE.getSheetByName('Facturas'); vieja.v[2] = vieja.v[2].slice(0, 21); c2.feHoja_(RE);
+ok(vieja.v[2][21] === 'Ítems', 'migra la hoja');
+
 // ═══ 9. Paneles ═══
 const D = { cfg: { codigo_panel: 'DUENO1' } };
 ok(c.fePanelUi_(D, {}, 'DUENO1').indexOf('feCliente_') > 0 && c.fePanelUi_(D, {}, 'PROF') === '', 'pestaña solo para el dueño');
@@ -268,4 +312,4 @@ fs.writeFileSync(path.join(os.tmpdir(), 'fe_panel_ui.html'), c.fePanelUi_(D, {},
 const G = JSON.parse(fs.readFileSync(GS + 'Facturacion_ganchos.json', 'utf8'));
 ok(G.length === 3 && G.every(g => g[2].indexOf(g[1].trim().slice(0, 20)) >= 0 || g[2].indexOf('fePanelResto_') >= 0), 'ganchos');
 console.log('OK ' + n + ' pruebas');
-module.exports = { c, BE, props, TMP, CUIT, A, execFileSync };
+module.exports = { hoyDmy: dmy(hoy), c, c2, BE, RE, props, TMP, CUIT, A, execFileSync };
