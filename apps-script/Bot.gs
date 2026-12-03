@@ -118,6 +118,7 @@ function botLocal_(b) {
   const ss = SpreadsheetApp.openById(R.sheet);
   const base = { ok: true, existe: true, slug: R.slug, rubro: R.rubro, activo: R.bot, pausado: !!pausa, canal: b.canal, aviso: pedido && pedido.aviso || '', tiene_contacto: !!wa,
     pausado_hasta: pausa ? Utilities.formatDate(new Date(pausa), NL_TZ, 'dd/MM HH:mm') : '' };
+  if (typeof brModo_ === 'function') base.respuesta = brModo_(ss); // pausa humana o inmediata (ver "Velocidad de respuesta" al final)
   if (!R.bot || pausa) return base;
   if (wa && typeof reAnotar_ === 'function') try { reAnotar_(R, ss, wa, b); } catch (e) { console.log(e); } // Reactivador.gs (Nivel 3)
   const x = R.rubro === 'turnos' ? botContextoTurnos_(R, ss) : botContextoResto_(R, ss);
@@ -502,4 +503,53 @@ function botIgConfigurar() {
   const n = nlActualizar_(ss, 'Locales', 'Slug', { Slug: 'la-esquina', Instagram_ID: 'PRUEBA-IG-17840000000000001' }, false);
   CacheService.getScriptCache().remove('bot_locales');
   console.log('Columna Instagram_ID lista. La Esquina → ' + (n ? 'fila ' + n : 'NO ESTÁ'));
+}
+
+
+// ═══ Velocidad de respuesta · Cómo contesta el bot: con pausa humana o al instante ═══════════════
+// Cada local elige en su planilla (Configuración › bot_respuesta):
+//   - "Pausa humana" (por defecto): tarda entre 15 y 40 segundos, como alguien que lee y escribe desde el celular.
+//   - "Inmediata": contesta apenas tiene la respuesta (unos segundos).
+// Bot.gs la manda en bot_local como `respuesta` ('humana' | 'inmediata') y n8n (Preparar envío) calcula la espera.
+// El control de precios (que no mande un precio que no esté en la planilla) está en n8n, nodo "Revisar respuesta".
+
+const BR_OPCIONES = ['Pausa humana', 'Inmediata'];
+
+function brModo_(ss) {
+  let v = '';
+  try { v = String(botCfg_(ss).bot_respuesta || ''); } catch (e) { console.log('bot_respuesta: ' + e); }
+  return /inmediat|al instante|rapid/.test(botNorm_(v)) ? 'inmediata' : 'humana';
+}
+
+// Agrega la fila bot_respuesta a la Configuración de una planilla (si no está). Devuelve qué hizo.
+function brMigrar_(ssOId) {
+  const ss = typeof ssOId === 'string' ? SpreadsheetApp.openById(ssOId) : ssOId, sh = ss.getSheetByName('Configuración');
+  if (!sh) return 'sin Configuración';
+  const n = sh.getLastRow(), claves = sh.getRange(1, 1, n, 1).getValues().map(r => String(r[0]));
+  if (claves.indexOf('bot_respuesta') >= 0) return 'ya estaba';
+  let ref = claves.indexOf('nombre_local') + 1; if (ref < 4) ref = n; // fila "normal" para copiar el formato
+  const row = n + 1; sh.insertRowsAfter(n, 1);
+  sh.getRange(ref, 1, 1, 4).copyTo(sh.getRange(row, 1, 1, 4), { formatOnly: true });
+  const c = sh.getRange(row, 3); c.clearDataValidations();
+  sh.getRange(row, 1, 1, 4).setValues([['bot_respuesta', 'Velocidad de respuesta del bot', BR_OPCIONES[0],
+    'Pausa humana: tarda entre 15 y 40 segundos, como una persona que escribe desde el celular. Inmediata: contesta en unos segundos.']]);
+  c.setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(BR_OPCIONES, true).setAllowInvalid(false).build());
+  sh.setRowHeight(row, 32);
+  return 'fila agregada';
+}
+
+// Correr una vez desde el editor: suma la fila a las plantillas, las demos y todos los locales (restaurantes y turnos).
+function migrarBotRespuestaTodo() {
+  const ids = ['TURNOS_PLANTILLA_ID', 'TURNOS_DEMO_ID', 'BARBER_DEMO_ID', 'ESTETICA_DEMO_ID', 'CANCHA_DEMO_ID'].map(nlProp_)
+    .concat([typeof AL_REST_PLANTILLA === 'string' ? AL_REST_PLANTILLA : ''])
+    .concat(botLocales_().map(l => l.sheet)), vistos = {};
+  ids.filter(Boolean).forEach(id => { if (vistos[id]) return; vistos[id] = 1; try { console.log(id + ' → ' + brMigrar_(id)); } catch (e) { console.log(id + ' → error: ' + e); } });
+}
+
+// Prueba rápida desde el editor (no cambia nada): qué modo tiene cada demo.
+function probarBotRespuesta() {
+  ['la-esquina', 'estudio-bruma', 'barberia-fierro'].forEach(s => {
+    const R = botRegistro_({ slug: s }); if (!R) return console.log(s + ': no está');
+    console.log(s + ' → ' + brModo_(SpreadsheetApp.openById(R.sheet)));
+  });
 }
