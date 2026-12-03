@@ -1,0 +1,92 @@
+<section class="pag-cab">
+  <div class="ancho">
+    <p class="eyebrow">{{paginas.planes.eyebrow}}</p>
+    <h1>{{paginas.planes.h1}}</h1>
+    <p class="bajada">{{paginas.planes.bajada}}</p>
+  </div>
+</section>
+
+<section class="planes planes-pag" id="planes">
+  <div class="ancho">
+    
+    <div class="escalera">
+      <article class="plan">
+        <p class="plan-nivel">{{planes.n0_nivel}}</p>
+        <h3>{{planes.n0_t}}</h3>
+        <p class="plan-d">{{planes.n0_d}}</p>
+        <p class="plan-precio"><b>{{planes.n0_p}}</b> <span>{{planes.por_mes}}</span></p>
+        <p class="plan-mas">{{planes.n0_mas}}</p>
+        <div class="plan-lista"><ul>{{#each planes.n0_i}}<li>{{.}}</li>{{/each}}</ul><details class="plan-todo"><summary>{{planes.ver_todo}}</summary><ul>{{#each planes.n0_x}}<li>{{.}}</li>{{/each}}</ul></details></div>
+        <dl class="plan-cond" aria-label="{{planes.cond_t}}">{{#each planes.n0_c}}<div><dt>{{.0}}</dt><dd>{{.1}}</dd></div>{{/each}}</dl>
+        <div class="plan-pie"><span class="plan-sin">{{planes.sin_instalacion}}</span><a class="btn btn-linea btn-chico" href="{{@r}}contacto/?plan={{planes.n0_nivel}}">{{planes.cta}}</a></div>
+      </article>
+      <article class="plan">
+        <p class="plan-nivel">{{planes.n1_nivel}}</p>
+        <h3>{{planes.n1_t}}</h3>
+        <p class="plan-d">{{planes.n1_d}}</p>
+        <p class="plan-precio"><b>{{planes.n1_p}}</b> <span>{{planes.por_mes}}</span></p>
+        <p class="plan-mas">{{planes.incluye_anterior}}</p>
+        <div class="plan-lista"><ul>{{#each planes.n1_i}}<li>{{.}}</li>{{/each}}</ul><details class="plan-todo"><summary>{{planes.ver_todo}}</summary><ul>{{#each planes.n1_x}}<li>{{.}}</li>{{/each}}</ul></details></div>
+        <dl class="plan-cond" aria-label="{{planes.cond_t}}">{{#each planes.n1_c}}<div><dt>{{.0}}</dt><dd>{{.1}}</dd></div>{{/each}}</dl>
+        <div class="plan-pie"><span class="plan-sin">{{planes.sin_instalacion}}</span><a class="btn btn-linea btn-chico" href="{{@r}}contacto/?plan={{planes.n1_nivel}}">{{planes.cta}}</a></div>
+      </article>
+      <article class="plan plan-reco">
+        <p class="plan-nivel">{{planes.n2_nivel}} <span class="sello">{{planes.reco}}</span></p>
+        <h3>{{planes.n2_t}}</h3>
+        <p class="plan-d">{{planes.n2_d}}</p>
+        <p class="plan-precio"><b>{{planes.n2_p}}</b> <span>{{planes.por_mes}}</span></p>
+        <p class="plan-mas">{{planes.incluye_anterior}}</p>
+        <div class="plan-lista"><ul>{{#each planes.n2_i}}<li>{{.}}</li>{{/each}}</ul><details class="plan-todo"><summary>{{planes.ver_todo}}</summary><ul>{{#each planes.n2_x}}<li>{{.}}</li>{{/each}}</ul></details></div>
+        <dl class="plan-cond" aria-label="{{planes.cond_t}}">{{#each planes.n2_c}}<div><dt>{{.0}}</dt><dd>{{.1}}</dd></div>{{/each}}</dl>
+        <div class="plan-pie"><span class="plan-sin">{{planes.sin_instalacion}}</span><a class="btn btn-chico" href="{{@r}}contacto/?plan={{planes.n2_nivel}}">{{planes.cta}}</a></div>
+      </article>
+      <article class="plan">
+        <p class="plan-nivel">{{planes.n3_nivel}}</p>
+        <h3>{{planes.n3_t}}</h3>
+        <p class="plan-d">{{planes.n3_d}}</p>
+        <p class="plan-precio"><b>{{planes.n3_p}}</b> <span>{{planes.por_mes}}</span></p>
+        <p class="plan-mas">{{planes.incluye_anterior}}</p>
+        <div class="plan-lista"><ul>{{#each planes.n3_i}}<li>{{.}}</li>{{/each}}</ul><details class="plan-todo"><summary>{{planes.ver_todo}}</summary><ul>{{#each planes.n3_x}}<li>{{.}}</li>{{/each}}</ul></details></div>
+        <dl class="plan-cond" aria-label="{{planes.cond_t}}">{{#each planes.n3_c}}<div><dt>{{.0}}</dt><dd>{{.1}}</dd></div>{{/each}}</dl>
+        <div class="plan-pie"><span class="plan-sin">{{planes.sin_instalacion}}</span><a class="btn btn-linea btn-chico" href="{{@r}}contacto/?plan={{planes.n3_nivel}}">{{planes.cta}}</a></div>
+      </article>
+    </div>
+    <p class="extras"><b>{{planes.extras_t}}.</b> {{planes.extras_d}}</p>
+    <div class="carta" aria-label="{{planes.carta_titulo}}">
+      <div class="carta-col">
+        <h3 class="carta-t">{{planes.agregados_t}}</h3>
+        <ul class="carta-lista">{{#each planes.agregados}}<li><p class="carta-fila"><span>{{.0}}</span><i aria-hidden="true"></i><b>{{.1}}</b></p><p class="carta-d">{{.2}}</p></li>{{/each}}</ul>
+        <h3 class="carta-t carta-t2">{{planes.incluido_t}}</h3>
+        <ul class="carta-incl">{{#each planes.incluido}}<li>{{.}}</li>{{/each}}</ul>
+      </div>
+      <div class="carta-col">
+        <h3 class="carta-t">{{planes.unicos_t}}</h3>
+        <ul class="carta-lista">{{#each planes.unicos}}<li><p class="carta-fila"><span>{{.0}}</span><i aria-hidden="true"></i><b>{{.1}}</b></p><p class="carta-d">{{.2}}</p></li>{{/each}}</ul>
+      </div>
+    </div>
+    <p class="carta-nota">{{planes.nota}}</p>
+    <div class="cond" id="condiciones">
+      <div class="cond-cab"><p class="eyebrow">{{condiciones.eyebrow}}</p><h3>{{condiciones.titulo}}</h3></div>
+      <ul class="cond-lista">{{#each condiciones.items}}<li><h4>{{.0}}</h4><p>{{.1}}</p></li>{{/each}}</ul>
+    </div>
+  </div>
+</section>
+
+<section class="faq" id="preguntas">
+  <div class="ancho faq-in">
+    <div>
+      <p class="eyebrow">{{faq.eyebrow}}</p>
+      <h2>{{faq.titulo}}</h2>
+    </div>
+    <div class="faq-lista">
+      {{#each faq.q}}<details><summary>{{.0}}</summary><p>{{.1}}</p></details>{{/each}}
+    </div>
+  </div>
+</section>
+
+<section class="cta-banda">
+  <div class="ancho cta-banda-in">
+    <div><h2>{{cierre.titulo}}</h2><p>{{cierre.texto}}</p></div>
+    <div class="acciones"><a class="btn btn-verde" href="{{@r}}contacto/">{{nav.cta}}</a><a class="btn btn-linea-claro" href="{{@r}}calculadora/">{{inicio.cta_calc}}</a></div>
+  </div>
+</section>

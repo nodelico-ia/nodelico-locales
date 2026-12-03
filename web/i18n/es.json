@@ -1364,5 +1364,33 @@
     "cierre_t": "Te mostramos cómo atendería tu local.",
     "cierre_d": "Una demo con tu rubro en 20 minutos, sin compromiso.",
     "volver": "Todos los rubros"
+  },
+  "inicio": {
+    "cta_calc": "Calculá cuánto podrías recuperar",
+    "ver_planes": "Ver planes y condiciones"
+  },
+  "paginas": {
+    "servicios": {
+      "titulo": "Servicios · Nodelico",
+      "desc": "Atención por WhatsApp e Instagram, turnos, pedidos, clientes, gestión del local y tu web: todo lo que Nodelico puede hacer por tu negocio.",
+      "eyebrow": "Servicios",
+      "h1": "Todo lo que Nodelico puede hacer por tu negocio.",
+      "bajada": "Elegís lo que te sirve hoy y sumás el resto cuando quieras. Todo se arma a la medida de tu local y lo instalamos nosotros."
+    },
+    "planes": {
+      "titulo": "Planes y precios · Nodelico",
+      "desc": "Planes desde $ 45.000 por mes, sin costo de instalación ni permanencia. Límites claros por plan, agregados y condiciones.",
+      "eyebrow": "Planes",
+      "h1": "Un abono por mes, sin costo de instalación.",
+      "bajada": "Cada plan incluye todo lo del anterior. Sin permanencia: te das de baja antes del próximo cobro."
+    },
+    "calculadora": {
+      "titulo": "Calculadora de rentabilidad · Nodelico",
+      "desc": "Calculá cuánto podría recuperar tu negocio con Nodelico según tus consultas, tu ticket y tu margen. Simulación sin compromiso."
+    },
+    "contacto": {
+      "titulo": "Pedí una demo · Nodelico",
+      "desc": "Dejanos tus datos y te mostramos en 20 minutos cómo atendería tu local. Sin compromiso."
+    }
   }
 }

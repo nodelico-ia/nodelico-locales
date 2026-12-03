@@ -8,7 +8,7 @@ Página de ventas de Nodelico. Se sirve desde esta carpeta (`web/`) y el Worker 
 2. Corré `node web/construir.js` desde la raíz del repo.
 3. Commit de `web/` (incluye el `index.html` generado).
 
-No edites `index.html` a mano: se pisa en cada construcción. La estructura está en `_plantilla.html`.
+No edites los `index.html` a mano: se pisan en cada construcción. El marco común (cabeza, menú y pie) está en `_base.html` y el contenido de cada página en `_paginas/`: `inicio`, `servicios`, `planes`, `calculadora`, `contacto` y `rubro` (que genera `/estetica/`, `/peluquerias/`, etc. a partir de `rubro_pags` en `es.json`). Para sumar un rubro, agregá un objeto a `rubro_pags`.
 
 ## Sumar un idioma o un país
 

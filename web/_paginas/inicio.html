@@ -1,0 +1,86 @@
+<section class="hero">
+  <div class="ancho hero-in">
+    <div class="hero-txt">
+      <p class="eyebrow"><span class="punto" aria-hidden="true"></span>{{hero.eyebrow}}</p>
+      <h1>{{hero.titulo_1}} <span class="h1-b">{{hero.titulo_2}}</span></h1>
+      <p class="bajada">{{hero.bajada}}</p>
+      <div class="acciones">
+        <a class="btn" href="{{@r}}contacto/">{{hero.cta_1}}</a>
+        <a class="btn btn-linea" href="{{@demos}}">{{hero.cta_2}}</a>
+      </div>
+      <p class="nota">{{hero.nota}}</p>
+    </div>
+
+    <div class="demo" id="demo">
+      <div class="demo-tabs" role="tablist" aria-label="{{demo.elegir}}">{{@tabs}}</div>
+      <figure class="escena" aria-label="{{demo.pie}}">
+        <div class="chat">
+          <div class="chat-cab">
+            <span class="chat-av" aria-hidden="true" id="d-av">{{@d_inicial}}</span>
+            <div><b id="d-contacto">{{@d_contacto}}</b><small id="d-estado" data-en="{{demo.estado}}" data-esc="{{demo.escribiendo}}"><span class="punto punto-chico"></span><span>{{demo.estado}}</span></small></div>
+            <span class="chat-hora mono" id="d-hora">{{@d_hora}}</span>
+          </div>
+          <div class="chat-cuerpo" id="d-chat" aria-live="polite">{{@d_msjs}}</div>
+          <div class="chat-chips" id="d-chips" aria-label="{{demo.probar}}"><span class="chips-tit">{{demo.probar}}</span>{{@d_chips}}</div>
+        </div>
+        <div class="hoja">
+          <div class="hoja-cab"><span class="hoja-ico" aria-hidden="true"></span><span id="d-hoja">{{@d_hoja}}</span></div>
+          <div class="hoja-tabla" role="table" id="d-tabla">{{@d_tabla}}</div>
+        </div>
+        <figcaption><span>{{demo.pie}} {{demo.pausa}}</span><a id="d-link" href="{{@demos}}#pelu">{{rubros.ver}} →</a></figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section class="rubros-h" id="rubros">
+  <div class="ancho">
+    <p class="eyebrow">{{rubros_home.eyebrow}}</p>
+    <h2 class="h2-ancho">{{rubros_home.titulo}}</h2>
+    <ul class="rubros-cards">{{@rubros_cards}}</ul>
+    <p class="rubros-otros">{{rubros_home.otros}} <a href="{{@r}}contacto/">{{rubros_home.otros_cta}} →</a></p>
+  </div>
+</section>
+
+<section class="como" id="como">
+  <div class="ancho">
+    <p class="eyebrow">{{como.eyebrow}}</p>
+    <h2 class="h2-ancho">{{como.titulo}}</h2>
+    <ol class="pasos">
+      <li><span class="paso-n">1</span><h3>{{como.p1_t}}</h3><p>{{como.p1_d}}</p></li>
+      <li><span class="paso-n">2</span><h3>{{como.p2_t}}</h3><p>{{como.p2_d}}</p></li>
+      <li><span class="paso-n">3</span><h3>{{como.p3_t}}</h3><p>{{como.p3_d}}</p></li>
+      <li><span class="paso-n">4</span><h3>{{como.p4_t}}</h3><p>{{como.p4_d}}</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="planes-res" id="planes">
+  <div class="ancho">
+    <div class="sec-cab"><div><p class="eyebrow">{{planes.eyebrow}}</p><h2>{{planes.titulo}}</h2></div><a class="link-flecha" href="{{@r}}planes/">{{inicio.ver_planes}} →</a></div>
+    <ul class="res-lista">{{@planes_res}}</ul>
+  </div>
+</section>
+
+<section class="planilla">
+  <div class="ancho planilla-in">
+    <div class="planilla-txt">
+      <p class="eyebrow eyebrow-claro">{{planilla.eyebrow}}</p>
+      <h2>{{planilla.titulo}}</h2>
+      <p class="texto">{{planilla.texto}}</p>
+    </div>
+    <ul class="beneficios">
+      <li><h3>{{planilla.b1_t}}</h3><p>{{planilla.b1_d}}</p></li>
+      <li><h3>{{planilla.b2_t}}</h3><p>{{planilla.b2_d}}</p></li>
+      <li><h3>{{planilla.b3_t}}</h3><p>{{planilla.b3_d}}</p></li>
+    </ul>
+    <ul class="seguridad">{{#each planilla.seguridad}}<li><b>{{.0}}</b><span>{{.1}}</span></li>{{/each}}</ul>
+  </div>
+</section>
+
+<section class="cta-banda">
+  <div class="ancho cta-banda-in">
+    <div><h2>{{cierre.titulo}}</h2><p>{{cierre.texto}}</p></div>
+    <div class="acciones"><a class="btn btn-verde" href="{{@r}}contacto/">{{nav.cta}}</a><a class="btn btn-linea-claro" href="{{@r}}calculadora/">{{inicio.cta_calc}}</a></div>
+  </div>
+</section>

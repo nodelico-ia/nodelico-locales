@@ -1,0 +1,29 @@
+<section class="cierre cierre-pag" id="contacto">
+  <div class="ancho cierre-in">
+    <div class="cierre-txt">
+      <h1>{{cierre.titulo}}</h1>
+      <p>{{cierre.texto}}</p>
+      <a class="enlace-claro" href="{{@demos}}">{{cierre.cta_2}} →</a>
+      <p class="cierre-mail">{{cierre.mail}} <a class="enlace-claro" href="mailto:{{@email}}">{{@email}}</a></p>
+      <div class="facu">
+        <span class="facu-foto" aria-hidden="true">{{@facu_foto}}</span>
+        <div><p class="eyebrow eyebrow-claro">{{facu.eyebrow}}</p><h3>{{facu.titulo}}</h3><p>{{facu.texto}}</p><p class="facu-firma">{{facu.firma}}</p></div>
+      </div>
+    </div>
+    <form class="form" id="form" novalidate data-ok="{{form.ok}}" data-error="{{form.error}}" data-falta="{{form.falta}}" data-enviando="{{form.enviando}}" data-lang="{{lang}}">
+      <h3>{{form.titulo}}</h3>
+      <div class="campos">
+        <label for="f-nombre">{{form.nombre}}<input id="f-nombre" name="nombre" autocomplete="name" required></label>
+        <label for="f-negocio">{{form.negocio}}<input id="f-negocio" name="negocio" autocomplete="organization" required></label>
+        <label for="f-rubro">{{form.rubro}}<select id="f-rubro" name="rubro"><option value="">{{form.rubro_elegir}}</option>{{#each rubros_tira.lista}}<option>{{.}}</option>{{/each}}</select></label>
+        <label for="f-pais">{{form.pais}}<input id="f-pais" name="pais" value="{{form.pais_def}}" autocomplete="country-name"></label>
+        <label for="f-contacto" class="campo-ancho">{{form.contacto}}<input id="f-contacto" name="contacto" autocomplete="tel" required></label>
+      </div>
+      <input type="hidden" name="plan" id="f-plan">
+      <label class="trampa" aria-hidden="true">Web<input id="f-web" name="web" tabindex="-1" autocomplete="off"></label>
+      <label class="consent" for="f-consent"><input type="checkbox" id="f-consent" name="consentimiento" required> <span>{{form.consentimiento}}</span></label>
+      <button class="btn btn-verde" type="submit">{{form.enviar}}</button>
+      <p class="form-estado" id="form-estado" role="status" aria-live="polite"></p>
+    </form>
+  </div>
+</section>

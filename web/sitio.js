@@ -92,10 +92,21 @@
       var n = String(this.value).replace(/\D/g, '').slice(0, 9); this.value = n ? (+n).toLocaleString('es-AR') : '';
     });
     // Al pedir contacto desde la calculadora, va el resumen de sus números
-    var cta = f.querySelector('[data-plan]');
-    if (cta) cta.addEventListener('click', function () { setTimeout(function () { var h = document.getElementById('f-plan'); if (h) h.value = 'Calculadora: ' + num('c-consultas') + ' consultas/mes, ' + num('c-perdidas') + '% perdidas, ticket $' + num('c-ticket') + ', ' + $('c-plan').selectedOptions[0].textContent; }, 0); });
+    var cta = document.getElementById('calc-cta');
+    if (cta) cta.addEventListener('click', function () {
+      var txt = 'Calculadora: ' + num('c-consultas') + ' consultas/mes, ' + num('c-perdidas') + '% perdidas, ticket $' + num('c-ticket') + ', ' + $('c-plan').selectedOptions[0].textContent;
+      var h = document.getElementById('f-plan');
+      if (cta.getAttribute('href').charAt(0) === '#') { if (h) h.value = txt; }
+      else cta.href = cta.getAttribute('href').split('?')[0] + '?plan=' + encodeURIComponent(txt);
+    });
     f.addEventListener('input', cuenta); f.addEventListener('change', cuenta); cuenta();
   })();
+
+  // Plan o números que vienen de otra página (contacto/?plan=...)
+  try { var q = new URLSearchParams(location.search).get('plan'), fp = document.getElementById('f-plan'); if (q && fp) fp.value = q.slice(0, 200); } catch (e) {}
+
+  // Menú del celular: se cierra al elegir una opción
+  document.querySelectorAll('.menu-cel a').forEach(function (a) { a.addEventListener('click', function () { a.closest('details').open = false; }); });
 
   // "Consultar" en un plan deja anotado cuál
   document.querySelectorAll('[data-plan]').forEach(function (a) {
