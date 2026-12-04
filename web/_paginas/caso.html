@@ -1,0 +1,59 @@
+{{@vista_previa}}
+<article class="caso">
+  <header class="pag-cab caso-cab">
+    <div class="ancho">
+      <p class="miga"><a href="{{@r}}casos/">{{casos.volver}}</a> / {{c.local}}</p>
+      <p class="eyebrow">{{c.rubro}} · {{c.barrio}}</p>
+      <h1>{{c.titular}}</h1>
+      <p class="bajada">{{c.resumen}}</p>
+    </div>
+  </header>
+
+  <section class="caso-numeros" aria-label="{{casos.cambio}}">
+    <div class="ancho">
+      <dl class="caso-met">{{#each c.metricas}}<div><dt class="mono">{{.0}}</dt><dd><b>{{.1}}</b><span>{{.2}}</span></dd></div>{{/each}}</dl>
+    </div>
+  </section>
+
+  <section class="caso-cita-sec">
+    <div class="ancho">
+      <figure class="caso-cita">
+        <blockquote><p>{{c.cita}}</p></blockquote>
+        <figcaption>{{@caso_foto}}<span><b>{{c.autor}}</b><small>{{c.cargo}} · {{c.local}}</small></span></figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="caso-cuerpo">
+    <div class="ancho caso-cuerpo-in">
+      <div class="caso-texto">
+        <h2>{{casos.partida}}</h2>
+        {{#each c.partida}}<p>{{.}}</p>{{/each}}
+        <h2>{{casos.armamos}}</h2>
+        <ul class="caso-armamos">{{#each c.armamos}}<li>{{.}}</li>{{/each}}</ul>
+        <h2>{{casos.cambio}}</h2>
+        {{#each c.cambio}}<p>{{.}}</p>{{/each}}
+      </div>
+      <aside class="caso-ficha">
+        {{@caso_logo}}
+        <dl>
+          <div><dt>{{casos.rubro}}</dt><dd>{{c.rubro}}</dd></div>
+          <div><dt>{{casos.plan}}</dt><dd>{{c.plan}}</dd></div>
+          <div><dt>{{casos.desde}}</dt><dd>{{c.desde}}</dd></div>
+          <div><dt>{{casos.periodo}}</dt><dd>{{c.periodo}}</dd></div>
+        </dl>
+        {{@caso_link}}
+        <p class="caso-nota"><b>{{casos.nota_t}}.</b> {{casos.nota}}</p>
+      </aside>
+    </div>
+  </section>
+</article>
+
+{{@caso_otros}}
+
+<section class="cta-banda">
+  <div class="ancho cta-banda-in">
+    <div><h2>{{cierre.titulo}}</h2><p>{{cierre.texto}}</p></div>
+    <div class="acciones"><a class="btn btn-verde" href="{{@r}}contacto/">{{nav.cta}}</a><a class="btn btn-linea-claro" href="{{@r}}casos/#fundadores">{{casos.fund_cta}}</a></div>
+  </div>
+</section>
