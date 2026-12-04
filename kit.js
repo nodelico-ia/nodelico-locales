@@ -1,5 +1,5 @@
 // Kit del local: todos sus links en una página. Los datos viajan en el # del link (no llegan a ningún servidor).
-// Link: kit.html#<base64url de {"n":nombre,"r":rubro,"t":tipo,"p":página,"c":panel,"m":qr de mesas,"e":mail}>
+// Link: kit.html#<base64url de {"n":nombre,"r":rubro,"t":tipo,"p":página,"c":panel,"m":qr de mesas,"s":planilla,"e":mail}>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var WA = '5491132991636';
@@ -53,6 +53,8 @@
     : turnos ? 'Tu agenda, tus clientes, la caja y tus números. Desde el celu o la compu.'
     : 'Pedidos, reservas, caja, opiniones y stock. Desde la tablet, la compu o el celu.';
   $('kGuia').href = guia(o);
+  // Planilla: solo links de Google Sheets. Se abre con la cuenta de Google con la que la compartimos.
+  if (o.s && /^https:\/\/docs\.google\.com\/spreadsheets\//.test(o.s)) { $('tDatos').hidden = false; $('kDatos').href = o.s; $('kDatosTxt').hidden = true; }
   $('kEquipo').innerHTML = solo ? '<b>Tu equipo.</b> Si alguien más del local mira las opiniones, pasale este mismo panel.'
     : '<b>Links para tu equipo.</b> En el panel, en <b>Equipo</b>, sacás un link para cada persona' + (turnos ? ' (cada profesional ve solo su agenda).' : ' (mozo, cocina o encargado, cada uno ve lo suyo).');
 
