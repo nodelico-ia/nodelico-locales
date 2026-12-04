@@ -183,13 +183,13 @@ var BJ_CSS = '.bj-velo{position:fixed;inset:0;background:rgba(20,18,16,.45);z-in
   '.bj-filtros{display:flex;gap:6px;padding:0 16px 10px}.bj-filtros button{border:1px solid var(--line,#E6DCCF);background:transparent;color:inherit;border-radius:99px;padding:6px 12px;font-weight:600;font-size:12.5px;line-height:1;font-family:inherit;cursor:pointer}.bj-filtros button.on{background:var(--ink,#2B2622);color:#fff;border-color:var(--ink,#2B2622)}' +
   '.bj-items{overflow:auto;flex:1;min-height:0}.bj-it{display:flex;gap:11px;align-items:flex-start;width:100%;text-align:left;border:0;background:none;color:inherit;font:inherit;font-family:inherit;padding:12px 16px;cursor:pointer;border-top:1px solid var(--line,#E6DCCF)}.bj-it:hover{background:rgba(0,0,0,.025)}.bj-it.on{background:rgba(0,0,0,.045)}' +
   '.bj-av{width:40px;height:40px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:700;font-size:15px;line-height:1;font-family:inherit;color:#fff;background:#6E7F73;position:relative}.bj-av.ig{background:linear-gradient(135deg,#B4527A,#D9864E)}.bj-av i{position:absolute;right:-2px;bottom:-2px;width:16px;height:16px;border-radius:50%;background:var(--card,#fff);display:grid;place-items:center}.bj-av i svg{width:11px;height:11px}' +
-  '.bj-it .t{flex:1;min-width:0}.bj-it .l1{display:flex;gap:8px;align-items:baseline}.bj-it .l1 b{flex:1;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bj-it .l1 span{font-size:12px;color:var(--mut,#8A7F75);flex:none}' +
+  '.bj-it .bj-t{flex:1;min-width:0}.bj-it .l1{display:flex;gap:8px;align-items:baseline}.bj-it .l1 b{flex:1;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bj-it .l1 span{font-size:12px;color:var(--mut,#8A7F75);flex:none}' +
   '.bj-it .l2{display:block;font-size:13px;color:var(--mut,#8A7F75);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}.bj-it.nuevo .l2{color:var(--ink,#2B2622);font-weight:600}' +
   '.bj-chip{display:inline-block;font-size:10.5px;font-weight:700;border-radius:99px;padding:2px 7px;margin-top:5px;background:#E8F3EC;color:#1E6B3A}.bj-chip.yo{background:#EAE6F7;color:#4B3B8F}.bj-chip.es{background:#FDEBD8;color:#9A3412}' +
   '.bj-pun{width:9px;height:9px;border-radius:50%;background:#C2410C;flex:none;margin-top:6px}' +
   '.bj-charla{display:none;flex-direction:column;min-height:0;background:var(--bg,#FBF7F1)}.bj-app.ver .bj-charla{display:flex}.bj-app.ver .bj-lista{display:none}' +
   '@media(min-width:900px){.bj-charla{display:flex}.bj-app.ver .bj-lista{display:flex}}' +
-  '.bj-ch-cab{display:flex;align-items:center;gap:10px;padding:12px 14px;background:var(--card,#fff);border-bottom:1px solid var(--line,#E6DCCF)}.bj-ch-cab .t{flex:1;min-width:0}.bj-ch-cab b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bj-ch-cab small{color:var(--mut,#8A7F75);font-size:12.5px}' +
+  '.bj-ch-cab{display:flex;align-items:center;gap:10px;padding:12px 14px;background:var(--card,#fff);border-bottom:1px solid var(--line,#E6DCCF)}.bj-ch-cab .bj-t{flex:1;min-width:0}.bj-ch-cab b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bj-ch-cab small{color:var(--mut,#8A7F75);font-size:12.5px}' +
   '.bj-atras{background:none;border:0;font-size:22px;padding:2px 6px;cursor:pointer;color:inherit}@media(min-width:900px){.bj-atras{display:none}}' +
   '.bj-estado{display:flex;align-items:center;gap:10px;padding:9px 14px;font-size:13px;background:#F1F7F3;color:#1E4D30;border-bottom:1px solid var(--line,#E6DCCF)}.bj-estado.yo{background:#F2EFFA;color:#3D3175}.bj-estado span{flex:1}' +
   '.bj-b{border:1px solid var(--line,#E6DCCF);background:var(--card,#fff);color:inherit;border-radius:10px;padding:8px 12px;font-weight:600;font-size:13px;line-height:1.1;font-family:inherit;cursor:pointer;white-space:nowrap}.bj-b.p{background:var(--ink,#2B2622);color:#fff;border-color:var(--ink,#2B2622)}.bj-b:disabled{opacity:.5;cursor:default}' +
@@ -238,7 +238,7 @@ function bjCliente_() {
       var chip = c.baja ? '<span class="bj-chip es">Pidió la baja</span>' : c.espera ? '<span class="bj-chip es">Te espera</span>' : c.pausado ? '<span class="bj-chip yo">Atendés vos</span>' : '<span class="bj-chip">Contesta el bot</span>';
       var quien = c.de === 'Bot' ? 'Bot: ' : c.de === 'Local' ? 'Vos: ' : '';
       return '<button class="bj-it' + (c.clave === SEL ? ' on' : '') + (nuevo(c) ? ' nuevo' : '') + '" data-k="' + e(c.clave) + '"><span class="bj-av' + (c.canal === 'Instagram' ? ' ig' : '') + '">' + e(ini(c)) + '<i>' + (c.canal === 'Instagram' ? IC_IG : IC_WA) + '</i></span>' +
-        '<span class="t"><span class="l1"><b>' + e(nombre(c)) + '</b><span>' + e(c.hora) + '</span></span><span class="l2">' + e(quien + c.ultimo) + '</span>' + chip + '</span>' + (nuevo(c) ? '<span class="bj-pun" aria-label="Sin leer"></span>' : '') + '</button>';
+        '<span class="bj-t"><span class="l1"><b>' + e(nombre(c)) + '</b><span>' + e(c.hora) + '</span></span><span class="l2">' + e(quien + c.ultimo) + '</span>' + chip + '</span>' + (nuevo(c) ? '<span class="bj-pun" aria-label="Sin leer"></span>' : '') + '</button>';
     }).join('') : '<div class="bj-vacio">' + (FIL === 'todas' ? 'Todavía no hay mensajes esta semana. Cuando alguien escriba por WhatsApp o Instagram, aparece acá.' : 'Nada por acá.') + '</div>';
     $it.querySelectorAll('[data-k]').forEach(function (b) { b.onclick = function () { abrir(b.getAttribute('data-k')); }; });
     contar();
@@ -267,7 +267,7 @@ function bjCliente_() {
       '<div class="bj-escribir"><textarea rows="1" placeholder="Escribí tu respuesta…" aria-label="Respuesta"></textarea><button class="bj-env" aria-label="Enviar"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3.4 20.4 21 12 3.4 3.6 3.4 10l12.6 2-12.6 2z"/></svg></button></div>' +
         (INFO.prueba ? '<div class="bj-nota">Local de prueba: lo que escribas queda anotado pero no se manda a nadie.</div>' : '');
     var borrador = ''; var ta0 = $ch.querySelector('textarea'); if (ta0) borrador = ta0.value;
-    $ch.innerHTML = '<div class="bj-ch-cab"><button class="bj-atras" aria-label="Volver">‹</button><span class="bj-av' + (c.canal === 'Instagram' ? ' ig' : '') + '">' + e(ini(c)) + '</span><div class="t"><b>' + e(nombre(c)) + '</b><small>' + e(c.canal || '') + (c.contacto && c.nombre && c.contacto !== c.canal ? ' · ' + e(c.contacto) : '') + '</small></div></div>' +
+    $ch.innerHTML = '<div class="bj-ch-cab"><button class="bj-atras" aria-label="Volver">‹</button><span class="bj-av' + (c.canal === 'Instagram' ? ' ig' : '') + '">' + e(ini(c)) + '</span><div class="bj-t"><b>' + e(nombre(c)) + '</b><small>' + e(c.canal || '') + (c.contacto && c.nombre && c.contacto !== c.canal ? ' · ' + e(c.contacto) : '') + '</small></div></div>' +
       est + '<div class="bj-msgs">' + (h || '<div class="bj-vacio">Sin mensajes.</div>') + '</div>' + pie + '<div class="bj-nota err" role="status" hidden></div>';
     var $m = $ch.querySelector('.bj-msgs'); $m.scrollTop = $m.scrollHeight;
     $ch.querySelector('.bj-atras').onclick = function () { $app.classList.remove('ver'); SEL = ''; lista(); };
@@ -283,11 +283,14 @@ function bjCliente_() {
     }
     function mandar() {
       var t = ta.value.trim(); if (!t || ENV) return; ENV = true; env.disabled = true;
+      var $m = $ch.querySelector('.bj-msgs'), yo = document.createElement('div'); // se ve al instante; después llega la confirmación
+      yo.className = 'bj-m loc'; yo.innerHTML = e(t) + '<span class="pie">Vos · enviando…</span>'; $m.appendChild(yo); $m.scrollTop = $m.scrollHeight;
+      ta.value = ''; ta.style.height = 'auto';
       llamar({ op: 'bandeja_enviar', clave: SEL, texto: t }).then(function (x) {
         ENV = false; env.disabled = false;
-        if (!x.ok) { nota(x.error || 'No salió.'); VER = ''; refrescar(); return; }
+        if (!x.ok) { yo.remove(); ta.value = t; nota(x.error || 'No salió.'); VER = ''; refrescar(); return; }
         ta.value = ''; VER = ''; refrescar().then(function () { charla(true); });
-      }).catch(function () { ENV = false; env.disabled = false; nota('Sin conexión. Probá de nuevo.'); });
+      }).catch(function () { ENV = false; env.disabled = false; yo.remove(); ta.value = t; nota('Sin conexión. Probá de nuevo.'); });
     }
   }
   function nota(t) { var n = $ch.querySelector('.bj-nota.err'); if (n) { n.textContent = t; n.hidden = false; } }
