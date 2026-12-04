@@ -264,7 +264,7 @@ const HO_CSS = `.ho-sec{max-width:880px;--hc:var(--card,var(--paper,#fff));--hl:
 .ho-dia>label{display:flex;gap:7px;align-items:center;font-size:14px;font-weight:600;padding-top:7px;cursor:pointer}.ho-dia>label input{width:17px;height:17px;accent-color:var(--hi)}
 .ho-rgs{display:flex;flex-direction:column;gap:6px}.ho-rg{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--hm)}
 .ho-sec input,.ho-sec select,.ho-sec textarea{font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--hl);border-radius:10px;background:#fff;color:var(--hi);min-width:0}
-.ho-sec input[type=time]{width:136px;padding:8px}.ho-sec input[type=checkbox]{padding:0;width:17px!important;height:17px;min-width:0;flex:none;margin:0;accent-color:var(--hi)}
+.ho-sec input[type=time]{width:156px;padding:8px 8px 8px 10px}.ho-sec input[type=checkbox]{padding:0;width:17px!important;height:17px;min-width:0;flex:none;margin:0;accent-color:var(--hi)}
 .ho-sec .ho-ck{align-self:end;padding-bottom:10px}
 .ho-lk{background:none;border:0;padding:4px 2px;font-size:12.5px;font-weight:600;color:var(--hi);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
 .ho-x{background:none;border:1px solid var(--hl);border-radius:9px;width:30px;height:30px;font-size:15px;line-height:1;color:var(--hm);cursor:pointer}
@@ -282,7 +282,7 @@ const HO_CSS = `.ho-sec{max-width:880px;--hc:var(--card,var(--paper,#fff));--hl:
 .ho-chips{display:flex;gap:6px;flex-wrap:wrap}.ho-chips button{font:inherit;font-size:13px;font-weight:600;padding:7px 11px;border-radius:99px;border:1px solid var(--hl);background:#fff;color:var(--hi);cursor:pointer}.ho-chips button.on{background:var(--hi);color:#fff;border-color:var(--hi)}
 .ho-nuevo{border-style:dashed}
 .ho-aviso{background:#FBEBC8;color:#6B4A0C;border-radius:12px;padding:10px 12px;font-size:13px;margin:0 0 12px;line-height:1.45}
-@media(max-width:600px){.ho-dia{grid-template-columns:1fr;gap:4px}.ho-dia>label{padding-top:2px}.ho-g{grid-template-columns:1fr}.ho-sec input[type=time]{width:124px}}`;
+@media(max-width:600px){.ho-dia{grid-template-columns:1fr;gap:4px}.ho-dia>label{padding-top:2px}.ho-g{grid-template-columns:1fr}.ho-sec input[type=time]{width:136px}}`;
 
 // Corre en el navegador (ES5). Se arma solo: agrega la pestaña y su sección.
 function hoJs_() {
