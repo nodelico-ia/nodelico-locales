@@ -1,0 +1,5 @@
+# nodelico.com
+User-agent: *
+Allow: /
+
+Sitemap: https://nodelico.com/sitemap.xml

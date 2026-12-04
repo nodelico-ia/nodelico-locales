@@ -1,0 +1,28 @@
+<section class="pag-cab">
+  <div class="ancho">
+    <p class="eyebrow">{{casos.eyebrow}}</p>
+    <h1>{{@casos_h1}}</h1>
+    <p class="bajada">{{@casos_bajada}}</p>
+  </div>
+</section>
+
+{{@casos_lista}}
+
+<section class="fundadores" id="fundadores">
+  <div class="ancho fundadores-in">
+    <div>
+      <p class="eyebrow">{{casos.fund_eyebrow}}</p>
+      <h2>{{casos.fund_t}}</h2>
+      <p class="texto">{{casos.fund_d}}</p>
+      <div class="acciones"><a class="btn btn-verde" href="{{@r}}contacto/?plan={{@fund_plan}}" data-medir="fundador">{{casos.fund_cta}}</a></div>
+    </div>
+    <ol class="fund-lista">{{#each casos.fund_items}}<li><h3>{{.0}}</h3><p>{{.1}}</p></li>{{/each}}</ol>
+  </div>
+</section>
+
+<section class="cta-banda">
+  <div class="ancho cta-banda-in">
+    <div><h2>{{cierre.titulo}}</h2><p>{{cierre.texto}}</p></div>
+    <div class="acciones"><a class="btn btn-verde" href="{{@r}}contacto/">{{nav.cta}}</a><a class="btn btn-linea-claro" href="{{@r}}calculadora/">{{inicio.cta_calc}}</a></div>
+  </div>
+</section>

@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
-  <url><loc>https://nodelico.com/</loc><xhtml:link rel="alternate" hreflang="es" href="https://nodelico.com/"/></url>
-  <url><loc>https://nodelico.com/servicios/</loc></url>
-  <url><loc>https://nodelico.com/planes/</loc></url>
-  <url><loc>https://nodelico.com/calculadora/</loc></url>
-  <url><loc>https://nodelico.com/contacto/</loc></url>
-  <url><loc>https://nodelico.com/estetica/</loc></url>
-  <url><loc>https://nodelico.com/peluquerias/</loc></url>
-  <url><loc>https://nodelico.com/canchas/</loc></url>
-  <url><loc>https://nodelico.com/restaurantes/</loc></url>
+  <url><loc>https://nodelico.com/</loc><lastmod>2026-12-04</lastmod><xhtml:link rel="alternate" hreflang="es" href="https://nodelico.com/"/></url>
+  <url><loc>https://nodelico.com/servicios/</loc><lastmod>2026-12-04</lastmod></url>
+  <url><loc>https://nodelico.com/planes/</loc><lastmod>2026-12-04</lastmod></url>
+  <url><loc>https://nodelico.com/calculadora/</loc><lastmod>2026-12-04</lastmod></url>
+  <url><loc>https://nodelico.com/contacto/</loc><lastmod>2026-12-04</lastmod></url>
+  <url><loc>https://nodelico.com/casos/</loc><lastmod>2026-12-04</lastmod></url>
+  <url><loc>https://nodelico.com/estetica/</loc><lastmod>2026-12-04</lastmod></url>
+  <url><loc>https://nodelico.com/peluquerias/</loc><lastmod>2026-12-04</lastmod></url>
+  <url><loc>https://nodelico.com/canchas/</loc><lastmod>2026-12-04</lastmod></url>
+  <url><loc>https://nodelico.com/restaurantes/</loc><lastmod>2026-12-04</lastmod></url>
 </urlset>
