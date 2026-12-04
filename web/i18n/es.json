@@ -1424,12 +1424,12 @@
     "fund_d": "Cinco lugares, repartidos entre restaurantes, estética, peluquerías y barberías, y canchas.",
     "fund_items": [
       [
-        "Sin cargo durante el piloto",
-        "Lo instalamos con tu carta o tus servicios y lo usás sin pagar abono ni instalación."
+        "Primer mes sin cargo",
+        "Lo instalamos con tu carta o tus servicios. El primer mes no pagás nada y el segundo, la mitad."
       ],
       [
-        "Sin permanencia",
-        "Al final decidís si seguís. Si no te sirvió, lo apagamos y no pagás nada."
+        "Precio fundador y sin permanencia",
+        "Si seguís, los 6 meses siguientes tenés 20% menos. Si no te sirvió, lo apagamos y listo."
       ],
       [
         "Medimos juntos",
