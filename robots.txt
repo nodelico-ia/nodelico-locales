@@ -1,0 +1,12 @@
+# local.nodelico.com y la página de cada local (nombre.nodelico.com)
+# Las páginas de los locales se indexan; los paneles y el código no.
+User-agent: *
+Allow: /
+Disallow: /panel.html
+Disallow: /alta.html
+Disallow: /invitar.html
+Disallow: /generar-demo.html
+Disallow: /apps-script/
+Disallow: /n8n/
+Disallow: /cloudflare/
+Disallow: /pruebas/

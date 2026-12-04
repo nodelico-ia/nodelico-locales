@@ -1406,5 +1406,259 @@
     "texto": "Escribinos",
     "aria": "Escribinos por WhatsApp",
     "msj": "Hola, estaba viendo nodelico.com y tengo una consulta."
+  },
+  "comparar_planes": {
+    "eyebrow": "Comparar",
+    "titulo": "Los cuatro planes, lado a lado.",
+    "intro": "Todo lo que trae cada plan en una sola tabla. Cada nivel suma lo del anterior.",
+    "col": "Qué incluye",
+    "cortos": [
+      "Página",
+      "Nivel 1",
+      "Nivel 2",
+      "Nivel 3"
+    ],
+    "si": "Incluido",
+    "no": "No incluido",
+    "precio_t": "Abono por mes",
+    "alta_t": "Alta",
+    "alta": "$ 0",
+    "grupos": [
+      {
+        "t": "Tu página y tu panel",
+        "filas": [
+          [
+            "Página propia con QR para mesa o mostrador",
+            "si",
+            "si",
+            "si",
+            "si"
+          ],
+          [
+            "Carta o servicios con fotos y PDF",
+            "si",
+            "si",
+            "si",
+            "si"
+          ],
+          [
+            "Reservas, turnos y pedidos online",
+            "si",
+            "si",
+            "si",
+            "si"
+          ],
+          [
+            "Cobro y seña con link de Mercado Pago",
+            "si",
+            "si",
+            "si",
+            "si"
+          ],
+          [
+            "Panel en el celular con pedidos y clientes",
+            "si",
+            "si",
+            "si",
+            "si"
+          ],
+          [
+            "Promos, tarjeta de puntos y opiniones",
+            "si",
+            "si",
+            "si",
+            "si"
+          ],
+          [
+            "Base de clientes en tu planilla",
+            "si",
+            "si",
+            "si",
+            "si"
+          ]
+        ]
+      },
+      {
+        "t": "Atención por WhatsApp e Instagram",
+        "filas": [
+          [
+            "Bot con IA las 24 horas",
+            "no",
+            "si",
+            "si",
+            "si"
+          ],
+          [
+            "Toma pedidos, reservas y turnos por chat",
+            "no",
+            "si",
+            "si",
+            "si"
+          ],
+          [
+            "Entiende audios y contesta en un solo mensaje",
+            "no",
+            "si",
+            "si",
+            "si"
+          ],
+          [
+            "Te pasa el chat ante reclamos o casos raros",
+            "no",
+            "si",
+            "si",
+            "si"
+          ],
+          [
+            "Conexión de tu número a Meta",
+            "no",
+            "si",
+            "si",
+            "si"
+          ],
+          [
+            "Conversaciones con IA por mes",
+            "no",
+            "1.000",
+            "2.000",
+            "3.000"
+          ],
+          [
+            "Números conectados",
+            "no",
+            "1 WhatsApp y 1 Instagram",
+            "1 WhatsApp y 1 Instagram",
+            "1 WhatsApp y 1 Instagram"
+          ]
+        ]
+      },
+      {
+        "t": "Agenda y clientes",
+        "filas": [
+          [
+            "Turnos con disponibilidad real en Google Calendar",
+            "no",
+            "no",
+            "si",
+            "si"
+          ],
+          [
+            "Recordatorio por WhatsApp un día antes",
+            "no",
+            "no",
+            "si",
+            "si"
+          ],
+          [
+            "Aviso de pedido listo o en camino",
+            "no",
+            "no",
+            "si",
+            "si"
+          ],
+          [
+            "Ficha de cliente: notas, alergias y cumpleaños",
+            "no",
+            "no",
+            "si",
+            "si"
+          ],
+          [
+            "Asistente del panel para cargar cambios rápido",
+            "no",
+            "no",
+            "si",
+            "si"
+          ]
+        ]
+      },
+      {
+        "t": "Recuperar ventas",
+        "filas": [
+          [
+            "Seguimiento a quien pidió precio y no cerró (48 h)",
+            "no",
+            "no",
+            "no",
+            "si"
+          ],
+          [
+            "Mensaje a clientes que hace 30 días no vuelven",
+            "no",
+            "no",
+            "no",
+            "si"
+          ],
+          [
+            "Avisos de promociones a quien aceptó recibirlas",
+            "no",
+            "no",
+            "no",
+            "si"
+          ],
+          [
+            "Resumen de cómo vienen tus números",
+            "no",
+            "no",
+            "no",
+            "si"
+          ]
+        ]
+      },
+      {
+        "t": "Límites y soporte",
+        "filas": [
+          [
+            "Usuarios del panel",
+            "3",
+            "3",
+            "6",
+            "10"
+          ],
+          [
+            "Cambios que hacemos por mes",
+            "2",
+            "2",
+            "4",
+            "6"
+          ],
+          [
+            "Soporte por WhatsApp",
+            "Lun a vie, 10 a 19 h",
+            "Lun a vie, 10 a 19 h",
+            "Lun a sáb, 9 a 20 h",
+            "Lun a sáb, 9 a 20 h"
+          ],
+          [
+            "Te respondemos en",
+            "1 día hábil",
+            "1 día hábil",
+            "4 horas hábiles",
+            "4 horas hábiles"
+          ],
+          [
+            "Lista en",
+            "3 días hábiles",
+            "7 días hábiles",
+            "7 días hábiles",
+            "7 días hábiles"
+          ],
+          [
+            "Sucursales",
+            "1",
+            "1",
+            "1",
+            "1"
+          ],
+          [
+            "Permanencia",
+            "Sin permanencia",
+            "Sin permanencia",
+            "Sin permanencia",
+            "Sin permanencia"
+          ]
+        ]
+      }
+    ]
   }
 }
