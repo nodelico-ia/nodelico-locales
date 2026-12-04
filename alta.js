@@ -462,6 +462,7 @@
   function kitLink(o) {
     var d = { n: o.nombre, r: o.rubro, t: o.tipo, p: o.pagina, c: o.panel };
     if (o.qr_mesas) d.m = o.qr_mesas;
+    if (o.planilla) d.s = o.planilla;
     var e = o.email || ($('email') && $('email').value.trim()); if (e) d.e = e;
     var b = btoa(unescape(encodeURIComponent(JSON.stringify(d)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
     return new URL('kit.html', location.href).href.split('#')[0] + '#' + b;
