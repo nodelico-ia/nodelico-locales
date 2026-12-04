@@ -31,7 +31,7 @@ async function parcheBandeja(botId) {
   } else out.bot = { ya: true, versionId: w.versionId };
 
   // 2. Workflow de envío
-  const lista = (await (await fetch('/rest/workflows?filter=' + encodeURIComponent(JSON.stringify({ name: 'Nodelico_Bandeja_Enviar' })), { headers: h })).json()).data || [];
+  const lista = ((await (await fetch('/rest/workflows', { headers: h })).json()).data || []).filter(x => x.name === 'Nodelico_Bandeja_Enviar');
   if (lista.length) { out.enviar = { ya: true, id: lista[0].id }; return out; }
   const resp = (name, pos, expr) => nodo(name, 'n8n-nodes-base.respondToWebhook', 1.1, pos, { respondWith: 'json', responseBody: expr, options: {} });
   const nodes = [
