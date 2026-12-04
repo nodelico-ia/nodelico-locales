@@ -446,7 +446,7 @@
       .then(function (o) {
         clearTimeout(t);
         if (!o.ok) { ir('revisar'); $('error').textContent = o.error || 'No se pudo crear. Probá de nuevo.'; $('error').hidden = false; return; }
-        try { localStorage.removeItem(BORRADOR); localStorage.setItem('nl_alta_listo_' + (INV || 'admin'), JSON.stringify(o)); } catch (e) {}
+        try { localStorage.removeItem(BORRADOR); o.email = o.email || $('email').value.trim(); localStorage.setItem('nl_alta_listo_' + (INV || 'admin'), JSON.stringify(o)); } catch (e) {}
         subirFotos(o, function (fallas) {
           mostrarListo(o);
           if (fallas) avisar(fallas === 1 ? 'Una foto no se pudo subir. La podés cargar desde el panel, en Carta y stock.' : fallas + ' fotos no se pudieron subir. Las podés cargar desde el panel, en Carta y stock.');
@@ -457,6 +457,15 @@
         $('error').textContent = 'Se cortó la conexión. Si tocaste dos veces, esperá un minuto y recargá: puede que ya esté creado.'; $('error').hidden = false;
       });
   };
+
+  // Link al kit del local (kit.html): los datos van en el # y no llegan a ningún servidor.
+  function kitLink(o) {
+    var d = { n: o.nombre, r: o.rubro, t: o.tipo, p: o.pagina, c: o.panel };
+    if (o.qr_mesas) d.m = o.qr_mesas;
+    var e = o.email || ($('email') && $('email').value.trim()); if (e) d.e = e;
+    var b = btoa(unescape(encodeURIComponent(JSON.stringify(d)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    return new URL('kit.html', location.href).href.split('#')[0] + '#' + b;
+  }
 
   function mostrarListo(o) {
     ULTIMO = o;
@@ -472,6 +481,8 @@
       ? 'Tu agenda, tus clientes y tus números. Abrilo en el celu o la compu y agregalo a la pantalla de inicio.'
       : 'Pedidos, reservas, opiniones y stock. Abrilo en la tablet o la compu del local y agregalo a la pantalla de inicio.';
     if (o.qr_mesas) { $('tarjetaMesas').hidden = false; $('lnkMesas').href = o.qr_mesas; }
+    var kit = kitLink(o); $('lnkKit').href = kit;
+    $('kitWa').href = 'https://wa.me/?text=' + encodeURIComponent('Mi kit de Nodelico (' + o.nombre + '): página, panel, guía y ayuda en un solo link.\n' + kit);
     $('qr').innerHTML = '';
     if (window.QRCode) new QRCode($('qr'), { text: o.pagina, width: 512, height: 512, colorDark: '#2B2622', colorLight: '#FFFFFF', correctLevel: QRCode.CorrectLevel.M });
     var sig = esSolo ? [
@@ -487,48 +498,12 @@
     window.scrollTo(0, 0);
   }
 
-  // Cartel A6 listo para imprimir: nombre del local, QR grande y el link.
+  // Cartel y QR: cartel.js
   var ULTIMO = null;
-  function cartel() {
-    var o = ULTIMO || {}, qr = $('qr').querySelector('canvas') || $('qr').querySelector('img'); if (!qr) return;
-    var W = 1240, H = 1748, c = document.createElement('canvas'); c.width = W; c.height = H;
-    var x = c.getContext('2d'), barber = /barber/i.test(o.tipo || ''), turnos = o.rubro === 'turnos', esSolo = o.tipo === 'Opiniones y tarjeta';
-    var tinta = barber ? '#141619' : '#2B2622', acento = barber ? '#B08D57' : '#C8553D', fondo = barber ? '#F3F1EE' : '#FBF7F1';
-    var f = function (peso, tam) { return peso + ' ' + tam + 'px Montserrat, system-ui, sans-serif'; };
-    var partir = function (txt, max, fuente) { x.font = fuente; var pal = String(txt).split(' '), l = [], a = ''; pal.forEach(function (p) { var t = a ? a + ' ' + p : p; if (x.measureText(t).width > max && a) { l.push(a); a = p; } else a = t; }); if (a) l.push(a); return l.slice(0, 2); };
-    x.fillStyle = fondo; x.fillRect(0, 0, W, H);
-    x.fillStyle = tinta; x.fillRect(0, 0, W, 520);
-    x.textAlign = 'center'; x.fillStyle = '#D8CCBF'; x.font = f(600, 34);
-    x.fillText(String(esSolo ? 'Tarjeta de beneficios' : o.tipo || (turnos ? 'Turnos online' : 'Carta y pedidos')).toUpperCase().split('').join(String.fromCharCode(8202)), W / 2, 150);
-    x.fillStyle = '#FFFFFF';
-    var lineas = partir(o.nombre || 'Tu negocio', W - 160, f(700, 96)), y0 = lineas.length > 1 ? 270 : 320;
-    lineas.forEach(function (l, i) { x.fillText(l, W / 2, y0 + i * 110); });
-    var card = 820, cx = (W - card) / 2, cy = 430;
-    x.fillStyle = 'rgba(43,38,34,.10)'; x.beginPath(); x.roundRect ? x.roundRect(cx, cy + 14, card, card, 48) : x.rect(cx, cy + 14, card, card); x.fill();
-    x.fillStyle = '#FFFFFF'; x.beginPath(); x.roundRect ? x.roundRect(cx, cy, card, card, 48) : x.rect(cx, cy, card, card); x.fill();
-    var dib = function (img) {
-      x.imageSmoothingEnabled = false; x.drawImage(img, cx + 70, cy + 70, card - 140, card - 140);
-      x.fillStyle = tinta; x.font = f(700, 64);
-      x.fillText(esSolo ? 'Escaneá y contanos' : turnos ? 'Escaneá y sacá tu turno' : 'Escaneá y mirá la carta', W / 2, 1400);
-      x.fillStyle = '#7A6F66'; x.font = f(500, 38);
-      x.fillText(esSolo ? 'Tu opinión nos ayuda y tus visitas suman premios' : turnos ? 'Elegís el servicio, el día y la hora' : 'Precios, horarios y novedades de hoy', W / 2, 1468);
-      x.fillStyle = acento; x.fillRect(W / 2 - 60, 1540, 120, 6);
-      x.fillStyle = '#9A8F86'; x.font = f(500, 30); x.fillText('Hecho con Nodelico', W / 2, 1640);
-      var a = document.createElement('a'); a.download = 'cartel-' + (o.slug || 'local') + '.png'; a.href = c.toDataURL('image/png'); a.click();
-    };
-    var listo = function () { if (qr.tagName === 'CANVAS') dib(qr); else { var im = new Image(); im.onload = function () { dib(im); }; im.src = qr.src; } };
-    if (document.fonts && document.fonts.load) Promise.all([document.fonts.load(f(700, 96)), document.fonts.load(f(500, 38))]).then(listo, listo); else listo();
-  }
+  function cartel() { window.nlCartel(ULTIMO, $('qr')); }
   $('bajarCartel').onclick = cartel;
 
-  $('bajarQr').onclick = function () {
-    var img = $('qr').querySelector('canvas') || $('qr').querySelector('img'); if (!img) return;
-    var src = img.tagName === 'CANVAS' ? img : null, c = document.createElement('canvas'), m = 64, n = 512;
-    c.width = c.height = n + m * 2;
-    var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
-    var dibujar = function (fuente) { x.drawImage(fuente, m, m, n, n); var a = document.createElement('a'); a.download = 'qr-' + (($('lnkPagina').href.match(/l=([^&]+)/) || [])[1] || 'local') + '.png'; a.href = c.toDataURL('image/png'); a.click(); };
-    if (src) dibujar(src); else { var im = new Image(); im.onload = function () { dibujar(im); }; im.src = img.src; }
-  };
+  $('bajarQr').onclick = function () { window.nlBajarQr($('qr'), (ULTIMO && ULTIMO.slug) || (($('lnkPagina').href.match(/l=([^&]+)/) || [])[1])); };
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-copiar]'); if (!b) return;
     var u = $(b.getAttribute('data-copiar')).href, ok = function () { var t = b.textContent; b.textContent = 'Copiado'; setTimeout(function () { b.textContent = t; }, 1500); };

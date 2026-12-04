@@ -6,7 +6,7 @@
 <title>Alta de tu negocio · Nodelico</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="alta.css?v=5">
+<link rel="stylesheet" href="alta.css?v=6">
 </head>
 <body>
 <header class="top">
@@ -161,6 +161,10 @@
     <p class="eyebrow">Listo</p>
     <h1 id="listoTitulo">Tu página ya está andando</h1>
     <p class="lead">Guardá esta pantalla. El link del panel es tu llave: no lo compartas fuera del equipo.</p>
+    <div class="tarjeta kit-alta">
+      <div class="tarjeta-txt"><b>Tu kit: todos tus links en uno</b><small>Página, panel, QR, guía del panel y ayuda. Guardalo, te sirve siempre.</small>
+        <div class="mini"><a class="btn chico" id="lnkKit" target="_blank" rel="noopener">Abrir mi kit</a><a class="btn chico sec" id="kitWa" target="_blank" rel="noopener">Mandármelo por WhatsApp</a><button class="btn chico sec" data-copiar="lnkKit">Copiar link</button></div></div>
+    </div>
     <div class="tarjeta">
       <div class="tarjeta-txt"><b>Tu página</b><small>La que abren tus clientes con el QR.</small><a id="lnkPagina" target="_blank" rel="noopener"></a>
         <div class="mini"><button class="btn chico" data-copiar="lnkPagina">Copiar link</button><button class="btn chico sec" id="bajarQr">Bajar QR</button><button class="btn chico sec" id="bajarCartel">Bajar cartel para imprimir</button></div></div>
@@ -181,5 +185,6 @@
 <footer class="pie">Hecho por Nodelico · <a href="privacidad.html">Privacidad</a></footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="alta.js?v=7"></script>
+<script src="cartel.js?v=1"></script>
+<script src="alta.js?v=8"></script>
 </body></html>

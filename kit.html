@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FBF7F1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Tu kit · Nodelico</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="alta.css?v=6">
+<link rel="stylesheet" href="kit.css?v=1">
+</head>
+<body>
+<header class="top">
+  <div class="marca">Nodelico</div>
+  <span class="top-tag">Tu kit</span>
+</header>
+
+<main id="app">
+  <section id="vacio" hidden>
+    <p class="eyebrow">Tu kit</p>
+    <h1>Este link está incompleto</h1>
+    <p class="lead">Abrí el link de tu kit tal como te llegó, sin cortarlo. Si no lo encontrás, escribinos y te lo volvemos a mandar.</p>
+    <a class="btn" id="vacioWa" target="_blank" rel="noopener">Escribir a Nodelico</a>
+  </section>
+
+  <section id="kit" hidden>
+    <p class="eyebrow">Tu kit</p>
+    <h1 id="kNombre"></h1>
+    <p class="lead">Todo lo que necesitás para manejar tu negocio con Nodelico, en un solo lugar. Guardá este link: te sirve siempre.</p>
+
+    <div class="guardar">
+      <b>Guardá este kit</b>
+      <small>Mandátelo a tu WhatsApp o a tu mail, o agregalo a la pantalla de inicio del celu.</small>
+      <div class="mini">
+        <a class="btn chico" id="gWa" target="_blank" rel="noopener">Mandármelo por WhatsApp</a>
+        <a class="btn chico sec" id="gMail">Por mail</a>
+        <button class="btn chico sec" type="button" data-copiar="kit">Copiar link</button>
+      </div>
+    </div>
+
+    <h2 class="sec-t"><span>01</span>Lo que ven tus clientes</h2>
+    <div class="tarjeta">
+      <div class="tarjeta-txt"><b>Tu página</b><small id="kPaginaTxt">La abren con el QR o el link. Ahí ven tu carta, tus horarios y piden o reservan.</small><a id="kPagina" target="_blank" rel="noopener"></a>
+        <div class="mini"><a class="btn chico" id="kPaginaAbrir" target="_blank" rel="noopener">Ver como cliente</a><button class="btn chico sec" type="button" data-copiar="pagina">Copiar link</button></div></div>
+      <div class="qr" id="qr" aria-label="Código QR de tu página"></div>
+    </div>
+    <div class="tarjeta">
+      <div class="tarjeta-txt"><b>QR y cartel para imprimir</b><small>El cartel trae tu nombre y el QR, listo para la puerta, el mostrador o la vidriera.</small>
+        <div class="mini"><button class="btn chico" type="button" id="bajarCartel">Bajar cartel</button><button class="btn chico sec" type="button" id="bajarQr">Bajar QR solo</button></div></div>
+    </div>
+    <div class="tarjeta" id="tMesas" hidden>
+      <div class="tarjeta-txt"><b>QR de las mesas</b><small>Una hoja con el QR de cada mesa, para imprimir y pegar.</small>
+        <div class="mini"><a class="btn chico" id="kMesas" target="_blank" rel="noopener">Abrir para imprimir</a></div></div>
+    </div>
+
+    <h2 class="sec-t"><span>02</span>Para vos y tu equipo</h2>
+    <div class="tarjeta destacada">
+      <div class="tarjeta-txt"><b>Tu panel</b><small id="kPanelTxt"></small><a id="kPanel" target="_blank" rel="noopener"></a>
+        <div class="mini"><a class="btn chico" id="kPanelAbrir" target="_blank" rel="noopener">Abrir panel</a><button class="btn chico sec" type="button" data-copiar="panel">Copiar link</button></div>
+        <p class="llave">Es la llave de tu negocio: no lo compartas fuera del equipo.</p></div>
+    </div>
+    <div class="tarjeta">
+      <div class="tarjeta-txt"><b>Guía del panel</b><small>Qué hace cada botón, con capturas, en palabras simples.</small>
+        <div class="mini"><a class="btn chico" id="kGuia" target="_blank" rel="noopener">Abrir la guía</a></div></div>
+    </div>
+    <ul class="pasitos">
+      <li id="kEquipo"></li>
+      <li><b>Instalalo como app.</b> En iPhone: abrí el panel en Safari, tocá Compartir y "Agregar a inicio". En Android: menú ⋮ y "Instalar app" o "Agregar a la pantalla principal".</li>
+      <li><b>Tu planilla.</b> Te llega por mail de Google cuando la compartimos. Ahí cambiás precios, horarios y textos, y tu página se actualiza sola.</li>
+    </ul>
+
+    <h2 class="sec-t"><span>03</span>Ayuda</h2>
+    <div class="ayuda">
+      <a class="ay" id="kWa" target="_blank" rel="noopener"><b>WhatsApp de Nodelico</b><small>Para dudas, cambios o si algo no anda.</small></a>
+      <a class="ay" href="mailto:contacto@nodelico.com"><b>contacto@nodelico.com</b><small>Para lo que prefieras por mail.</small></a>
+      <a class="ay" href="https://nodelico.com/planes/" target="_blank" rel="noopener"><b>Tu plan y las condiciones</b><small>Qué incluye cada plan, límites y soporte.</small></a>
+    </div>
+  </section>
+</main>
+<footer class="pie">Hecho por Nodelico · <a href="privacidad.html">Privacidad</a></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="cartel.js?v=1"></script>
+<script src="kit.js?v=1"></script>
+</body></html>
