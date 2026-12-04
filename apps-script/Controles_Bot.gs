@@ -64,6 +64,7 @@ function cbPausaLocal_(slug, hasta) {
 // ── Gancho en botInterceptar_ (Bot.gs): después de cada acción del bot ──
 function cbTrasBot_(acc, b, r) {
   if (acc === 'bot_salud') return cbSalud_();
+  if (typeof bjTrasBot_ === 'function') { var rb = null; try { rb = bjTrasBot_(acc, b, r); } catch (x) { console.log('bjTrasBot_: ' + x); } if (rb) return rb; } // Bandeja.gs
   if (!r || !r.ok) return r;
   if (acc === 'bot_local' && r.existe) {
     var pl = cbPausaLocal_(r.slug);
@@ -171,6 +172,7 @@ function cbSalon_(b) {
   var c = exLocal_(b); if (c.error) return { ok: false, error: c.error };
   if (typeof PP_ROL !== 'undefined' && PP_ROL && (PP_ROL.rol === 'Mozo' || PP_ROL.rol === 'Cocina')) return { ok: false, error: 'Esto lo maneja el dueño o el encargado.' };
   var op = String(b.op || 'ver');
+  if (/^bandeja_/.test(op) && typeof bjApi_ === 'function') return bjApi_(c.ss, c.slug, b); // Bandeja.gs (sin lock)
   return op === 'ver' ? cbApi_(c.ss, c.slug, b) : botLock_(function () { return cbApi_(c.ss, c.slug, b); });
 }
 // Turnos: acción panel_bot (desde tuManejar_). Los profesionales no la ven.
@@ -178,6 +180,7 @@ function cbManejarTurnos_(q, b, T, ss, D, L, lock, cjR) {
   if (String(b.accion || '') !== 'panel_bot') return null;
   if (cjR && cjR.rol === 'Profesional') return { resp: { ok: false, error: 'Esto lo maneja el dueño del local.' } };
   var op = String(b.op || 'ver');
+  if (/^bandeja_/.test(op) && typeof bjApi_ === 'function') return { resp: bjApi_(ss, T.slug, b) }; // Bandeja.gs (sin lock)
   return { resp: op === 'ver' ? cbApi_(ss, T.slug, b) : lock(function () { return cbApi_(ss, T.slug, b); }) };
 }
 
@@ -358,7 +361,7 @@ function cbCliente_() {
       h += '<div class="cb-bloque"><h4>Conversaciones de esta semana</h4><p class="cb-meta">Pausá una conversación para contestarle vos: el bot no le escribe durante 12 horas (o hasta que la retomes).</p>' +
         (cs.length ? cs.map(function (c) {
           var tag = c.baja ? '<span class="cb-tag pa">Pidió la baja</span>' : c.pausado ? '<span class="cb-tag pa">En pausa ' + e(c.hasta) + '</span>' : c.atendio === 'Pasó a una persona' ? '<span class="cb-tag pe">Pasó a una persona</span>' : '<span class="cb-tag">Contesta el bot</span>';
-          return '<div class="cb-chat"><div class="n"><b>' + e(c.nombre || c.contacto || 'Sin nombre') + '</b><span class="cb-meta">' + e(c.canal) + ' · ' + e(c.ultimo) + ' · ' + c.mensajes + (c.mensajes === 1 ? ' mensaje' : ' mensajes') + (c.wa ? ' · <a href="https://wa.me/' + e(c.wa) + '" target="_blank" rel="noopener">Abrir chat</a>' : '') + '</span><div style="margin-top:4px">' + tag + '</div></div>' +
+          return '<div class="cb-chat"><div class="n"><b>' + e(c.nombre || c.contacto || 'Sin nombre') + '</b><span class="cb-meta">' + e(c.canal) + ' · ' + e(c.ultimo) + ' · ' + c.mensajes + (c.mensajes === 1 ? ' mensaje' : ' mensajes') + (window.bjAbrir ? ' · <a href="#" data-bjk="' + e(c.clave) + '">Ver la charla</a>' : c.wa ? ' · <a href="https://wa.me/' + e(c.wa) + '" target="_blank" rel="noopener">Abrir chat</a>' : '') + '</span><div style="margin-top:4px">' + tag + '</div></div>' +
             (c.baja ? '' : c.pausado ? '<button class="cb-b p" data-cb="retomar_chat" data-k="' + e(c.clave) + '">Retomar</button>' : '<button class="cb-b" data-cb="pausar_chat" data-k="' + e(c.clave) + '">Pausar</button>') + '</div>';
         }).join('') : '<p class="cb-meta" style="margin-top:10px">Todavía no hay conversaciones esta semana.</p>') + '</div>';
       h += '<div class="cb-bloque"><h4>Pausar un número</h4><p class="cb-meta">Si un cliente te escribió y querés atenderlo vos desde el principio.</p><div class="cb-in"><input id="cb-num" inputmode="tel" placeholder="Ej. 11 2345 6789" autocomplete="off"><button class="cb-b p" id="cb-num-b">Pausar 12 h</button></div></div>';
@@ -373,6 +376,7 @@ function cbCliente_() {
       };
     });
     $c.querySelectorAll('[data-vel]').forEach(function (b) { b.onclick = function () { var m = b.getAttribute('data-vel'); if (m === DAT.velocidad) return; hacer({ op: 'velocidad', modo: m }, b, m === 'inmediata' ? 'Listo: ahora contesta al instante.' : 'Listo: ahora contesta con pausa humana.'); }; });
+    $c.querySelectorAll('[data-bjk]').forEach(function (a) { a.onclick = function (ev) { ev.preventDefault(); cerrar(); window.bjAbrir(a.getAttribute('data-bjk')); }; });
     var nb = $c.querySelector('#cb-num-b'); if (nb) nb.onclick = function () { hacer({ op: 'pausar_chat', clave: $c.querySelector('#cb-num').value }, nb, 'Listo, ese número quedó en pausa por 12 horas.'); };
   }
   function reporte() {
@@ -408,7 +412,7 @@ function cbPanelResto_(html, V, L) {
       'var aj=nav.querySelector(\'[data-t="ajustes"]\');aj?nav.insertBefore(b,aj):nav.appendChild(b)}}' +
       'if(R.rol==="Cocina")return;' + cbCancelar_.toString() + ';cbCancelar_()})();';
     var i = html.lastIndexOf('</body>'); // sin String.replace: el código tiene '$' y lo rompería
-    return html.slice(0, i) + '<style>' + CB_CSS + '</style><script>' + js + '</script>' + html.slice(i);
+    return html.slice(0, i) + '<style>' + CB_CSS + '</style><script>' + js + '</script>' + (typeof bjPanel_ === 'function' ? bjPanel_('resto') : '') + html.slice(i);
   } catch (e) { console.log('cbPanelResto_: ' + e); return html; }
 }
 // Botón "Cancelar pedido" en cada pedido abierto (pestaña Pedidos). Pide confirmación; devuelve el stock (Resto_Plus) y queda en Caja › Cancelados.
@@ -452,7 +456,7 @@ function cbPanelTurnos_(D, L, k) {
   try {
     var s = (typeof CJ_SES !== 'undefined' && CJ_SES) || { rol: 'Dueño' };
     if (s.rol === 'Profesional') return '';
-    return '<style>' + CB_CSS + '</style><script>var CB_ACC="panel_bot";(' + cbCliente_.toString() + ')();(function(){var nav=document.querySelector(".nav");if(!nav)return;var a=document.createElement("button");a.type="button";a.className="tm-btn cb-abrir";a.textContent="Bot WhatsApp";a.onclick=function(){window.cbAbrir("estado")};nav.appendChild(a)})();</script>';
+    return '<style>' + CB_CSS + '</style><script>var CB_ACC="panel_bot";(' + cbCliente_.toString() + ')();(function(){var nav=document.querySelector(".nav");if(!nav)return;var a=document.createElement("button");a.type="button";a.className="tm-btn cb-abrir";a.textContent="Bot WhatsApp";a.onclick=function(){window.cbAbrir("estado")};nav.appendChild(a)})();</script>' + (typeof bjPanel_ === 'function' ? bjPanel_('turnos') : '');
   } catch (e) { console.log('cbPanelTurnos_: ' + e); return ''; }
 }
 
