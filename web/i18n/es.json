@@ -397,7 +397,8 @@
     "privacidad": "Privacidad",
     "ciudad": "Hecho en Buenos Aires",
     "idioma": "Idioma",
-    "pronto": "pronto"
+    "pronto": "pronto",
+    "casos": "Casos de clientes"
   },
   "demo": {
     "elegir": "Elegí tu rubro",
@@ -1391,6 +1392,10 @@
     "contacto": {
       "titulo": "Pedí una demo · Nodelico",
       "desc": "Dejanos tus datos y te mostramos en 20 minutos cómo atendería tu local. Sin compromiso."
+    },
+    "casos": {
+      "titulo": "Casos de clientes · Nodelico",
+      "desc": "Comercios que atienden con Nodelico: cómo atendían antes, qué armamos y qué cambió, con números medidos por cada local."
     }
   },
   "vias": {
@@ -1406,5 +1411,49 @@
     "texto": "Escribinos",
     "aria": "Escribinos por WhatsApp",
     "msj": "Hola, estaba viendo nodelico.com y tengo una consulta."
+  },
+  "casos": {
+    "eyebrow": "Casos",
+    "h1": "Comercios que ya atienden con Nodelico.",
+    "bajada": "Cómo atendía cada local antes, qué armamos y qué cambió, con números que midió el propio comercio.",
+    "h1_vacio": "Los primeros casos se escriben ahora.",
+    "bajada_vacio": "Estamos sumando cinco comercios fundadores. Usan Nodelico durante un piloto, medimos juntos cómo cambia la atención y sus resultados van a estar en esta página.",
+    "ver": "Leer el caso",
+    "fund_eyebrow": "Programa de comercios fundadores",
+    "fund_t": "Sumá tu local como comercio fundador.",
+    "fund_d": "Cinco lugares, repartidos entre restaurantes, estética, peluquerías y barberías, y canchas.",
+    "fund_items": [
+      [
+        "Sin cargo durante el piloto",
+        "Lo instalamos con tu carta o tus servicios y lo usás sin pagar abono ni instalación."
+      ],
+      [
+        "Sin permanencia",
+        "Al final decidís si seguís. Si no te sirvió, lo apagamos y no pagás nada."
+      ],
+      [
+        "Medimos juntos",
+        "Tomamos tus números antes de empezar y al final, para saber si de verdad cambió algo."
+      ],
+      [
+        "Tu nombre, solo si querés",
+        "Si quedás conforme, contamos tu caso. Nada se publica sin que lo apruebes."
+      ]
+    ],
+    "fund_cta": "Quiero ser fundador",
+    "fund_plan": "Piloto fundador",
+    "volver": "Casos",
+    "rubro": "Rubro",
+    "plan": "Plan",
+    "desde": "Con Nodelico desde",
+    "periodo": "Período medido",
+    "visitar": "Ver su local",
+    "partida": "El punto de partida",
+    "armamos": "Qué armamos",
+    "cambio": "Lo que cambió",
+    "nota_t": "Cómo se midió",
+    "nota": "Números medidos por el propio comercio, comparando las semanas anteriores con el período con Nodelico. Cada negocio es distinto y los resultados pueden variar.",
+    "vista_previa": "Vista previa · datos ficticios · no publicado",
+    "otros": "Otros casos"
   }
 }

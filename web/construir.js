@@ -11,6 +11,18 @@ const logo = fs.readFileSync(path.join(DIR, 'marca/nodelico-logo.svg'), 'utf8')
   .replace(/fill="#202327"/g, 'fill="currentColor"').replace(/fill="#16A05A"/g, 'fill="#16A05A"')
   .replace('role="img" aria-label="Nodelico"', 'aria-hidden="true" focusable="false"');
 const version = Date.now().toString(36);
+// --vista-previa: arma todo en web/_vista/ (no se sube) e incluye los casos sin publicar, para mostrárselos al comercio
+const PREVIA = process.argv.includes('--vista-previa');
+const SALIDA = PREVIA ? path.join(DIR, '_vista') : DIR;
+// Casos de clientes: un .json por caso en _casos/ (ver _casos/LEEME.md). Los que empiezan con _ son ejemplos.
+const CASOS = fs.readdirSync(path.join(DIR, '_casos')).filter(f => f.endsWith('.json'))
+  .map(f => Object.assign({ archivo: f }, JSON.parse(fs.readFileSync(path.join(DIR, '_casos', f), 'utf8'))))
+  .filter(c => c.publicado === true || PREVIA)
+  .sort((a, b) => (a.orden || 99) - (b.orden || 99));
+for (const c of CASOS) {
+  if (!/^[a-z0-9-]+$/.test(c.slug || '')) throw new Error('Slug inválido en _casos/' + c.archivo);
+  if (c.publicado && c.ficticio) throw new Error('Un caso ficticio no se puede publicar: _casos/' + c.archivo);
+}
 
 // Demo del hero: el mismo HTML que arma sitio.js, para que la página se vea completa sin JS
 function msjHtml(m, t) {
@@ -115,6 +127,11 @@ function flotanteHtml(t, ruta) {
   return `<a class="wa-flot" href="${esc(waLink(msj))}" target="_blank" rel="noopener" data-medir="whatsapp_flotante" aria-label="${esc(f.aria)}">${ICO_WA}<span>${esc(f.texto)}</span></a>`;
 }
 
+function casoCard(c, r, tc) {
+  const m = (c.metricas || [])[0];
+  return `<li><a class="caso-card" href="${r}casos/${c.slug}/"><span class="caso-card-rubro">${esc(c.rubro)} · ${esc(c.barrio)}</span><h3>${esc(c.local)}</h3>${m ? `<p class="caso-card-met"><b class="mono">${esc(m[0])}</b> ${esc(m[1])}</p>` : ''}<p>${esc(c.titular)}</p><span class="link-flecha">${esc(tc.ver)} →</span></a></li>`;
+}
+
 const paginas = []; // para el sitemap
 // Secciones del sitio: la home corta y una subpágina por tema
 const SECCIONES = ['servicios', 'planes', 'calculadora', 'contacto'];
@@ -143,7 +160,7 @@ for (const t of idiomas) {
     if (esp['@demo_json']) esp['@demo_script'] = `<script type="application/json" id="d-datos">${esp['@demo_json']}</script>`;
     const cuerpoHtml = render(cuerpo, datos, esp);
     const html = render(base, datos, Object.assign(esp, { '@cuerpo': cuerpoHtml }));
-    const sal = path.join(DIR, ruta, 'index.html');
+    const sal = path.join(SALIDA, ruta, 'index.html');
     fs.mkdirSync(path.dirname(sal), { recursive: true });
     fs.writeFileSync(sal, html);
     paginas.push(BASE + ruta);
@@ -165,6 +182,26 @@ for (const t of idiomas) {
       '@servicios': t.servicios.grupos.map((g, i) => `<details class="serv-grupo"${i === 0 ? ' open' : ''}><summary class="serv-lado"><span class="serv-n">${String(i + 1).padStart(2, '0')}</span><span class="serv-tit"><h3>${esc(g.t)}</h3><p class="serv-v">${esc(g.v)}</p></span><span class="serv-cant">${g.items.length}</span><span class="serv-flecha" aria-hidden="true"></span></summary><div class="serv-cuerpo"><ul class="serv-items">${g.items.map(it => `<li><h4>${esc(it[0])}</h4><p>${esc(it[1])}</p></li>`).join('')}</ul>${i === t.servicios.grupos.length - 1 && CONFIG.muestra_web ? `<a class="link-flecha" href="${CONFIG.muestra_web}">${esc(t.servicios.muestra)} →</a>` : ''}</div></details>`).join(''),
     }), k);
   }
+  // Casos de clientes: nodelico.com/casos/ y nodelico.com/casos/<slug>/
+  const tc = t.casos, cs = CASOS;
+  pagina(t.ruta + 'casos/', frag('casos'), t, r => ({
+    '@titulo': esc(t.paginas.casos.titulo), '@desc': esc(t.paginas.casos.desc),
+    '@casos_h1': esc(cs.length ? tc.h1 : tc.h1_vacio), '@casos_bajada': esc(cs.length ? tc.bajada : tc.bajada_vacio),
+    '@fund_plan': encodeURIComponent(tc.fund_plan),
+    '@casos_lista': cs.length ? `<section class="casos-lista"><div class="ancho"><ul class="casos-grilla">${cs.map(c => casoCard(c, r, tc)).join('')}</ul></div></section>` : '',
+  }), 'casos');
+  for (const c of cs) {
+    const otros = cs.filter(o => o !== c).slice(0, 3);
+    pagina(t.ruta + 'casos/' + c.slug + '/', frag('caso'), Object.assign({}, t, { c }), r => ({
+      '@titulo': esc(c.local + ' · ' + t.pie.casos + ' · Nodelico'), '@desc': esc(c.resumen),
+      '@vista_previa': c.publicado ? '' : `<p class="previa">${esc(tc.vista_previa)}</p>`,
+      '@caso_foto': c.foto ? `<img src="${r}${esc(c.foto)}" alt="" width="56" height="56">` : '',
+      '@caso_logo': c.logo ? `<img class="caso-logo" src="${r}${esc(c.logo)}" alt="${esc(c.local)}" height="56">` : `<p class="caso-logo-txt">${esc(c.local)}</p>`,
+      '@caso_link': c.url ? `<a class="link-flecha" href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.url_texto || tc.visitar)} ↗</a>` : '',
+      '@caso_otros': otros.length ? `<section class="casos-lista casos-otros"><div class="ancho"><h2>${esc(tc.otros)}</h2><ul class="casos-grilla">${otros.map(o => casoCard(o, r, tc)).join('')}</ul></div></section>` : '',
+    }), 'casos');
+  }
+
   // Páginas por rubro: nodelico.com/<slug>/
   for (const x of rubros) {
     const demoUrl = LOCAL + '?l=' + x.demo_l;
@@ -176,6 +213,15 @@ for (const t of idiomas) {
       '@rubro_opts': t.rubros_tira.lista.map(o => `<option${o === x.rubro_form ? ' selected' : ''}>${esc(o)}</option>`).join(''),
     }));
   }
+}
+
+// Vista previa: copia estilos, script y marca para que web/_vista/ se vea igual que el sitio
+if (PREVIA) {
+  for (const f of ['sitio.css', 'sitio.js', 'marca', 'casos/img']) {
+    if (fs.existsSync(path.join(DIR, f))) fs.cpSync(path.join(DIR, f), path.join(SALIDA, f), { recursive: true });
+  }
+  console.log('Vista previa lista en web/_vista/ (no se sube a GitHub).');
+  process.exit(0);
 }
 
 // sitemap

@@ -1,0 +1,41 @@
+{
+  "publicado": false,
+  "ficticio": true,
+  "orden": 1,
+  "slug": "ejemplo-salvia-estetica",
+  "local": "Salvia Estética",
+  "rubro": "Estética",
+  "barrio": "Palermo, CABA",
+  "plan": "Nivel 2 · Agenda y clientes",
+  "desde": "Febrero de 2027",
+  "periodo": "8 semanas",
+  "url": "https://local.nodelico.com/?l=salvia-estetica",
+  "url_texto": "Ver su página de turnos",
+  "logo": "",
+  "foto": "",
+  "titular": "Salvia Estética dejó de perder los turnos que llegaban de noche.",
+  "resumen": "Un centro de uñas y pestañas con tres profesionales que contestaba el WhatsApp entre clienta y clienta. Ahora los turnos se dan solos, con la profesional que corresponde, y las ausencias bajaron a menos de la mitad.",
+  "metricas": [
+    ["−58 %", "ausencias", "De 12 a 5 por mes, con recordatorio un día antes"],
+    ["41 %", "de los turnos, fuera de horario", "Pedidos entre las 20 y las 9 o en domingo"],
+    ["< 1 min", "primera respuesta", "Antes, unas 3 horas en promedio"]
+  ],
+  "cita": "Antes contestaba el celular con guantes, entre una clienta y otra. Ahora me entero de los turnos cuando abro el panel a la mañana, y la agenda ya está armada.",
+  "autor": "Lucía (nombre ficticio)",
+  "cargo": "Dueña",
+  "partida": [
+    "Las consultas llegaban por WhatsApp e Instagram a cualquier hora. Lucía las contestaba entre turnos, y muchas quedaban para la noche o para el otro día.",
+    "Las que escribían tarde preguntaban precio y no volvían. Y cada semana había dos o tres turnos que nadie avisaba que no venía."
+  ],
+  "armamos": [
+    "Asistente de WhatsApp e Instagram con los 24 servicios, precios y duraciones de su planilla.",
+    "Turnos por profesional: cada servicio se agenda con quien lo hace y con su duración real.",
+    "Seña con link de Mercado Pago en los servicios de más de 90 minutos.",
+    "Recordatorio un día antes con opción de cancelar, que libera el lugar para otra clienta.",
+    "Panel en el celular para las tres profesionales, cada una con su agenda."
+  ],
+  "cambio": [
+    "En las ocho semanas medidas, cuatro de cada diez turnos se pidieron fuera del horario del local. Antes, esas consultas se contestaban al día siguiente.",
+    "Con el recordatorio y la seña, las ausencias pasaron de 12 a 5 por mes. Lucía calcula que recuperó unas 5 horas por semana que antes pasaba en el celular."
+  ]
+}
