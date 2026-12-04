@@ -62,9 +62,11 @@ function hoGuardarReglas_(ss, b, lista) {
 // ── Enrutador (desde tuManejar_, después de Caja_Turnos.gs, que ya frena a los profesionales) ──
 function hoManejar_(q, b, T, ss, D, L, lock, R) {
   const accion = String(b.accion || '');
-  if (!/^panel_ho_/.test(accion)) return null;
+  if (!/^panel_(ho|sv)_/.test(accion)) return null;
+  if (/^panel_sv_/.test(accion) && typeof svAccion_ !== 'function') return null;
   if (R && R.rol !== 'Dueño') return { resp: HO_NO };
   hoRegistrar_();
+  if (/^panel_sv_/.test(accion)) return { resp: svAccion_(accion, b, ss, D, lock) };
   return { resp: hoAccion_(accion, b, ss, D, lock) };
 }
 // Para el historial de Caja_Turnos.gs: las lecturas no se anotan y los cambios llevan nombre claro.
@@ -250,7 +252,10 @@ function hoPanelUi_(D, L, k) {
 function hoPanelClases_(D, L) {
   return hoUi_({ modo: 'clases', api: L.api, slug: L.slug, k: String(D.cfg.codigo_panel || ''), cancha: false });
 }
-function hoUi_(cfg) { return '<style>' + HO_CSS + '</style><script>var HOC=' + tuJ_(cfg) + ';(' + hoJs_.toString() + ')();</script>'; }
+function hoUi_(cfg) {
+  const sv = cfg.modo === 'turnos' && typeof svJs_ === 'function' ? '(' + svJs_.toString() + ')();' : '';
+  return '<style>' + HO_CSS + '</style><script>var HOC=' + tuJ_(cfg) + ';(' + hoJs_.toString() + ')();' + sv + '</script>';
+}
 
 const HO_CSS = `.ho-sec{max-width:880px;--hc:var(--card,var(--paper,#fff));--hl:var(--line,#E6DCCF);--hm:var(--mut,#8A7F75);--hi:var(--ink,#2B2622)}
 .ho-sec h2{font-size:16px;margin:22px 0 4px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.ho-sec h2:first-child{margin-top:4px}
@@ -266,6 +271,8 @@ const HO_CSS = `.ho-sec{max-width:880px;--hc:var(--card,var(--paper,#fff));--hl:
 .ho-sec input,.ho-sec select,.ho-sec textarea{font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--hl);border-radius:10px;background:#fff;color:var(--hi);min-width:0}
 .ho-sec input[type=time]{width:156px;padding:8px 8px 8px 10px}.ho-sec input[type=checkbox]{padding:0;width:17px!important;height:17px;min-width:0;flex:none;margin:0;accent-color:var(--hi)}
 .ho-sec .ho-ck{align-self:end;padding-bottom:10px}
+.sv-cat{font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--hm);margin:16px 0 6px}.sv-cat:first-child{margin-top:6px}
+.ho-sec textarea{width:100%;box-sizing:border-box;font:inherit;font-size:14px;padding:9px 10px;border:1px solid var(--hl);border-radius:10px;background:var(--hc);color:var(--hi);resize:vertical}
 .ho-lk{background:none;border:0;padding:4px 2px;font-size:12.5px;font-weight:600;color:var(--hi);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
 .ho-x{background:none;border:1px solid var(--hl);border-radius:9px;width:30px;height:30px;font-size:15px;line-height:1;color:var(--hm);cursor:pointer}
 .ho-cerrado{font-size:13px;color:var(--hm);padding-top:8px}
@@ -297,29 +304,37 @@ function hoJs_() {
   function aviso(t) { if (typeof alertar === 'function') try { alertar(t); return; } catch (e) {} }
   function rangosTxt(rs) { return rs.length ? rs.map(function (r) { return r[0] + ' a ' + (r[1] === '00:00' ? '24:00' : r[1]); }).join(' y ') : 'no atiende'; }
 
-  // ── Pestaña y sección ──
+  // ── Pestañas propias (Horarios, y Servicios desde Servicios_Panel.gs) ──
   var tabs = q('.tabs'); if (!tabs) return;
   var cont = ES_CL ? q('.wrap') : q('main'); if (!cont) return;
-  var bt = document.createElement('button'); bt.type = 'button'; bt.textContent = 'Horarios';
-  if (ES_CL) bt.dataset.t = 'ho'; else bt.dataset.tab = 'ho';
-  var ref = tabs.querySelector('[data-tab="trabajos"]'); if (ref) tabs.insertBefore(bt, ref); else tabs.appendChild(bt);
-  var sec = document.createElement(ES_CL ? 'section' : 'div'); sec.id = 'ho-sec'; sec.className = 'ho-sec'; sec.style.display = 'none'; cont.appendChild(sec);
-  var ocultos = [];
-  function abrirTab() {
-    if (sec.style.display !== 'none') { if (ES_CL) cargarClases(); else cargar(); return; }
-    qa('button', tabs).forEach(function (x) { x.classList.toggle('on', x === bt); });
-    ocultos = [];
-    Array.prototype.slice.call(cont.children).forEach(function (el) { if (el === sec || el.contains(tabs) || el.tagName === 'SCRIPT' || el.tagName === 'STYLE') return; ocultos.push([el, el.style.display, el.hidden]); el.style.display = 'none'; });
-    sec.style.display = ''; try { window.scrollTo(0, 0); } catch (e) {}
-    if (ES_CL) cargarClases(); else cargar();
-  }
-  bt.addEventListener('click', function (e) { e.stopImmediatePropagation(); abrirTab(); });
-  // Otra pestaña: se vuelve a como estaba antes y después actúa el panel normal.
-  tabs.addEventListener('click', function (e) {
-    var b = e.target.closest ? e.target.closest('button') : null; if (!b || b === bt || sec.style.display === 'none') return;
-    ocultos.forEach(function (o) { o[0].style.display = o[1]; o[0].hidden = o[2]; }); ocultos = []; sec.style.display = 'none'; bt.classList.remove('on');
-  }, true);
-  if (/[#&]horarios\b/.test(location.hash)) setTimeout(abrirTab, 400);
+  var T = window.HOT = window.HOT || { lista: [], ocultos: [], abierta: null };
+  // Crea un botón y su sección. alAbrir corre cada vez que se toca.
+  window.hoTab = function (nombre, id, alAbrir) {
+    var bt = document.createElement('button'); bt.type = 'button'; bt.textContent = nombre;
+    if (ES_CL) bt.dataset.t = id; else bt.dataset.tab = id;
+    var ref = tabs.querySelector('[data-tab="trabajos"]'); if (ref) tabs.insertBefore(bt, ref); else tabs.appendChild(bt);
+    var sec = document.createElement(ES_CL ? 'section' : 'div'); sec.id = id + '-sec'; sec.className = 'ho-sec'; sec.style.display = 'none'; cont.appendChild(sec);
+    var t = { bt: bt, sec: sec }; T.lista.push(t);
+    t.abrir = function () {
+      if (T.abierta === t) { alAbrir(sec); return; }
+      qa('button', tabs).forEach(function (x) { x.classList.toggle('on', x === bt); });
+      if (T.abierta) { T.abierta.sec.style.display = 'none'; }
+      else { T.ocultos = []; Array.prototype.slice.call(cont.children).forEach(function (el) { if (T.lista.some(function (o) { return o.sec === el; }) || el.contains(tabs) || el.tagName === 'SCRIPT' || el.tagName === 'STYLE') return; T.ocultos.push([el, el.style.display, el.hidden]); el.style.display = 'none'; }); }
+      T.abierta = t; sec.style.display = ''; try { window.scrollTo(0, 0); } catch (e) {}
+      alAbrir(sec);
+    };
+    bt.addEventListener('click', function (e) { e.stopImmediatePropagation(); t.abrir(); });
+    if (new RegExp('[#&]' + id.replace(/^ho-?/, '') + '\\b').test(location.hash) || location.hash === '#' + id) setTimeout(t.abrir, 400);
+    return t;
+  };
+  if (!T.escucha) { T.escucha = true;
+    // Otra pestaña del panel: se vuelve a como estaba antes y después actúa el panel normal.
+    tabs.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('button') : null; if (!b || !T.abierta || T.lista.some(function (o) { return o.bt === b; })) return;
+      T.ocultos.forEach(function (o) { o[0].style.display = o[1]; o[0].hidden = o[2]; }); T.ocultos = []; T.abierta.sec.style.display = 'none'; T.abierta.bt.classList.remove('on'); T.abierta = null;
+    }, true); }
+  var sec = null;
+  window.hoTab('Horarios', 'horarios', function (s) { sec = s; if (ES_CL) cargarClases(); else cargar(); });
 
   // ── Turnos y canchas ──
   function cargar() {
