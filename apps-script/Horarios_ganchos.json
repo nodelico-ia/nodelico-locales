@@ -1,0 +1,5 @@
+[
+  ["Turnos_Local", "if (ra) return ra; } // Canchas.gs", "if (ra) return ra; } // Canchas.gs\n  if (typeof hoManejar_ === 'function') { const rh = hoManejar_(q, b, T, ss, D, L, lock, cjR); if (rh) return rh; } // Horarios.gs"],
+  ["Turnos_Local", "cbPanelTurnos_(D, L, k) : ''}</body></html>", "cbPanelTurnos_(D, L, k) : ''}${typeof hoPanelUi_ === 'function' ? hoPanelUi_(D, L, k) : ''}</body></html>"],
+  ["Clases", "${CX.js || ''}</body></html>", "${CX.js || ''}${typeof hoPanelClases_ === 'function' ? hoPanelClases_(D, L) : ''}</body></html>"]
+]
