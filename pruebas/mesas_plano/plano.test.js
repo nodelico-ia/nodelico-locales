@@ -37,8 +37,8 @@ const mozo = { rol: 'Mozo', nombre: 'Juli', perms: [] };
 v = A({}, mozo);
 ok(v.ok && !v.puedeEditar && !v.puedeReservas && v.sinMesa.length === 0, 'el mozo ve el plano pero no edita ni ve reservas sin mesa');
 ok(A({ op: 'guardar', plano: { sectores: ['Salón'], items: [] } }, mozo).error, 'el mozo no puede guardar');
-ok(ctx.mpPuede_({ rol: 'Cocina' }, { op: 'ver' }) === false && ctx.mpPuede_({ rol: 'Mozo' }, { op: 'ver' }) === true, 'permisos de ver');
-ok(ctx.mpPuede_({ rol: 'Encargado', perms: ['ajustes'] }, { op: 'guardar' }) && !ctx.mpPuede_({ rol: 'Encargado', perms: ['caja'] }, { op: 'guardar' }), 'encargado con Ajustes acomoda');
+ok(ctx.mplPuede_({ rol: 'Cocina' }, { op: 'ver' }) === false && ctx.mplPuede_({ rol: 'Mozo' }, { op: 'ver' }) === true, 'permisos de ver');
+ok(ctx.mplPuede_({ rol: 'Encargado', perms: ['ajustes'] }, { op: 'guardar' }) && !ctx.mplPuede_({ rol: 'Encargado', perms: ['caja'] }, { op: 'guardar' }), 'encargado con Ajustes acomoda');
 
 // Guardar
 const plano = { sectores: ['Salón', 'Terraza', '<b>Patio</b>'], items: [
@@ -60,5 +60,5 @@ ok(ctx.ppLeer_(S, 'Códigos de mesa', true).some(r => r.Mesa === '9' && r.Comerc
 v = A({ op: 'guardar', plano: { sectores: ['Salón'], items: [plano.items[0]] } });
 ok(v.plano.items.length === 1 && v.plano.sectores.join() === 'Salón' && v.nuevas.length === 0, 'volver a guardar pisa el plano anterior');
 ok(ctx.ppLeer_(S, 'Plano de mesas').length === 2, 'la hoja queda solo con lo nuevo (sector + mesa)');
-ok(ctx.mpQue_({ accion: 'salon_plano', plano }, { nuevas: [9] })[1].indexOf('3 mesas') > 0, 'historial');
+ok(ctx.mplQue_({ accion: 'salon_plano', plano }, { nuevas: [9] })[1].indexOf('3 mesas') > 0, 'historial');
 console.log('Mesas_Plano: ' + n + ' pruebas OK');

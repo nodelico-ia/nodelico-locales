@@ -2,8 +2,8 @@
 // Uso: node pruebas/mesas_plano/inyectar.js > /tmp/iny.js  (después se pega en la consola del panel)
 const fs = require('fs'), path = require('path');
 const src = fs.readFileSync(path.join(__dirname, '../../apps-script/Mesas_Plano.gs'), 'utf8');
-const css = eval(src.match(/var MP_CSS_ = (\[[\s\S]*?\]\.join\('\\n'\));/)[1]);
-const cli = src.slice(src.indexOf('function mpCliente_()'));
+const css = eval(src.match(/var MPL_CSS_ = (\[[\s\S]*?\]\.join\('\\n'\));/)[1]);
+const cli = src.slice(src.indexOf('function mplCliente_()'));
 const MOCK = {
   ok: true, ahora: '21:05', plano: null, mesas: [1, 2, 3, 4, 5, 6],
   espacios: [{ sector: 'Salón', mesas: 12, lugares: 44 }, { sector: 'Terraza', mesas: 6, lugares: 24 }, { sector: 'Barra', mesas: 0, lugares: 8 }],
