@@ -291,13 +291,13 @@
   "planilla": {
     "eyebrow": "Tus datos, en tu Google",
     "titulo": "Lo manejás desde un panel, y tus datos quedan en tu Google.",
-    "texto": "No te pedimos que aprendas un sistema complicado. Turnos, precios, horarios y clientes se manejan desde un panel en tu celular o tu compu. Todo queda guardado en una planilla de Google a tu nombre, que es tu respaldo. Si cambiás un precio, la página y el bot lo toman en el momento.",
+    "texto": "No te pedimos que aprendas un sistema complicado. Turnos, precios, horarios y clientes se manejan desde un panel en tu celular o tu compu. Todo queda guardado en una planilla de Google a tu nombre, que es tu respaldo. Si cambiás un precio, la página y el bot lo toman en el momento. Y tus turnos y reservas aparecen solos en tu Google Calendar.",
     "b1_t": "Es tuyo",
     "b1_d": "Tus datos quedan en tu cuenta de Google. Si un día te vas, te los llevás.",
     "b2_t": "Cambiás todo vos",
     "b2_d": "Precios, horarios, servicios y feriados se cambian desde el panel, sin tocar fórmulas ni celdas.",
     "b3_t": "Panel en el celular",
-    "b3_d": "Ves lo que entra en el día, confirmás y mirás tus números.",
+    "b3_d": "Ves lo que entra en el día, confirmás y mirás tus números. Los turnos también en tu Google Calendar.",
     "seguridad": [
       [
         "WhatsApp oficial",
@@ -1448,6 +1448,13 @@
           ],
           [
             "Reservas, turnos y pedidos online",
+            "si",
+            "si",
+            "si",
+            "si"
+          ],
+          [
+            "Turnos y reservas en tu Google Calendar",
             "si",
             "si",
             "si",

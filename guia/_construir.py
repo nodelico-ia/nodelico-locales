@@ -269,7 +269,8 @@ pagina('turnos.html', 'Guía del panel · Peluquería, barbería y estética',
         ('packs', 'Packs y gift cards', 1), ('mercado-pago', 'Mercado Pago', 1), ('asistente', 'Asistente', 0), ('fila', 'Fila sin turno', 1),
         ('estilo', 'Estilo', 1), ('pagina', 'Tu página', 0)],
        turnos,
-       [('¿Tengo que marcar Llegó en todos los turnos?', 'Conviene, sí. Los números, la comisión de cada profesional, las sesiones de los packs y la lista de "volver a llamar" salen de ahí.'),
+       [('¿Puedo ver los turnos en mi Google Calendar?', 'Sí. En el panel, pestaña <b>Calendario</b>, escribí tu mail de Google y tocá Conectar. Te llega un mail de Google para sumar el calendario "Turnos" de tu local. Cada turno nuevo, cambio o cancelación aparece solo en unos minutos.'),
+        ('¿Tengo que marcar Llegó en todos los turnos?', 'Conviene, sí. Los números, la comisión de cada profesional, las sesiones de los packs y la lista de "volver a llamar" salen de ahí.'),
         ('¿Puedo usar el panel desde la compu?', 'Sí. Es el mismo link: en la compu se ve más ancho, con todo a la vista.'),
         ('¿Tengo que abrir la planilla de Google?', 'No. Todo se maneja desde el panel. La planilla queda como respaldo a tu nombre; si igual cambiás algo ahí, el panel y tu página lo toman solos en unos minutos.'),
         ('Un profesional dejó de trabajar conmigo. ¿Qué hago?', 'En Equipo tocá Quitar acceso en su nombre. Su link deja de andar y sus turnos viejos quedan en tus números.')])
@@ -391,7 +392,8 @@ pagina('restaurantes.html', 'Guía del panel · Restaurantes y pedidos',
         ('reservas', 'Reservas', 0), ('caja', 'Caja', 0), ('mozos', 'Mozos', 1), ('delivery', 'Delivery', 1), ('gift', 'Gift cards', 1), ('facturas', 'Factura electrónica', 1),
         ('carta', 'Carta y stock', 0), ('promos', 'Promos', 0), ('costos', 'Costos', 0), ('compras', 'Compras', 1), ('equipo', 'Equipo', 0), ('estilo', 'Estilo', 1)],
        resto,
-       [('¿Cómo hago para que la cocina vea solo sus pedidos?', 'En Ajustes › Equipo creá una persona con el rol Cocina y abrí su link en la tablet de la cocina.'),
+       [('¿Puedo ver las reservas en mi Google Calendar?', 'Sí. En <b>Reservas</b>, arriba, escribí tu mail de Google y tocá Conectar. Cada reserva nueva, cambio o cancelación aparece sola en unos minutos.'),
+        ('¿Cómo hago para que la cocina vea solo sus pedidos?', 'En Ajustes › Equipo creá una persona con el rol Cocina y abrí su link en la tablet de la cocina.'),
         ('¿El cliente puede pedir desde la mesa sin que yo la abra?', 'No. Con la mesa cerrada ve la carta pero no puede pedir. Así no te llegan pedidos de una mesa vacía.'),
         ('¿Puedo cambiar un precio desde el celular?', 'Sí, en Carta y stock tocás el nombre del plato. El cambio se ve enseguida en tu página y lo toma el bot de WhatsApp.'),
         ('Se cortó internet en el local. ¿Pierdo algo?', 'No. Todo queda guardado en tu planilla. El panel muestra lo último que vio y se pone al día cuando vuelve la conexión.')])
@@ -465,7 +467,8 @@ pagina('canchas.html', 'Guía del panel · Canchas y complejos',
        [('grilla', 'Grilla', 0), ('fijos', 'Turnos fijos', 1), ('agenda', 'Agenda', 0), ('precios', 'Precio por horario', 1),
         ('caja', 'Caja y buffet', 1), ('mercado-pago', 'Mercado Pago', 1), ('sena', 'Seña', 0), ('facturas', 'Factura electrónica', 1), ('estilo', 'Estilo', 1)],
        canchas,
-       [('Un equipo fijo avisó que esta semana no viene. ¿Lo doy de baja?', 'No. Cancelá solo ese día desde la grilla. El turno fijo sigue para las semanas que vienen.'),
+       [('¿Puedo ver las reservas de las canchas en mi Google Calendar?', 'Sí. En el panel, pestaña <b>Calendario</b>, escribí tu mail de Google y tocá Conectar. Cada turno nuevo, cambio o cancelación aparece solo en unos minutos.'),
+        ('Un equipo fijo avisó que esta semana no viene. ¿Lo doy de baja?', 'No. Cancelá solo ese día desde la grilla. El turno fijo sigue para las semanas que vienen.'),
         ('¿Puedo ver el buffet separado de las canchas?', 'Sí. En la caja ves por un lado lo de canchas, por otro el buffet y los gastos, y el total del día.')])
 
 # ═══════════════════════════════ CLASES ═══════════════════════════════
@@ -519,7 +522,8 @@ pagina('clases.html', 'Guía del panel · Clases y masajes',
        [('clases', 'Clases', 0), ('alumnos', 'Alumnos', 0), ('qr', 'Presente con QR', 1), ('sesiones', 'Masajes', 0),
         ('cobros', 'Cobros y cuotas', 1), ('numeros', 'Números', 1), ('facturas', 'Factura electrónica', 1)],
        clases,
-       [('¿El alumno necesita bajarse una app?', 'No. Entra a tu página con su WhatsApp y su PIN. Si quiere, la guarda en la pantalla de inicio.'),
+       [('¿Puedo ver las clases en mi Google Calendar?', 'Sí. En el panel, pestaña <b>Calendario</b>, escribí tu mail de Google y tocá Conectar. Cada clase con anotados aparece con la lista de quiénes vienen, y se actualiza sola.'),
+        ('¿El alumno necesita bajarse una app?', 'No. Entra a tu página con su WhatsApp y su PIN. Si quiere, la guarda en la pantalla de inicio.'),
         ('¿Qué pasa si alguien cancela?', 'Se libera el lugar y, si había lista de espera, el primero puede tomarlo.')])
 
 # ═══════════════════════════════ ÍNDICE ═══════════════════════════════
