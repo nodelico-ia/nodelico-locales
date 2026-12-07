@@ -21,7 +21,38 @@ if (!p.get('l')) document.getElementById('nl-cargando').innerHTML = '<b>Falta el
 else {
   if (p.get('vista') === 'salon') try { localStorage.setItem('nl_panel', JSON.stringify({ l: p.get('l'), k: p.get('k') || '' })); } catch (e) {}
   nlAvisarCambios(p.get('l'));
-  nlCargar(p, function (h) { return nlGuia(h.replace(/<link rel="manifest"[^>]*>/, '<link rel="manifest" href="manifest.webmanifest">')); }, { recordar: true });
+  nlPlanPedir(p.get('l'));
+  nlCargar(p, function (h) { return nlPlan(nlGuia(h.replace(/<link rel="manifest"[^>]*>/, '<link rel="manifest" href="manifest.webmanifest">'))); }, { recordar: true });
+}
+// Plan contratado: el panel muestra solo los servicios que tiene el local (los elige Nodelico en invitar.html).
+// Sin plan cargado (locales viejos) se ve todo. Se guarda en el equipo para que el panel abra al instante sin parpadeo.
+var NL_PLAN_OCULTAR = {
+  bot: '.bj-abrir,.cb-abrir,[data-cb-abrir]',
+  asistente: '#bt-fab,.bt-fab',
+  facturacion: '[data-tab="fe"],[data-t="fe"],.fe-mb',
+  salon: '[data-t="mesas"],[data-t="mozos"]'
+};
+var nlPlanDatos = null;
+try { nlPlanDatos = JSON.parse(localStorage.getItem('nl_plan:' + p.get('l')) || 'null'); } catch (e) {}
+function nlPlanCss(d) {
+  if (!d || !d.servicios) return '';
+  var sel = Object.keys(NL_PLAN_OCULTAR).filter(function (k) { return d.servicios.indexOf(k) < 0; }).map(function (k) { return NL_PLAN_OCULTAR[k]; });
+  return sel.length ? sel.join(',') + '{display:none!important}' : '';
+}
+function nlPlan(h) {
+  var st = '<style id="nl-plan">' + nlPlanCss(nlPlanDatos) + '</style>';
+  return h.indexOf('</body>') > 0 ? h.replace('</body>', st + '</body>') : h + st;
+}
+function nlPlanPedir(slug) {
+  if (!slug) return;
+  fetch('https://script.google.com/macros/s/AKfycbx7qBAbwg5OuGm5tDULg-ppLI8558DyZEJayItlEAmviXvdeGHoxf6yCFvrkpmOX-AAfQ/exec', { method: 'POST', body: JSON.stringify({ accion: 'plan_ver', slug: slug }) })
+    .then(function (r) { return r.json(); })
+    .then(function (o) {
+      if (!o || !o.ok) return;
+      nlPlanDatos = { plan: o.plan || '', servicios: o.servicios || null };
+      try { localStorage.setItem('nl_plan:' + slug, JSON.stringify(nlPlanDatos)); } catch (e) {}
+      var el = document.getElementById('nl-plan'); if (el) el.textContent = nlPlanCss(nlPlanDatos);
+    }).catch(function () {});
 }
 // Botón "Guía" abajo (a la derecha en restaurantes, para no tapar el menú lateral): lleva a la guía del rubro de este panel (guia/*.html).
 function nlGuia(h) {
