@@ -119,8 +119,8 @@ function tablaPlanesHtml(t, r) {
     if (v === 'no') return `<td${cls}><span class="cmp-no" aria-hidden="true"></span><span class="oculto">${esc(c.no)}</span></td>`;
     return `<td${cls}><span class="cmp-txt">${esc(v)}</span></td>`;
   };
-  const cab = ns.map((n, i) => `<th scope="col"${i === 2 ? ' class="cmp-reco"' : ''}><span class="cmp-plan">${esc(t.planes[n + '_t'])}</span><span class="cmp-corto" aria-hidden="true">${esc(c.cortos[i])}</span><b class="cmp-precio">${esc(t.planes[n + '_p'])}</b></th>`).join('');
-  const grupos = c.grupos.map(g => `<tbody><tr class="cmp-grupo"><th scope="colgroup" colspan="1">${esc(g.t)}</th><td></td><td></td><td class="cmp-reco"></td><td></td></tr>${g.filas.map(f => `<tr><th scope="row">${esc(f[0])}</th>${f.slice(1).map(celda).join('')}</tr>`).join('')}</tbody>`).join('');
+  const cab = ns.map((n, i) => `<th scope="col"${i === 2 ? ' class="cmp-reco"' : ''}>${i === 2 && t.planes.reco ? `<span class="cmp-reco-tag">${esc(t.planes.reco)}</span>` : ''}<span class="cmp-plan">${esc(t.planes[n + '_t'])}</span><span class="cmp-corto" aria-hidden="true">${esc(c.cortos[i])}</span><b class="cmp-precio">${esc(t.planes[n + '_p'])}</b></th>`).join('');
+  const grupos = c.grupos.map(g => `<tbody><tr class="cmp-grupo"><th scope="colgroup" colspan="5">${esc(g.t)}</th></tr>${g.filas.map(f => `<tr><th scope="row">${esc(f[0])}</th>${f.slice(1).map(celda).join('')}</tr>`).join('')}</tbody>`).join('');
   const pie = `<tfoot><tr><th scope="row"><span class="cmp-pie-t">${esc(c.alta_t)} ${esc(c.alta)} · ${esc(t.planes.por_mes)}</span></th>${ns.map((n, i) => `<td${i === 2 ? ' class="cmp-reco"' : ''}><a class="btn btn-chico${i === 2 ? '' : ' btn-linea'}" href="${r}contacto/?plan=${encodeURIComponent(t.planes[n + '_nivel'])}" aria-label="${esc(t.planes.cta)}: ${esc(t.planes[n + '_t'])}">${esc(t.planes.cta)}</a></td>`).join('')}</tr></tfoot>`;
   return `<div class="cmp" id="comparar">
       <div class="cmp-cab"><p class="eyebrow">${esc(c.eyebrow)}</p><h2>${esc(c.titulo)}</h2><p class="texto">${esc(c.intro)}</p></div>
