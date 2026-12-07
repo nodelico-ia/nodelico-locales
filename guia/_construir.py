@@ -77,7 +77,7 @@ PIE = '''<section class="ayuda"><div class="caja"><div><h2>¿Algo no te cierra?<
 BASICOS = '''<aside class="basicos"><h2>Antes de empezar</h2><ol>
 <li><b>Entrá con el link que te pasamos.</b> Es tu llave: no lo publiques. Si lo perdés, te mandamos uno nuevo y el viejo deja de andar.</li>
 <li><b>Tenelo como app.</b> En iPhone, desde Safari: Compartir y "Agregar a inicio". En Android, desde Chrome: menú ⋮ y "Agregar a la pantalla principal".</li>
-<li><b>Tus datos son tuyos.</b> Todo lo que pasa en el panel queda también en tu planilla de Google. Podés mirarla o cambiarla cuando quieras.</li>
+<li><b>Tus datos son tuyos.</b> Todo lo que pasa en el panel queda guardado también en una planilla de Google a tu nombre. Es tu respaldo: no hace falta abrirla.</li>
 {extra}
 </ol></aside>'''
 
@@ -183,7 +183,7 @@ turnos = [
             ['Elegís <b>Esta semana</b>, <b>Este mes</b> o <b>Mes pasado</b> y ves lo facturado, los atendidos, el ticket promedio y cuántos no vinieron. '
              'Abajo, lo de cada profesional con su comisión, cómo te conocieron tus clientes y la caja del período.'],
             ['Solo cuentan los turnos marcados como ' + b('Llegó') + '. Por eso conviene marcarlos todos los días.',
-             'La comisión de cada profesional se carga en la planilla, en Profesionales, columna "Comisión %".'],
+             'La comisión de cada profesional se carga en la pestaña <b>Horarios</b>, al abrir su nombre.'],
             None, pc('turnos-numeros', 'Números del mes con facturación, comisión por profesional y medios de pago.'), clase='ancha'),
         func('productos', 'Productos y stock', 'Pestaña <b>Productos</b>',
             ['Cargás lo que vendés (shampoo, cremas) y lo que usás para trabajar (tinturas, oxidante). El stock baja solo con cada venta y sube cuando cargás una compra.'],
@@ -203,24 +203,24 @@ turnos = [
             ['Las fotos que subas acá se ven en tu página, para que quien entra vea cómo trabajás. Usá solo fotos con permiso de la persona.'], None, None, ''),
     ]),
     parte('Cobrar antes y vender más', 'Seña, packs, gift cards y Mercado Pago', [
-        func('sena', 'Seña', 'Se activa en tu planilla · se marca en la <b>Agenda</b>',
-            ['La seña la decidís vos y viene apagada. Podés pedirla en algunos servicios (columna "Seña ($)" de Servicios) o solo en los largos, '
+        func('sena', 'Seña', 'Se configura en la pestaña <b>Servicios</b> · se marca en la <b>Agenda</b>',
+            ['La seña la decidís vos y viene apagada. Podés pedirla en algunos servicios (campo "Seña" de cada servicio) o solo en los largos, '
              'con un monto fijo o un porcentaje.'],
             ['El turno queda en <b>Seña pendiente</b> hasta que llega el pago. Cuando lo ves, tocá ' + b('Seña recibida') + ' y queda en la caja.',
              'Si la seña no llega en el tiempo que elegiste, el horario se libera solo y el turno se cancela.',
              'El cliente la paga por tu alias o CBU, o con tu link de Mercado Pago. Con Mercado Pago conectado se confirma sola.',
              'El bot de WhatsApp también la pide cuando el servicio lleva seña.'],
             None, tel('turnos-profesional', 'Un turno con seña pendiente y el botón Seña recibida.', 'Agenda con seña pendiente')),
-        func('packs', 'Packs de sesiones y gift cards', 'Página <b>Packs y gift cards</b> · se cargan en tu planilla',
+        func('packs', 'Packs de sesiones y gift cards', 'Página <b>Packs y gift cards</b> · los packs se arman en la pestaña <b>Servicios</b>',
             ['Tu página suma una sección para comprar packs (por ejemplo, 4 limpiezas faciales) y regalar gift cards.'],
-            ['<b>Packs:</b> los cargás en la pestaña Packs de la planilla. Cuando alguien compra uno, lo anotás en Packs_Clientes. '
+            ['<b>Packs:</b> los armás en la pestaña <b>Servicios</b> del panel, en "Packs de sesiones". Cuando alguien compra uno, lo anotás en Packs_Clientes. '
              'Las sesiones usadas se descuentan solas cada vez que marcás ' + b('Llegó') + ' en ese servicio, y quien tiene pack no paga seña.',
              '<b>Abonos mensuales:</b> son packs que vencen a los 30 días.',
              '<b>Gift cards:</b> en la pestaña Gift_Cards cargás para quién es, de quién y el monto. El código, el saldo, el vencimiento y el link '
              'para compartir se completan solos. Se usan como medio de pago al cobrar.'],
             None, tel('turnos-regalos', 'La página de packs y gift cards que ven tus clientes.')),
         MP_TURNOS,
-        func('consentimiento', 'Consentimiento e indicaciones', 'Se configura en tu planilla, pestaña Servicios',
+        func('consentimiento', 'Consentimiento e indicaciones', 'Pestaña <b>Servicios</b>, al abrir cada servicio',
             ['Para tratamientos que lo necesitan, podés pedir que el cliente acepte un consentimiento antes de reservar. Queda anotado en el turno.',
              'También podés cargar qué hacer <b>antes de venir</b> (por ejemplo, venir sin maquillaje) y los <b>cuidados después</b>. '
              'Se los mostramos al cliente cuando confirma el turno.'], None, None, ''),
@@ -263,7 +263,7 @@ pagina('turnos.html', 'Guía del panel · Peluquería, barbería y estética',
        'Guía del panel · Turnos', 'Peluquería, barbería y estética',
        'Todo lo que podés hacer desde tu panel, explicado paso por paso. Leelo una vez y tenelo a mano para cuando entre alguien nuevo al equipo.',
        ['Peluquerías', 'Barberías', 'Estética', 'Uñas y pestañas', 'Spa'],
-       '<b>Los servicios y precios</b> se cambian en la pestaña Servicios de tu planilla o con el Asistente del panel.',
+       '<b>Los servicios, precios y horarios</b> se cambian en las pestañas <b>Servicios</b> y <b>Horarios</b> del panel, o con el Asistente.',
        [('agenda', 'Agenda', 0), ('cobrar', 'Cobrar', 0), ('caja', 'Caja', 1), ('clientes', 'Clientes', 0), ('ficha', 'Ficha técnica', 0),
         ('numeros', 'Números', 0), ('productos', 'Productos', 0), ('equipo', 'Link por profesional', 1), ('facturas', 'Factura electrónica', 1), ('sena', 'Seña', 1),
         ('packs', 'Packs y gift cards', 1), ('mercado-pago', 'Mercado Pago', 1), ('asistente', 'Asistente', 0), ('fila', 'Fila sin turno', 1),
@@ -271,7 +271,7 @@ pagina('turnos.html', 'Guía del panel · Peluquería, barbería y estética',
        turnos,
        [('¿Tengo que marcar Llegó en todos los turnos?', 'Conviene, sí. Los números, la comisión de cada profesional, las sesiones de los packs y la lista de "volver a llamar" salen de ahí.'),
         ('¿Puedo usar el panel desde la compu?', 'Sí. Es el mismo link: en la compu se ve más ancho, con todo a la vista.'),
-        ('¿Qué pasa si cambio algo en la planilla?', 'El panel y tu página lo toman solos en unos minutos. Lo único que no conviene tocar son los nombres de las columnas.'),
+        ('¿Tengo que abrir la planilla de Google?', 'No. Todo se maneja desde el panel. La planilla queda como respaldo a tu nombre; si igual cambiás algo ahí, el panel y tu página lo toman solos en unos minutos.'),
         ('Un profesional dejó de trabajar conmigo. ¿Qué hago?', 'En Equipo tocá Quitar acceso en su nombre. Su link deja de andar y sus turnos viejos quedan en tus números.')])
 
 # ═══════════════════════════════ RESTAURANTES ═══════════════════════════════
@@ -416,9 +416,9 @@ canchas = [
         func('agenda', 'Agenda', 'Pestaña <b>Agenda</b>',
             ['La lista de turnos del día, cancha por cancha. Cuando llegan, ' + b('Llegó') + '; si no vinieron, ' + b('No vino') +
              '. Si el turno tenía seña y te llegó, ' + b('Seña recibida') + '.'], None, None, ''),
-        func('precios', 'Precio por horario', 'Se configura en tu planilla, pestaña Servicios',
-            ['Podés cobrar distinto a la noche y el fin de semana: columnas "Precio noche" y "Precio finde". '
-             'La noche empieza a la hora que elijas (si no, a las 18). La página y el bot muestran el precio que corresponde.'], None, None, ''),
+        func('precios', 'Precio por horario', 'Pestaña <b>Precios</b>, al abrir cada turno',
+            ['Podés cobrar distinto a la noche y el fin de semana: campos "Precio de noche" y "Precio de finde". '
+             'La noche empieza a la hora que elijas en la pestaña <b>Horarios</b> (si no, a las 18). La página y el bot muestran el precio que corresponde.'], None, None, ''),
     ]),
     parte('La plata', 'Caja, buffet y Mercado Pago', [
         func('caja', 'Caja y buffet', 'Pestaña <b>Caja</b>',
@@ -435,7 +435,7 @@ canchas = [
              'Con Mercado Pago conectado, la seña también se paga online desde la página y el turno se confirma solo.'],
             'Las transferencias a un CBU de banco y el efectivo los marcás vos al cobrar. Si ves "Falta que Nodelico active la conexión", escribinos.',
             pareja('canchas-cobrar', 'mp-opciones', 'Cobro de un partido y las tres formas de cobrar con Mercado Pago.'), clase='doble', ambar=True),
-        func('sena', 'Seña', 'Se configura en tu planilla',
+        func('sena', 'Seña', 'La activamos nosotros cuando la pedís',
             ['Si querés, pedís seña para reservar. El turno queda en <b>Seña pendiente</b> hasta que la recibís; si no llega a tiempo, el horario se libera solo. '
              'La seña la decidís vos y viene apagada.'], None, None, ''),
     ]),
@@ -461,7 +461,7 @@ pagina('canchas.html', 'Guía del panel · Canchas y complejos',
        'Guía del panel · Canchas', 'Canchas y complejos',
        'La grilla, los turnos fijos, el buffet y la caja, explicados paso por paso para vos y para quien atiende el complejo.',
        ['Fútbol 5 y 7', 'Pádel', 'Tenis', 'Complejos'],
-       '<b>Los deportes, precios y canchas</b> se cambian en tu planilla o con el Asistente del panel.',
+       '<b>Los deportes, precios y canchas</b> se cambian en las pestañas <b>Precios</b> y <b>Horarios</b> del panel, o con el Asistente.',
        [('grilla', 'Grilla', 0), ('fijos', 'Turnos fijos', 1), ('agenda', 'Agenda', 0), ('precios', 'Precio por horario', 1),
         ('caja', 'Caja y buffet', 1), ('mercado-pago', 'Mercado Pago', 1), ('sena', 'Seña', 0), ('facturas', 'Factura electrónica', 1), ('estilo', 'Estilo', 1)],
        canchas,
@@ -515,7 +515,7 @@ pagina('clases.html', 'Guía del panel · Clases y masajes',
        'Guía del panel · Clases', 'Clases, estudios y masajes',
        'La grilla de clases, los alumnos, el presente con QR y las cuotas, explicados paso por paso.',
        ['Yoga y pilates', 'Cerámica y talleres', 'Danza', 'Masajes'],
-       '<b>Las clases, horarios y cupos</b> se cambian en la pestaña Clases de tu planilla.',
+       '<b>Las clases, horarios y cupos</b> se cambian en la pestaña <b>Horarios</b> del panel.',
        [('clases', 'Clases', 0), ('alumnos', 'Alumnos', 0), ('qr', 'Presente con QR', 1), ('sesiones', 'Masajes', 0),
         ('cobros', 'Cobros y cuotas', 1), ('numeros', 'Números', 1), ('facturas', 'Factura electrónica', 1)],
        clases,

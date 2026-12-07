@@ -5,7 +5,7 @@
   "nombre_idioma": "Español",
   "meta": {
     "titulo": "Nodelico · Tu negocio atiende WhatsApp a toda hora",
-    "descripcion": "Empleados digitales para comercios: responden WhatsApp, agendan turnos y toman pedidos, y te dejan todo anotado en Google Sheets y Calendar. Instalación llave en mano."
+    "descripcion": "Empleados digitales para comercios: responden WhatsApp, agendan turnos y toman pedidos, y lo manejás todo desde un panel. Tus datos quedan en tu Google. Instalación llave en mano."
   },
   "nav": {
     "como": "Cómo funciona",
@@ -21,7 +21,7 @@
     "eyebrow": "Atención por WhatsApp, llave en mano",
     "titulo_1": "Tu negocio contesta",
     "titulo_2": "aunque vos no estés.",
-    "bajada": "Nodelico instala en tu WhatsApp un empleado digital que responde consultas, da turnos y toma pedidos. Todo queda anotado en una planilla de Google que ya sabés usar.",
+    "bajada": "Nodelico instala en tu WhatsApp un empleado digital que responde consultas, da turnos y toma pedidos. Lo manejás desde un panel simple, y tus datos quedan en tu Google.",
     "cta_1": "Probá una demo",
     "cta_2": "Ver cómo funciona",
     "nota": "Lo instalamos nosotros. Vos seguís usando tu WhatsApp y tu Google."
@@ -47,7 +47,7 @@
     "p1_t": "Charlamos 20 minutos",
     "p1_d": "Nos contás cómo trabajás: qué vendés, cuánto sale, tus horarios y qué preguntan siempre.",
     "p2_t": "Lo armamos con tu información",
-    "p2_d": "Cargamos precios, servicios, horarios y preguntas frecuentes en tu planilla, y le enseñamos a hablar como tu local.",
+    "p2_d": "Cargamos precios, servicios, horarios y preguntas frecuentes en tu panel, y le enseñamos a hablar como tu local.",
     "p3_t": "Lo probás antes de salir",
     "p3_d": "Le escribís vos y tu equipo, lo ajustamos y recién ahí lo conectamos a tu número.",
     "p4_t": "Atiende y te avisa",
@@ -72,7 +72,7 @@
     "n2_t": "Agenda y clientes",
     "n2_d": "Da turnos solo y te arma la base de clientes.",
     "n2_i": [
-      "Turnos con disponibilidad real en Google Calendar",
+      "Turnos con los horarios libres reales de cada profesional",
       "Recordatorio por WhatsApp un día antes",
       "Aviso de pedido listo o en camino",
       "Ficha de cada cliente: notas, alergias, cumpleaños"
@@ -122,7 +122,7 @@
       [
         "Web a medida con tu dominio",
         "$ 600.000",
-        "Diseño con tu marca en tulocal.com.ar, conectada a tu planilla y al bot."
+        "Diseño con tu marca en tulocal.com.ar, conectada a tu panel y al bot."
       ],
       [
         "Pasar tu web actual",
@@ -166,7 +166,7 @@
       "Cambiar o cancelar turnos y lista de espera",
       "Promos y tarjeta de puntos",
       "Opiniones con link a tu ficha de Google",
-      "Base de clientes en tu planilla"
+      "Base de clientes en tu Google"
     ],
     "n1_x": [
       "Conexión de tu número a Meta incluida",
@@ -289,13 +289,13 @@
     ]
   },
   "planilla": {
-    "eyebrow": "Tus datos, en tu planilla",
-    "titulo": "Lo manejás desde Google Sheets y tu celular.",
-    "texto": "No te pedimos que aprendas un sistema nuevo. Los turnos van a tu Google Calendar, los clientes y pedidos a una planilla que es tuya, y si querés cambiar un precio lo cambiás en una celda. El bot lo toma en el momento.",
+    "eyebrow": "Tus datos, en tu Google",
+    "titulo": "Lo manejás desde un panel, y tus datos quedan en tu Google.",
+    "texto": "No te pedimos que aprendas un sistema complicado. Turnos, precios, horarios y clientes se manejan desde un panel en tu celular o tu compu. Todo queda guardado en una planilla de Google a tu nombre, que es tu respaldo. Si cambiás un precio, la página y el bot lo toman en el momento.",
     "b1_t": "Es tuyo",
-    "b1_d": "La planilla está en tu cuenta de Google. Si un día te vas, te la llevás.",
+    "b1_d": "Tus datos quedan en tu cuenta de Google. Si un día te vas, te los llevás.",
     "b2_t": "Cambiás todo vos",
-    "b2_d": "Precios, horarios, servicios y feriados se editan como cualquier planilla.",
+    "b2_d": "Precios, horarios, servicios y feriados se cambian desde el panel, sin tocar fórmulas ni celdas.",
     "b3_t": "Panel en el celular",
     "b3_d": "Ves lo que entra en el día, confirmás y mirás tus números.",
     "seguridad": [
@@ -345,7 +345,7 @@
       ],
       [
         "Puedo cambiar precios y horarios yo?",
-        "Sí. Están en tu planilla de Google. Cambiás la celda y el bot lo usa al instante."
+        "Sí, desde el panel. Lo cambiás ahí y el bot lo usa al instante."
       ],
       [
         "Mis clientes se dan cuenta de que es un bot?",
@@ -357,7 +357,7 @@
       ],
       [
         "Puedo dar de baja cuando quiera?",
-        "Sí. No hay permanencia: pagás mes adelantado y avisás antes del próximo cobro. Tu planilla y tus clientes quedan en tu cuenta de Google."
+        "Sí. No hay permanencia: pagás mes adelantado y avisás antes del próximo cobro. Tus datos y tus clientes quedan en tu cuenta de Google."
       ],
       [
         "Trabajan fuera de Argentina?",
@@ -836,7 +836,7 @@
         "items": [
           [
             "Turnos online",
-            "Da turnos con la disponibilidad real de tu Google Calendar, por profesional y por servicio."
+            "Da turnos con los horarios libres reales, por profesional y por servicio."
           ],
           [
             "Recordatorio un día antes",
@@ -883,7 +883,7 @@
         "v": "Volvés a escribirle a quien no cerró o no volvió.",
         "items": [
           [
-            "Base de clientes en tu planilla",
+            "Base de clientes en tu Google",
             "Cada persona que escribe queda anotada con lo que pidió y cuándo."
           ],
           [
@@ -1039,7 +1039,7 @@
       "card": "Turnos por profesional, seña y fichas de cada clienta.",
       "rubro_form": "Estética y uñas",
       "titulo_meta": "Nodelico para centros de estética · Turnos y WhatsApp atendidos",
-      "desc_meta": "Asistente de WhatsApp para centros de estética, uñas y spa: responde, da turnos por profesional, pide seña y recuerda cada turno. Lo manejás desde Google Sheets.",
+      "desc_meta": "Asistente de WhatsApp para centros de estética, uñas y spa: responde, da turnos por profesional, pide seña y recuerda cada turno. Lo manejás desde un panel, y tus datos quedan en tu Google.",
       "eyebrow": "Para centros de estética, uñas y spa",
       "h1_1": "Tu agenda atendida",
       "h1_2": "mientras estás con una clienta.",
@@ -1174,7 +1174,7 @@
         ],
         [
           "Puedo cambiar precios yo?",
-          "Sí, en tu planilla de Google o con el asistente del panel. El cambio se usa enseguida."
+          "Sí, desde el panel, en la pestaña Servicios. El cambio se usa enseguida."
         ],
         [
           "Y si un cliente quiere hablar conmigo?",
@@ -1272,11 +1272,11 @@
       "card": "Pedidos, reservas y carta con QR para restaurantes, bares y cafeterías.",
       "rubro_form": "Restaurantes",
       "titulo_meta": "Nodelico para restaurantes, bares y cafeterías · Pedidos y reservas por WhatsApp",
-      "desc_meta": "Asistente de WhatsApp e Instagram para restaurantes, bares y cafeterías: toma pedidos y reservas, carta con QR que se actualiza desde una planilla y avisos de pedido listo.",
+      "desc_meta": "Asistente de WhatsApp e Instagram para restaurantes, bares y cafeterías: toma pedidos y reservas, carta con QR que se actualiza desde el panel y avisos de pedido listo.",
       "eyebrow": "Para restaurantes, bares y cafeterías",
       "h1_1": "Más pedidos y reservas,",
       "h1_2": "aunque el salón esté lleno.",
-      "bajada": "Nodelico contesta tu WhatsApp e Instagram, toma pedidos para retirar o delivery y reserva mesas. Tu carta online se actualiza desde una planilla, sin imprimir nada.",
+      "bajada": "Nodelico contesta tu WhatsApp e Instagram, toma pedidos para retirar o delivery y reserva mesas. Tu carta online se actualiza desde el panel, sin imprimir nada.",
       "chat": "resto",
       "demo_l": "la-esquina",
       "demo_n": "Cantina La Esquina",
@@ -1299,7 +1299,7 @@
         ],
         [
           "Actualizá precios sin imprimir cartas",
-          "Carta online con QR: cambiás un precio en la planilla y ya se ve."
+          "Carta online con QR: cambiás un precio en el panel y ya se ve."
         ],
         [
           "El cliente sabe dónde está su pedido",
@@ -1339,7 +1339,7 @@
         ],
         [
           "Puedo cambiar la carta yo?",
-          "Sí. Precios, platos, fotos y lo que no hay hoy se cambian desde tu planilla o desde el panel."
+          "Sí. Precios, platos, fotos y lo que no hay hoy se cambian desde el panel."
         ]
       ],
       "calc": {
@@ -1475,7 +1475,7 @@
             "si"
           ],
           [
-            "Base de clientes en tu planilla",
+            "Base de clientes en tu Google",
             "si",
             "si",
             "si",
@@ -1541,7 +1541,7 @@
         "t": "Agenda y clientes",
         "filas": [
           [
-            "Turnos con disponibilidad real en Google Calendar",
+            "Turnos con los horarios libres reales de cada profesional",
             "no",
             "no",
             "si",
