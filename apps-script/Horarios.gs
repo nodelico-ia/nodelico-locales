@@ -62,6 +62,11 @@ function hoGuardarReglas_(ss, b, lista) {
 // ── Enrutador (desde tuManejar_, después de Caja_Turnos.gs, que ya frena a los profesionales) ──
 function hoManejar_(q, b, T, ss, D, L, lock, R) {
   const accion = String(b.accion || '');
+  if (/^panel_gc(_ver)?$/.test(accion) && typeof gcPanelTurnos_ === 'function') { // Calendario.gs
+    if (R && R.rol !== 'Dueño') return { resp: HO_NO };
+    try { if (typeof CJ_LEE === 'object') CJ_LEE.panel_gc_ver = 1; if (typeof CJ_QUE === 'object') CJ_QUE.panel_gc = 'Google Calendar'; } catch (e) {}
+    return { resp: gcPanelTurnos_(b, L) };
+  }
   if (!/^panel_(ho|sv)_/.test(accion)) return null;
   if (/^panel_sv_/.test(accion) && typeof svAccion_ !== 'function') return null;
   if (R && R.rol !== 'Dueño') return { resp: HO_NO };
@@ -254,7 +259,7 @@ function hoPanelClases_(D, L) {
 }
 function hoUi_(cfg) {
   const sv = cfg.modo === 'turnos' && typeof svJs_ === 'function' ? '(' + svJs_.toString() + ')();' : '';
-  return '<style>' + HO_CSS + '</style><script>var HOC=' + tuJ_(cfg) + ';(' + hoJs_.toString() + ')();' + sv + '</script>';
+  return '<style>' + HO_CSS + '</style><script>var HOC=' + tuJ_(cfg) + ';(' + hoJs_.toString() + ')();' + sv + '</script>' + (typeof gcUi_ === 'function' ? gcUi_(cfg.modo) : ''); // Calendario.gs
 }
 
 const HO_CSS = `.ho-sec{max-width:880px;--hc:var(--card,var(--paper,#fff));--hl:var(--line,#E6DCCF);--hm:var(--mut,#8A7F75);--hi:var(--ink,#2B2622)}
