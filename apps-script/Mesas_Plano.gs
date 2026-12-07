@@ -207,7 +207,7 @@ var MP_CSS_ = [
   '@keyframes mpLatido{0%{opacity:.75;transform:scale(.94)}100%{opacity:0;transform:scale(1.18)}}',
   '.mp-m .mz{position:absolute;top:-9px;right:-9px;min-width:22px;height:22px;padding:0 5px;box-sizing:border-box;border-radius:99px;background:#fff;color:var(--ink);font-size:10.5px;font-weight:800;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.18);z-index:3}',
   '.mp-barra{background:linear-gradient(180deg,#5A4A3F,#463830);border-radius:10px;color:#F4ECE3;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;box-shadow:0 8px 18px -12px rgba(0,0,0,.6);z-index:1}',
-  '.mp-barra .tab{position:absolute;width:16px;height:16px;border-radius:50%;background:#fff;border:1.5px solid #D6CCC1;pointer-events:none}',
+  '.mp-barra .ban{position:absolute;width:16px;height:16px;border-radius:50%;background:#fff;border:1.5px solid #D6CCC1;pointer-events:none}',
   '.mp-planta{border-radius:50%;background:radial-gradient(circle at 35% 35%,#9CC59A,#5E8F5C);box-shadow:0 4px 10px -4px rgba(40,70,40,.6);z-index:1}',
   '.mp-planta::before{content:"";position:absolute;inset:22%;border-radius:50%;background:radial-gradient(circle at 40% 40%,#B9DAB6,#77A874)}',
   '.mp-zona{border:1.5px dashed #CDBFAF;border-radius:14px;background:rgba(237,229,219,.45);color:#8A7B6C;display:flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;text-align:center;padding:4px;z-index:0}',
@@ -230,7 +230,7 @@ var MP_CSS_ = [
   '.mp-ficha.on{opacity:1;pointer-events:auto}',
   '@media (min-width:701px){.mp-ficha{top:50%;left:50%;width:420px;border-radius:22px;transform:translate(-50%,-46%)}.mp-ficha.on{transform:translate(-50%,-50%)}}',
   '@media (max-width:700px){.mp-ficha{left:0;right:0;bottom:0;border-radius:22px 22px 0 0;transform:translateY(30px);padding-bottom:env(safe-area-inset-bottom)}.mp-ficha.on{transform:none}}',
-  '.mp-fc{padding:20px 20px 18px}.mp-fc .cab{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.mp-fc h3{margin:0;font-size:22px;letter-spacing:-.02em}.mp-fc .sub{color:var(--mut);font-size:13.5px;font-weight:600;margin-top:3px}',
+  '.mp-fc{padding:20px 20px 18px}.mp-fc .cab{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.mp-fc h3{margin:0;font-size:22px;letter-spacing:-.02em}.mp-fc .mp-sub{color:var(--mut);font-size:13.5px;font-weight:600;margin-top:3px}',
   '.mp-fc .x{border:0;background:var(--line2);width:34px;height:34px;border-radius:50%;font-size:20px;cursor:pointer;color:var(--ink2);flex:none}',
   '.mp-chip{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:800;border-radius:99px;padding:5px 11px;margin-top:12px}',
   '.mp-datos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0 4px}.mp-datos div{background:var(--line2);border-radius:12px;padding:10px 11px}.mp-datos span{display:block;font-size:11px;font-weight:800;color:var(--mut);text-transform:uppercase;letter-spacing:.05em}.mp-datos b{font-size:17px;letter-spacing:-.01em}',
@@ -376,7 +376,7 @@ function mpCliente_() {
     var x0 = Infinity, y0 = Infinity, x1 = 0, y1 = 0;
     its.forEach(function (x) { x0 = Math.min(x0, x.x); y0 = Math.min(y0, x.y); x1 = Math.max(x1, x.x + x.w); y1 = Math.max(y1, x.y + x.h); });
     var pad = 44;
-    if (ed) { x0 = 0; y0 = 0; x1 = Math.max(x1 + 160, 900); y1 = Math.max(y1 + 140, 560); pad = 0; }
+    if (ed) { x0 = 0; y0 = 0; x1 = Math.max(x1 + 160, 760); y1 = Math.max(y1 + 140, 520); pad = 0; }
     else { x0 -= pad; y0 -= pad; x1 += pad; y1 += pad; }
     var bw = x1 - x0, bh = y1 - y0, cw = piso.clientWidth || 600;
     var s = cw / bw, movil = cw < 560;
@@ -401,7 +401,7 @@ function mpCliente_() {
       var n = x.lugares || 0, ban = '', hor = x.w >= x.h, tb = Math.max(10, 16 * s);
       for (var j = 0; j < n; j++) {
         var f = (j + .5) / n;
-        ban += '<span class="tab" style="width:' + tb + 'px;height:' + tb + 'px;' + (hor ? 'left:' + (f * W - tb / 2) + 'px;bottom:' + (-tb - 7 * s) + 'px' : 'top:' + (f * H - tb / 2) + 'px;right:' + (-tb - 7 * s) + 'px') + '"></span>';
+        ban += '<span class="ban" style="width:' + tb + 'px;height:' + tb + 'px;' + (hor ? 'left:' + (f * W - tb / 2) + 'px;bottom:' + (-tb - 7 * s) + 'px' : 'top:' + (f * H - tb / 2) + 'px;right:' + (-tb - 7 * s) + 'px') + '"></span>';
       }
       return '<div class="mp-it mp-barra" data-i="' + x._i + '" style="' + st + '">' + (W > 90 && H > 26 ? e(x.texto || 'Barra') : '') + ban + '</div>';
     }
@@ -594,7 +594,7 @@ function mpCliente_() {
   function ficha(m) {
     var it = R.plano.items.filter(function (x) { return x.tipo === 'Mesa' && +x.mesa === m; })[0] || { lugares: '', sector: '' };
     var es = (R.estados || {})[m] || { reservas: [] }, k = estadoDe(m), c = COL[k];
-    var h = '<div class="mp-fc"><div class="cab"><div><h3>Mesa ' + m + '</h3><div class="sub">' + e(it.sector || 'Sin ubicar') + (it.lugares ? ' · ' + it.lugares + ' lugares' : '') + (it.forma ? ' · ' + it.forma.toLowerCase() : '') + '</div></div><button class="x" aria-label="Cerrar">×</button></div>';
+    var h = '<div class="mp-fc"><div class="cab"><div><h3>Mesa ' + m + '</h3><div class="mp-sub">' + e(it.sector || 'Sin ubicar') + (it.lugares ? ' · ' + it.lugares + ' lugares' : '') + (it.forma ? ' · ' + it.forma.toLowerCase() : '') + '</div></div><button class="x" aria-label="Cerrar">×</button></div>';
     h += '<span class="mp-chip" style="background:' + c[3] + ';color:' + (k === 'lib' ? 'var(--ink2)' : k === 'cta' ? '#7A5206' : c[1]) + '"><i style="width:8px;height:8px;border-radius:50%;background:' + c[1] + '"></i>' + NOM[k] + '</span>';
     if (es.llamado) {
       var cu = es.llamado.pide === 'Cuenta';
@@ -603,7 +603,7 @@ function mpCliente_() {
     }
     if (es.abierta) {
       h += '<div class="mp-datos"><div><span>Abierta</span><b>' + (es.min ? mins(es.min) : (es.desde || '—')) + '</b></div><div><span>Consumo</span><b>' + pesos(es.total) + '</b></div><div><span>Pedidos</span><b>' + (es.pedidos || 0) + '</b></div></div>';
-      if (es.mozo) h += '<div class="sub" style="margin-top:6px">Atiende ' + e(es.mozo) + '</div>';
+      if (es.mozo) h += '<div class="mp-sub" style="margin-top:6px">Atiende ' + e(es.mozo) + '</div>';
       if (es.codigo) h += '<div class="mp-cod"><span>Código para pedir desde el QR</span><b>' + e(es.codigo) + '</b></div>';
     }
     if (es.reservas && es.reservas.length) h += '<div class="mp-rv"><h4>Reservas de hoy</h4>' + es.reservas.map(function (r) {
