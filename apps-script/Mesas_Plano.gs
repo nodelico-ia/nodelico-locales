@@ -86,8 +86,9 @@ function mpGuardar_(ss, cfg, g) {
     return { Tipo: x.tipo, Mesa: x.mesa, Sector: x.sector, X: x.x, Y: x.y, Forma: x.forma, Lugares: x.lugares || '', Ancho: x.w, Alto: x.h, Texto: x.texto };
   }));
   var v = filas.map(function (o) { return h.map(function (k) { return o[k] === undefined ? '' : o[k]; }); });
+  // Lo que sobra del plano anterior queda en blanco.
   var n = sh.getLastRow();
-  if (n >= 4) sh.getRange(4, 1, n - 3, h.length).clearContent();
+  for (var i = v.length; i < n - 3; i++) v.push(h.map(function () { return ''; }));
   if (v.length) sh.getRange(4, 1, v.length, h.length).setValues(v);
   // Mesas nuevas: se suman a Códigos de mesa (libres) para que se puedan abrir y tengan su QR.
   var hay = {}, nuevas = [];
