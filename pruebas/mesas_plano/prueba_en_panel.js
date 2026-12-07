@@ -55,8 +55,8 @@ var st=document.createElement('style'); st.textContent="#mp{margin:4px 0 22px}\n
       var n = cupo[s] || 0, col = 0, fila = 0;
       for (var j = 0; j < n && i < mesas.length; j++, i++) {
         var forma = j % 3 === 2 ? 'Redonda' : 'Cuadrada', t = tam(forma, 4);
-        items.push({ tipo: 'Mesa', mesa: mesas[i], sector: s, forma: forma, lugares: 4, x: 60 + col * 170, y: 60 + fila * 160, w: t.w, h: t.h });
-        if (++col === 4) { col = 0; fila++; }
+        items.push({ tipo: 'Mesa', mesa: mesas[i], sector: s, forma: forma, lugares: 4, x: 60 + col * 150 + (84 - t.w) / 2, y: 60 + fila * 150 + (84 - t.h) / 2, w: t.w, h: t.h });
+        if (++col === 3) { col = 0; fila++; }
       }
       var e2 = es.filter(function (x) { return x.sector === s; })[0];
       if (e2 && !e2.mesas && e2.lugares) {
@@ -118,7 +118,7 @@ var st=document.createElement('style'); st.textContent="#mp{margin:4px 0 22px}\n
     cont.innerHTML = h;
     ligar();
     if (acc && MODO === 'ver') cont.querySelector('#mp-der').appendChild(acc);
-    if (MODO === 'ver' && R.puedeEditar) { var b = document.createElement('button'); b.className = 'btn sec'; b.id = 'mp-ed'; b.innerHTML = ICO.lapiz.replace('<svg ', '<svg style="width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9;margin-right:6px;vertical-align:-3px" ') + 'Editar plano'; b.onclick = editar; cont.querySelector('#mp-der').appendChild(b); }
+    if (MODO === 'ver' && R.puedeEditar && !R.auto) { var b = document.createElement('button'); b.className = 'btn sec'; b.id = 'mp-ed'; b.innerHTML = ICO.lapiz.replace('<svg ', '<svg style="width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9;margin-right:6px;vertical-align:-3px" ') + 'Editar plano'; b.onclick = editar; cont.querySelector('#mp-der').appendChild(b); }
     lienzo();
     if (MODO === 'editar') inspector();
   }
@@ -141,7 +141,7 @@ var st=document.createElement('style'); st.textContent="#mp{margin:4px 0 22px}\n
     else { x0 -= pad; y0 -= pad; x1 += pad; y1 += pad; }
     var bw = x1 - x0, bh = y1 - y0, cw = piso.clientWidth || 600;
     var s = cw / bw, movil = cw < 560;
-    s = Math.min(s, ed ? 1.1 : 1.35); s = Math.max(s, movil ? 0.6 : 0.55);
+    s = Math.min(s, ed ? 1.1 : 1.35); s = Math.max(s, movil ? 0.5 : 0.55);
     ESC = s; OX = x0; OY = y0;
     lz.style.width = Math.max(bw * s, cw - 2) + 'px'; lz.style.height = Math.max(bh * s, ed ? 300 : 220) + 'px';
     lz.innerHTML = its.map(function (x) { return pieza(x, s); }).join('');
