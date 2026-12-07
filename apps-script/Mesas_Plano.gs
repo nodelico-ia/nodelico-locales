@@ -1,0 +1,669 @@
+// ════════════════════════════════════════════════════════════════════════════
+// Nodelico · Plano de mesas (7/12/2026): el salón dibujado en el panel de restaurantes.
+// - Un plano por sector (Salón, Terraza, Barra…): mesas redondas, cuadradas o largas, con sus sillas,
+//   barras con banquetas, plantas y zonas (Cocina, Entrada, Baños).
+// - Cada mesa muestra su estado en vivo: libre, ocupada (minutos y consumo), pidió la cuenta, llama al mozo
+//   o reservada (hora y nombre). Tocándola se abre, se carga un pedido, se cobra o se le asigna una reserva.
+// - El dueño (o el encargado con permiso de Ajustes) la acomoda arrastrando; se guarda en la pestaña "Plano de mesas".
+//   Las mesas nuevas del plano se suman solas a "Códigos de mesa".
+// Acción: salon_plano (op ver | guardar). Ganchos en Resto_Plus.gs: rpPuede_ › mpPuede_, rpQue_ › mpQue_, rpPanel_ › mpPanel_.
+// ════════════════════════════════════════════════════════════════════════════
+
+var MP_HOJA = 'Plano de mesas';
+var MP_COLS = ['Tipo', 'Mesa', 'Sector', 'X', 'Y', 'Forma', 'Lugares', 'Ancho', 'Alto', 'Texto'];
+var MP_TIPOS = ['Mesa', 'Barra', 'Planta', 'Zona', 'Sector'];
+var MP_FORMAS = ['Redonda', 'Cuadrada', 'Larga'];
+
+if (typeof RP_ACC !== 'undefined') RP_ACC.salon_plano = function (b) { return mpPlano_(b); };
+(function () {
+  if (typeof EX_ACCIONES === 'undefined') return;
+  EX_ACCIONES.salon_plano = function (b) {
+    var op = String((b && b.op) || 'ver');
+    if (typeof PP_MEMO !== 'undefined') PP_MEMO = op === 'ver' ? {} : null;
+    try { return mpPlano_(b); } finally { if (typeof PP_MEMO !== 'undefined') PP_MEMO = null; }
+  };
+})();
+
+function mpRol_() { return (typeof PP_ROL !== 'undefined' && PP_ROL) ? PP_ROL : { rol: 'Dueño', perms: [] }; }
+function mpTiene_(x) { var p = mpRol_(); return p.rol === 'Dueño' || (p.perms || []).indexOf(x) >= 0; }
+function mpPuedeEditar_() { var p = mpRol_(); return p.rol === 'Dueño' || (p.rol === 'Encargado' && (p.perms || []).indexOf('ajustes') >= 0); }
+function mpNum_(v, min, max, def) { var n = Math.round(Number(v)); if (!isFinite(n)) return def; return Math.max(min, Math.min(max, n)); }
+
+// Permisos (los llama rpPuede_): ver lo ven todos menos cocina; acomodar, el dueño o el encargado con Ajustes.
+function mpPuede_(p, b) {
+  var op = String(b.op || 'ver');
+  if (p.rol === 'Dueño') return true;
+  if (op === 'ver') return p.rol !== 'Cocina';
+  return p.rol === 'Encargado' && (p.perms || []).indexOf('ajustes') >= 0;
+}
+function mpQue_(b, r) {
+  if (String(b.accion || '') !== 'salon_plano') return null;
+  var n = (b.plano && b.plano.items || []).filter(function (x) { return x && x.tipo === 'Mesa'; }).length;
+  return ['Plano de mesas', 'Acomodó el plano (' + n + ' mesas' + (r && r.nuevas && r.nuevas.length ? ', nuevas: ' + r.nuevas.join(', ') : '') + ')'];
+}
+
+function mpPlano_(b) {
+  var c = exLocal_(b); if (c.error) return { ok: false, error: c.error };
+  var ss = c.ss, op = String(b.op || 'ver');
+  if (op === 'guardar') {
+    if (!mpPuedeEditar_()) return { ok: false, error: 'Solo el dueño acomoda el plano.' };
+    var g = mpLimpiar_(b.plano || {});
+    if (g.error) return { ok: false, error: g.error };
+    var nuevas = ppLock_(function () { return mpGuardar_(ss, c.cfg || {}, g); });
+    var r = mpVer_(ss); r.nuevas = nuevas; r.guardado = true; return r;
+  }
+  return mpVer_(ss);
+}
+
+// Valida lo que manda el navegador: números enteros, textos cortos, mesas sin repetir.
+function mpLimpiar_(pl) {
+  var sect = [], items = [], vistas = {};
+  (pl.sectores || []).slice(0, 20).forEach(function (s) { s = ppTxt_(s, 30); if (s && sect.indexOf(s) < 0) sect.push(s); });
+  if (!sect.length) sect.push('Salón');
+  var lista = (pl.items || []).slice(0, 400);
+  for (var i = 0; i < lista.length; i++) {
+    var x = lista[i] || {}, tipo = MP_TIPOS.indexOf(x.tipo) >= 0 && x.tipo !== 'Sector' ? x.tipo : null;
+    if (!tipo) continue;
+    var sec = ppTxt_(x.sector, 30); if (sect.indexOf(sec) < 0) sec = sect[0];
+    var it = { tipo: tipo, sector: sec, x: mpNum_(x.x, 0, 4000, 0), y: mpNum_(x.y, 0, 4000, 0), w: mpNum_(x.w, 20, 1200, 80), h: mpNum_(x.h, 20, 1200, 80),
+      lugares: mpNum_(x.lugares, 0, 40, 0), forma: MP_FORMAS.indexOf(x.forma) >= 0 ? x.forma : '', texto: ppTxt_(x.texto, 30), mesa: '' };
+    if (tipo === 'Mesa') {
+      var m = mpNum_(x.mesa, 0, 999, 0);
+      if (!m) return { error: 'Hay una mesa sin número.' };
+      if (vistas[m]) return { error: 'La mesa ' + m + ' está dos veces en el plano.' };
+      vistas[m] = 1; it.mesa = m; it.forma = it.forma || 'Cuadrada';
+      it.lugares = Math.max(1, it.lugares || 4);
+    }
+    items.push(it);
+  }
+  return { sectores: sect, items: items };
+}
+
+function mpGuardar_(ss, cfg, g) {
+  var sh = ppHoja_(ss, MP_HOJA, MP_COLS, 'El plano del salón que se ve en el panel (pestaña Mesas). Se acomoda desde el panel: Mesas › Editar plano.');
+  var h = sh.getRange(3, 1, 1, sh.getLastColumn()).getDisplayValues()[0];
+  var filas = g.sectores.map(function (s) { return { Tipo: 'Sector', Sector: s }; }).concat(g.items.map(function (x) {
+    return { Tipo: x.tipo, Mesa: x.mesa, Sector: x.sector, X: x.x, Y: x.y, Forma: x.forma, Lugares: x.lugares || '', Ancho: x.w, Alto: x.h, Texto: x.texto };
+  }));
+  var v = filas.map(function (o) { return h.map(function (k) { return o[k] === undefined ? '' : o[k]; }); });
+  var n = sh.getLastRow();
+  if (n >= 4) sh.getRange(4, 1, n - 3, h.length).clearContent();
+  if (v.length) sh.getRange(4, 1, v.length, h.length).setValues(v);
+  // Mesas nuevas: se suman a Códigos de mesa (libres) para que se puedan abrir y tengan su QR.
+  var hay = {}, nuevas = [];
+  ppLeer_(ss, 'Códigos de mesa', true).forEach(function (r) { var m = ppPlata_(r.Mesa); if (m) hay[m] = 1; });
+  g.items.forEach(function (x) {
+    if (x.tipo !== 'Mesa' || hay[x.mesa]) return;
+    nlAgregar_(ss, 'Códigos de mesa', { Comercio_ID: cfg.comercio_id || '', Mesa: x.mesa }, 'Mesa');
+    hay[x.mesa] = 1; nuevas.push(x.mesa);
+  });
+  return nuevas;
+}
+
+function mpLeerPlano_(ss) {
+  if (!ss.getSheetByName(MP_HOJA)) return null;
+  var sect = [], items = [];
+  ppLeer_(ss, MP_HOJA, true).forEach(function (r) {
+    var tipo = String(r.Tipo || '').trim(), sec = String(r.Sector || '').trim();
+    if (sec && sect.indexOf(sec) < 0) sect.push(sec);
+    if (MP_TIPOS.indexOf(tipo) < 0 || tipo === 'Sector') return;
+    var it = { tipo: tipo, sector: sec || 'Salón', x: ppPlata_(r.X), y: ppPlata_(r.Y), w: ppPlata_(r.Ancho) || 80, h: ppPlata_(r.Alto) || 80,
+      lugares: ppPlata_(r.Lugares), forma: String(r.Forma || ''), texto: String(r.Texto || ''), mesa: ppPlata_(r.Mesa) || '' };
+    if (tipo === 'Mesa' && !it.mesa) return;
+    items.push(it);
+  });
+  if (!sect.length && !items.length) return null;
+  if (!sect.length) sect.push('Salón');
+  return { sectores: sect, items: items };
+}
+
+// Plano + estado de cada mesa ahora.
+function mpVer_(ss) {
+  var ahora = Date.now(), hoy = ppInicioHoy_(), rol = mpRol_();
+  var pl = mpLeerPlano_(ss);
+  var esp = ss.getSheetByName('Espacios') ? ppLeer_(ss, 'Espacios').map(function (r) {
+    return { sector: String(r.Sector || '').trim(), mesas: ppPlata_(r.Mesas), lugares: ppPlata_(r.Lugares) };
+  }).filter(function (x) { return x.sector; }) : [];
+  var cods = ppLeer_(ss, 'Códigos de mesa', true).filter(function (r) { return ppPlata_(r.Mesa); });
+  var est = {};
+  var uno = function (m) { return est[m] = est[m] || { abierta: false, desde: '', min: 0, total: 0, pedidos: 0, llamado: null, reservas: [], mozo: '', codigo: '' }; };
+  cods.forEach(function (r) {
+    var m = ppPlata_(r.Mesa), x = uno(m), cod = String(r['Código'] || '').replace(/\D/g, '');
+    x.abierta = !!cod; x.codigo = cod;
+    var d = String(r.Desde || ''); x.desde = d.replace(/^\d{2}\/\d{2}\/\d{4}\s*/, '');
+    x.t0 = ppCuando_(d) || 0;
+    if (x.abierta && x.t0) x.min = Math.max(0, Math.round((ahora - x.t0) / 6e4));
+  });
+  // Llamados de hoy sin atender (la cuenta pesa más que llamar al mozo).
+  if (ss.getSheetByName('Mesas')) ppLeer_(ss, 'Mesas').forEach(function (r) {
+    if (!r.ID || !/pendiente/i.test(r.Estado || '')) return;
+    var t = ppCuando_(r['Fecha y hora']); if (t < hoy) return;
+    var m = ppPlata_(r.Mesa); if (!m) return;
+    var x = uno(m), cuenta = /cuenta/i.test(r.Pide || '');
+    if (!x.llamado || (cuenta && x.llamado.pide !== 'Cuenta')) x.llamado = { id: String(r.ID), pide: cuenta ? 'Cuenta' : 'Mozo', pago: String(r.Pago || ''), hora: t ? ppHora_(t) : '' };
+  });
+  // Consumo de la mesa abierta: pedidos de mesa desde que se abrió (o de hoy, si no se sabe la hora).
+  if (ss.getSheetByName('Pedidos')) ppPedidos_(ss, hoy).forEach(function (p) {
+    if (!p.mesa || p.cancelado) return;
+    var x = est[p.mesa]; if (!x || !x.abierta) return;
+    if (x.t0 && p.t < x.t0 - 6e4) return;
+    x.total += p.total; x.pedidos++;
+    if (!x.t0 && !x.min) x.min = Math.max(0, Math.round((ahora - p.t) / 6e4));
+  });
+  // Reservas de hoy (solo el nombre de pila: el mozo también ve el plano).
+  var sinMesa = [], puedeResv = mpTiene_('reservas') && rol.rol !== 'Mozo';
+  if (ss.getSheetByName('Reservas')) ppLeer_(ss, 'Reservas').forEach(function (r) {
+    if (!r.ID) return;
+    var dia = ppCuando_(r.Fecha); if (!dia || dia < hoy || dia >= hoy + 864e5) return;
+    var estado = String(r.Estado || ''); if (/lleg|no vino|cancel/i.test(estado)) return;
+    var min = ppMinutos_(r.Hora), t = hoy + min * 6e4; if (t < ahora - 90 * 6e4) return;
+    var o = { id: String(r.ID), hora: String(r.Hora || '').slice(0, 5), nombre: String(r.Nombre || '').split(' ')[0] || 'Sin nombre', personas: ppPlata_(r.Personas), sector: String(r.Sector || ''), t: t, en: Math.round((t - ahora) / 6e4) };
+    var m = ppPlata_(r.Mesa);
+    if (m) uno(m).reservas.push(o); else if (puedeResv) sinMesa.push(o);
+  });
+  Object.keys(est).forEach(function (k) { est[k].reservas.sort(function (a, b) { return a.t - b.t; }); delete est[k].t0; });
+  if (typeof rpAsignaciones_ === 'function') try {
+    var asig = rpAsignaciones_(ss, hoy);
+    Object.keys(est).forEach(function (k) { if (est[k].abierta) est[k].mozo = rpMozoDe_(asig, +k, ahora); });
+  } catch (e) { console.log('mp mozos: ' + e); }
+  sinMesa.sort(function (a, b) { return a.t - b.t; });
+  return { ok: true, ahora: ppHora_(ahora), plano: pl, espacios: esp, mesas: cods.map(function (r) { return ppPlata_(r.Mesa); }), estados: est,
+    sinMesa: sinMesa, puedeEditar: mpPuedeEditar_(), puedeReservas: puedeResv, rol: rol.rol };
+}
+
+// ── Panel: estilos y código del plano dentro de la pestaña Mesas ──
+function mpPanel_(html, V, L) {
+  try {
+    if (!V || !V.ok || html.indexOf('id="t-mesas"') < 0) return html;
+    var i = html.lastIndexOf('</body>');
+    return html.slice(0, i) + '<style>' + MP_CSS_ + '</style><script>(' + mpCliente_.toString() + ')();</script>' + html.slice(i);
+  } catch (e) { console.log('mpPanel_: ' + e); return html; }
+}
+
+var MP_CSS_ = [
+  '#mp{margin:4px 0 22px}',
+  '.mp-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}',
+  '.mp-bar .izq,.mp-bar .der{display:flex;gap:8px;align-items:center;flex-wrap:wrap}',
+  '.mp-seg{display:inline-flex;background:var(--line2);border-radius:99px;padding:3px}.mp-seg button{font:inherit;font-size:13.5px;font-weight:700;border:0;background:none;padding:7px 15px;border-radius:99px;color:var(--mut);cursor:pointer}.mp-seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}',
+  '.mp-sects{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;scrollbar-width:none}.mp-sects::-webkit-scrollbar{display:none}',
+  '.mp-sec{flex:none;font:inherit;display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:#fff;border-radius:12px;padding:8px 13px;cursor:pointer;color:var(--ink2);font-size:14px;font-weight:700}',
+  '.mp-sec small{font-size:11.5px;font-weight:700;color:var(--mut);background:var(--line2);border-radius:99px;padding:2px 7px}',
+  '.mp-sec.on{background:var(--ink);border-color:var(--ink);color:#fff}.mp-sec.on small{background:rgba(255,255,255,.16);color:#fff}.mp-sec.mas{border-style:dashed;color:var(--mut)}',
+  '.mp-ley{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;font-weight:600;color:var(--mut);margin:0 2px 10px}.mp-ley span{display:inline-flex;align-items:center;gap:6px}.mp-ley i{width:10px;height:10px;border-radius:4px;display:inline-block}',
+  '.mp-piso{position:relative;border-radius:20px;border:1px solid var(--line);background-color:#FBF9F6;background-image:radial-gradient(rgba(35,31,28,.075) 1.1px,transparent 1.2px);background-size:22px 22px;overflow:auto;-webkit-overflow-scrolling:touch;box-shadow:inset 0 1px 0 #fff,0 1px 2px rgba(35,31,28,.04)}',
+  '.mp-lienzo{position:relative}',
+  '.mp-it{position:absolute;box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}',
+  '.mp-m{display:flex;flex-direction:column;align-items:center;justify-content:center;background:#fff;border:1.5px solid #E2D9CE;color:var(--ink);cursor:pointer;transition:transform .15s,box-shadow .15s,background .2s;box-shadow:0 1px 1px rgba(35,31,28,.04),0 6px 14px -10px rgba(35,31,28,.35);z-index:2}',
+  '.mp-m:hover{transform:translateY(-1px);box-shadow:0 10px 22px -12px rgba(35,31,28,.45)}',
+  '.mp-m.r{border-radius:50%}.mp-m.c{border-radius:12px}',
+  '.mp-m .n{font-size:17px;font-weight:800;letter-spacing:-.02em;line-height:1}.mp-m .s{font-size:10.5px;font-weight:700;margin-top:3px;opacity:.8;white-space:nowrap;line-height:1.15;text-align:center}.mp-m .s2{font-size:10px;font-weight:600;opacity:.7;white-space:nowrap}',
+  '.mp-m .sil{position:absolute;border-radius:6px;background:#E6DED4;pointer-events:none}',
+  '.mp-m.ocu{background:var(--acc);border-color:var(--acc);color:#fff}.mp-m.ocu .sil{background:var(--acc);opacity:.4}',
+  '.mp-m.cta{background:#F2B544;border-color:#E3A12A;color:#3B2804}.mp-m.cta .sil{background:#E3A12A;opacity:.55}',
+  '.mp-m.lla{background:#C8423A;border-color:#B5342C;color:#fff}.mp-m.lla .sil{background:#C8423A;opacity:.45}',
+  '.mp-m.res{background:#EEF3FB;border:1.5px dashed #7C9BC8;color:#24538A}.mp-m.res .sil{background:#C9D7EC}',
+  '.mp-m.cta::after,.mp-m.lla::after{content:"";position:absolute;inset:-7px;border-radius:inherit;border:2px solid currentColor;opacity:0;animation:mpLatido 1.8s ease-out infinite}',
+  '.mp-m.cta::after{border-color:#E3A12A}.mp-m.lla::after{border-color:#C8423A}',
+  '@keyframes mpLatido{0%{opacity:.75;transform:scale(.94)}100%{opacity:0;transform:scale(1.18)}}',
+  '.mp-m .mz{position:absolute;top:-9px;right:-9px;min-width:22px;height:22px;padding:0 5px;box-sizing:border-box;border-radius:99px;background:#fff;color:var(--ink);font-size:10.5px;font-weight:800;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.18);z-index:3}',
+  '.mp-barra{background:linear-gradient(180deg,#5A4A3F,#463830);border-radius:10px;color:#F4ECE3;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;box-shadow:0 8px 18px -12px rgba(0,0,0,.6);z-index:1}',
+  '.mp-barra .tab{position:absolute;width:16px;height:16px;border-radius:50%;background:#fff;border:1.5px solid #D6CCC1;pointer-events:none}',
+  '.mp-planta{border-radius:50%;background:radial-gradient(circle at 35% 35%,#9CC59A,#5E8F5C);box-shadow:0 4px 10px -4px rgba(40,70,40,.6);z-index:1}',
+  '.mp-planta::before{content:"";position:absolute;inset:22%;border-radius:50%;background:radial-gradient(circle at 40% 40%,#B9DAB6,#77A874)}',
+  '.mp-zona{border:1.5px dashed #CDBFAF;border-radius:14px;background:rgba(237,229,219,.45);color:#8A7B6C;display:flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;text-align:center;padding:4px;z-index:0}',
+  '.mp-vacio{padding:46px 20px;text-align:center;color:var(--mut);font-weight:600}',
+  '.mp-aviso{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:12px;font-size:14px;color:var(--ink2)}',
+  '.mp-sueltas{margin-top:10px;font-size:13px;color:var(--mut);font-weight:600}.mp-sueltas button{font:inherit;font-size:12.5px;font-weight:700;border:1px solid var(--line);background:#fff;border-radius:99px;padding:5px 11px;margin:4px 4px 0 0;cursor:pointer;color:var(--ink)}',
+  // Edición
+  '.mp-ed .mp-it{cursor:grab;touch-action:none}.mp-ed .mp-it.sel{outline:2.5px solid var(--acc);outline-offset:5px}.mp-ed .mp-m:hover{transform:none}',
+  '.mp-herr{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}.mp-herr button{font:inherit;display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:#fff;border-radius:12px;padding:8px 12px;font-size:13.5px;font-weight:700;color:var(--ink);cursor:pointer}',
+  '.mp-herr button svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8}',
+  '.mp-insp{margin-top:12px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-wrap:wrap;gap:14px 18px;align-items:flex-end}',
+  '.mp-insp label{display:block;font-size:11.5px;font-weight:800;color:var(--mut);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px}',
+  '.mp-insp input.in,.mp-insp select.in{margin:0;width:auto;min-width:70px;padding:8px 10px}',
+  '.mp-paso{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:12px;overflow:hidden}.mp-paso button{font:inherit;border:0;background:#fff;width:38px;height:38px;font-size:18px;font-weight:700;cursor:pointer;color:var(--ink)}.mp-paso b{min-width:34px;text-align:center;font-size:15px}',
+  '.mp-insp .mp-seg button{padding:7px 12px}',
+  '.mp-pie{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}',
+  // Ficha de la mesa
+  '.mp-velo{position:fixed;inset:0;background:rgba(25,21,18,.42);z-index:60;opacity:0;pointer-events:none;transition:opacity .2s}.mp-velo.on{opacity:1;pointer-events:auto}',
+  '.mp-ficha{position:fixed;z-index:61;background:#fff;box-shadow:0 24px 60px -20px rgba(0,0,0,.45);transition:transform .25s cubic-bezier(.2,.8,.2,1),opacity .2s;opacity:0;pointer-events:none;max-height:86vh;overflow:auto}',
+  '.mp-ficha.on{opacity:1;pointer-events:auto}',
+  '@media (min-width:701px){.mp-ficha{top:50%;left:50%;width:420px;border-radius:22px;transform:translate(-50%,-46%)}.mp-ficha.on{transform:translate(-50%,-50%)}}',
+  '@media (max-width:700px){.mp-ficha{left:0;right:0;bottom:0;border-radius:22px 22px 0 0;transform:translateY(30px);padding-bottom:env(safe-area-inset-bottom)}.mp-ficha.on{transform:none}}',
+  '.mp-fc{padding:20px 20px 18px}.mp-fc .cab{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.mp-fc h3{margin:0;font-size:22px;letter-spacing:-.02em}.mp-fc .sub{color:var(--mut);font-size:13.5px;font-weight:600;margin-top:3px}',
+  '.mp-fc .x{border:0;background:var(--line2);width:34px;height:34px;border-radius:50%;font-size:20px;cursor:pointer;color:var(--ink2);flex:none}',
+  '.mp-chip{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:800;border-radius:99px;padding:5px 11px;margin-top:12px}',
+  '.mp-datos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0 4px}.mp-datos div{background:var(--line2);border-radius:12px;padding:10px 11px}.mp-datos span{display:block;font-size:11px;font-weight:800;color:var(--mut);text-transform:uppercase;letter-spacing:.05em}.mp-datos b{font-size:17px;letter-spacing:-.01em}',
+  '.mp-cod{display:flex;align-items:center;justify-content:space-between;border:1px dashed var(--line);border-radius:12px;padding:10px 12px;margin-top:10px;font-size:13px;color:var(--mut);font-weight:600}.mp-cod b{font-size:22px;letter-spacing:.18em;color:var(--ink)}',
+  '.mp-alerta{border-radius:12px;padding:11px 12px;margin-top:12px;font-weight:700;font-size:14px;display:flex;justify-content:space-between;align-items:center;gap:10px}',
+  '.mp-rv{margin-top:12px}.mp-rv h4{margin:0 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}.mp-rv .f{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--line2);font-size:14px}',
+  '.mp-acc{display:grid;gap:8px;margin-top:16px}.mp-acc .btn{justify-content:center;width:100%;box-sizing:border-box}',
+  '@media (max-width:640px){.mp-m .n{font-size:15px}.mp-m .s{font-size:9.5px}.mp-herr button span{display:none}.mp-herr button{padding:9px}.mp-datos b{font-size:15px}}'
+].join('\n');
+
+// ── Código del navegador (se inyecta como texto; usa api, esc, estado, nuevoPedido, cargarParte del panel) ──
+function mpCliente_() {
+  var sec = document.getElementById('t-mesas'), grid = document.getElementById('ms');
+  if (!sec || !grid || document.getElementById('mp')) return;
+  var e = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var aviso = function (t) { if (typeof estado === 'function') estado(t); };
+  var pesos = function (n) { return '$' + Math.round(Number(n) || 0).toLocaleString('es-AR'); };
+  var mins = function (m) { return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0'); };
+  var copia = function (o) { return JSON.parse(JSON.stringify(o)); };
+  var SVG = function (d) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + d + '</svg>'; };
+  var ICO = { red: SVG('<circle cx="12" cy="12" r="6.5"/>'), cua: SVG('<rect x="6" y="6" width="12" height="12" rx="2"/>'), lar: SVG('<rect x="3" y="8" width="18" height="8" rx="2"/>'),
+    bar: SVG('<path d="M3 9h18v4H3z"/><circle cx="6" cy="17" r="1.6"/><circle cx="12" cy="17" r="1.6"/><circle cx="18" cy="17" r="1.6"/>'), pla: SVG('<path d="M12 21v-7"/><path d="M12 14c-4 0-6-3-6-7 4 0 6 3 6 7zM12 14c4 0 6-3 6-7-4 0-6 3-6 7z"/>'),
+    zon: SVG('<rect x="3.5" y="5" width="17" height="14" rx="2" stroke-dasharray="3 2.5"/>'), lapiz: SVG('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>') };
+
+  var R = null, SECT = '', MODO = 'ver', ED = null, SEL = -1, VISTA = 'plano', TIMER = null, SUCIO = false;
+  try { VISTA = localStorage.getItem('mp_vista') || 'plano'; } catch (x) {}
+
+  // Estructura: barra (Plano | Lista, Editar), sectores, leyenda y piso. La lista de siempre queda debajo para quien la prefiera.
+  var cont = document.createElement('div'); cont.id = 'mp';
+  var acc = sec.querySelector('.acc');
+  sec.insertBefore(cont, grid);
+  var ayuda = sec.querySelector('.ayuda');
+
+  function vista(v) {
+    VISTA = v; try { localStorage.setItem('mp_vista', v); } catch (x) {}
+    grid.style.display = v === 'lista' ? '' : 'none';
+    if (ayuda) ayuda.style.display = v === 'lista' ? '' : 'none';
+    dibujar();
+    if (v === 'plano' && !R) cargar();
+  }
+
+  function cargar() {
+    return api({ accion: 'salon_plano' }).then(function (r) {
+      if (!r || !r.ok) { if (!R) cont.innerHTML = barra() + '<div class="mp-vacio">' + e((r && r.error) || 'No se pudo cargar el plano.') + '</div>'; ligar(); return; }
+      R = r; if (!R.plano) R.plano = auto(r); R.auto = !r.plano;
+      if (MODO === 'ver') dibujar();
+    }).catch(function () {});
+  }
+
+  // Sin plano guardado: uno de ejemplo con las mesas de Códigos de mesa repartidas por los sectores de Espacios.
+  function auto(r) {
+    var es = (r.espacios || []).filter(function (x) { return x.sector; });
+    var sects = es.length ? es.map(function (x) { return x.sector; }) : ['Salón'];
+    var items = [], mesas = (r.mesas || []).slice().sort(function (a, b) { return a - b; });
+    var conMesas = es.filter(function (x) { return x.mesas > 0; }), tot = conMesas.reduce(function (s, x) { return s + x.mesas; }, 0);
+    var cupo = {}, k = 0;
+    if (tot) { conMesas.forEach(function (x, i) { cupo[x.sector] = i === conMesas.length - 1 ? mesas.length - k : Math.round(mesas.length * x.mesas / tot); k += cupo[x.sector]; }); }
+    else cupo[sects[0]] = mesas.length;
+    var i = 0;
+    sects.forEach(function (s) {
+      var n = cupo[s] || 0, col = 0, fila = 0;
+      for (var j = 0; j < n && i < mesas.length; j++, i++) {
+        var forma = j % 3 === 2 ? 'Redonda' : 'Cuadrada', t = tam(forma, 4);
+        items.push({ tipo: 'Mesa', mesa: mesas[i], sector: s, forma: forma, lugares: 4, x: 60 + col * 170, y: 60 + fila * 160, w: t.w, h: t.h });
+        if (++col === 4) { col = 0; fila++; }
+      }
+      var e2 = es.filter(function (x) { return x.sector === s; })[0];
+      if (e2 && !e2.mesas && e2.lugares) {
+        var lg = Math.min(16, e2.lugares);
+        items.push({ tipo: 'Barra', sector: s, x: 60, y: 60, w: Math.max(200, lg * 42 + 30), h: 54, lugares: lg, texto: 'Barra' });
+      }
+    });
+    return { sectores: sects, items: items };
+  }
+
+  function tam(forma, n) {
+    n = Math.max(1, n || 4);
+    if (forma === 'Redonda') { var d = n <= 2 ? 66 : n <= 4 ? 84 : n <= 6 ? 104 : n <= 8 ? 120 : 136; return { w: d, h: d }; }
+    if (forma === 'Cuadrada') { var c = n <= 2 ? 66 : n <= 4 ? 80 : 104; return { w: c, h: c }; }
+    var lado = n >= 6 ? n - 2 : n, por = Math.ceil(lado / 2);
+    return { w: Math.max(110, por * 40 + 34), h: 78 };
+  }
+
+  function estadoDe(m) {
+    var x = (R.estados || {})[m] || {};
+    if (x.llamado && x.llamado.pide === 'Cuenta') return 'cta';
+    if (x.llamado) return 'lla';
+    if (x.abierta) return 'ocu';
+    if ((x.reservas || []).some(function (r) { return r.en <= 120; })) return 'res';
+    return 'lib';
+  }
+  var NOM = { lib: 'Libre', ocu: 'Ocupada', cta: 'Pidió la cuenta', lla: 'Llama al mozo', res: 'Reservada' };
+  var COL = { lib: ['#fff', '#E2D9CE', 'var(--ink2)', 'var(--line2)'], ocu: ['var(--acc)', 'var(--acc)', '#fff', 'var(--accs)'], cta: ['#F2B544', '#E3A12A', '#3B2804', '#FDF0D3'], lla: ['#C8423A', '#B5342C', '#fff', '#F8E0DA'], res: ['#EEF3FB', '#7C9BC8', '#24538A', '#E1ECF8'] };
+
+  function plano() { return MODO === 'editar' ? ED : R.plano; }
+  function enSector(s) { return plano().items.map(function (x, i) { x._i = i; return x; }).filter(function (x) { return x.sector === s; }); }
+
+  function barra() {
+    var h = '<div class="mp-bar"><div class="izq"><div class="mp-seg" id="mp-v"><button data-v="plano"' + (VISTA === 'plano' ? ' class="on"' : '') + '>Plano</button><button data-v="lista"' + (VISTA === 'lista' ? ' class="on"' : '') + '>Lista</button></div></div><div class="der" id="mp-der"></div></div>';
+    return h;
+  }
+
+  function dibujar() {
+    if (VISTA === 'lista') { cont.innerHTML = barra(); ligar(); if (acc) cont.querySelector('#mp-der').appendChild(acc); return; }
+    if (!R) { cont.innerHTML = barra() + '<div class="mp-piso"><div class="mp-vacio">Cargando el plano…</div></div>'; ligar(); if (acc) cont.querySelector('#mp-der').appendChild(acc); return; }
+    var P = plano();
+    if (P.sectores.indexOf(SECT) < 0) SECT = P.sectores[0];
+    var h = barra();
+    if (MODO === 'ver' && R.auto && R.puedeEditar) h += '<div class="mp-aviso"><span>Armamos un plano de ejemplo con tus ' + (R.mesas || []).length + ' mesas. Acomodalo igual que tu local: arrastrá las mesas, cambiá su forma y sumá sectores.</span><button class="btn acc chico" id="mp-ed2">Acomodar plano</button></div>';
+    // Sectores con cuántas mesas libres tiene cada uno.
+    h += '<div class="mp-sects">' + P.sectores.map(function (s) {
+      var ms = P.items.filter(function (x) { return x.sector === s && x.tipo === 'Mesa'; });
+      var lib = MODO === 'ver' ? ms.filter(function (x) { return estadoDe(x.mesa) === 'lib'; }).length : 0;
+      return '<button class="mp-sec' + (s === SECT ? ' on' : '') + '" data-s="' + e(s) + '">' + e(s) + '<small>' + (MODO === 'ver' ? lib + '/' + ms.length + ' libres' : ms.length + ' mesas') + '</small></button>';
+    }).join('') + (MODO === 'editar' ? '<button class="mp-sec mas" id="mp-ns">+ Sector</button>' : '') + '</div>';
+    if (MODO === 'ver') h += '<div class="mp-ley">' + ['lib', 'ocu', 'res', 'cta', 'lla'].map(function (k) { return '<span><i style="background:' + COL[k][0] + ';border:1.5px solid ' + COL[k][1] + '"></i>' + NOM[k] + '</span>'; }).join('') + '</div>';
+    else h += herramientas();
+    h += '<div class="mp-piso' + (MODO === 'editar' ? ' mp-ed' : '') + '" id="mp-piso"><div class="mp-lienzo" id="mp-lz"></div></div>';
+    if (MODO === 'ver') {
+      var ubic = {}; R.plano.items.forEach(function (x) { if (x.tipo === 'Mesa') ubic[x.mesa] = 1; });
+      var sueltas = (R.mesas || []).filter(function (m) { return !ubic[m]; });
+      if (sueltas.length) h += '<div class="mp-sueltas">Fuera del plano: ' + sueltas.map(function (m) { return '<button data-sm="' + m + '">Mesa ' + m + '</button>'; }).join('') + '</div>';
+    } else h += '<div id="mp-insp"></div><div class="mp-pie"><button class="btn sec" id="mp-cancel">Cancelar</button><button class="btn acc" id="mp-guardar">Guardar plano</button></div>';
+    cont.innerHTML = h;
+    ligar();
+    if (acc && MODO === 'ver') cont.querySelector('#mp-der').appendChild(acc);
+    if (MODO === 'ver' && R.puedeEditar) { var b = document.createElement('button'); b.className = 'btn sec'; b.id = 'mp-ed'; b.innerHTML = ICO.lapiz.replace('<svg ', '<svg style="width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9;margin-right:6px;vertical-align:-3px" ') + 'Editar plano'; b.onclick = editar; cont.querySelector('#mp-der').appendChild(b); }
+    lienzo();
+    if (MODO === 'editar') inspector();
+  }
+
+  function herramientas() {
+    var b = function (id, ico, t) { return '<button data-add="' + id + '" title="' + t + '">' + ico + '<span>' + t + '</span></button>'; };
+    return '<div class="mp-herr">' + b('Redonda', ICO.red, 'Mesa redonda') + b('Cuadrada', ICO.cua, 'Mesa cuadrada') + b('Larga', ICO.lar, 'Mesa larga') + b('Barra', ICO.bar, 'Barra') + b('Planta', ICO.pla, 'Planta') + b('Zona', ICO.zon, 'Zona') + '</div>';
+  }
+
+  // Dibuja el sector elegido. En vista se encuadra a lo que hay; editando, deja lugar alrededor para acomodar.
+  var ESC = 1, OX = 0, OY = 0;
+  function lienzo() {
+    var lz = document.getElementById('mp-lz'), piso = document.getElementById('mp-piso'); if (!lz) return;
+    var its = enSector(SECT), ed = MODO === 'editar';
+    if (!its.length && !ed) { lz.innerHTML = '<div class="mp-vacio">Este sector todavía no tiene mesas.' + (R.puedeEditar ? ' Tocá Editar plano para sumarlas.' : '') + '</div>'; lz.style.width = ''; lz.style.height = ''; return; }
+    var x0 = Infinity, y0 = Infinity, x1 = 0, y1 = 0;
+    its.forEach(function (x) { x0 = Math.min(x0, x.x); y0 = Math.min(y0, x.y); x1 = Math.max(x1, x.x + x.w); y1 = Math.max(y1, x.y + x.h); });
+    var pad = 44;
+    if (ed) { x0 = 0; y0 = 0; x1 = Math.max(x1 + 160, 900); y1 = Math.max(y1 + 140, 560); pad = 0; }
+    else { x0 -= pad; y0 -= pad; x1 += pad; y1 += pad; }
+    var bw = x1 - x0, bh = y1 - y0, cw = piso.clientWidth || 600;
+    var s = cw / bw, movil = cw < 560;
+    s = Math.min(s, ed ? 1.1 : 1.35); s = Math.max(s, movil ? 0.6 : 0.55);
+    ESC = s; OX = x0; OY = y0;
+    lz.style.width = Math.max(bw * s, cw - 2) + 'px'; lz.style.height = Math.max(bh * s, ed ? 300 : 220) + 'px';
+    lz.innerHTML = its.map(function (x) { return pieza(x, s); }).join('');
+    lz.querySelectorAll('.mp-it').forEach(function (el) {
+      var i = +el.getAttribute('data-i');
+      if (ed) mover(el, i);
+      else if (el.classList.contains('mp-m')) el.onclick = function () { ficha(+el.getAttribute('data-m')); };
+    });
+    if (ed && SEL >= 0) { var se = lz.querySelector('[data-i="' + SEL + '"]'); if (se) se.classList.add('sel'); }
+  }
+
+  function pieza(x, s) {
+    var L = (x.x - OX) * s, T = (x.y - OY) * s, W = x.w * s, H = x.h * s;
+    var st = 'left:' + L + 'px;top:' + T + 'px;width:' + W + 'px;height:' + H + 'px';
+    if (x.tipo === 'Planta') return '<div class="mp-it mp-planta" data-i="' + x._i + '" style="' + st + '"></div>';
+    if (x.tipo === 'Zona') return '<div class="mp-it mp-zona" data-i="' + x._i + '" style="' + st + ';font-size:' + Math.max(9, Math.min(13, 12 * s)) + 'px">' + e(x.texto || 'Zona') + '</div>';
+    if (x.tipo === 'Barra') {
+      var n = x.lugares || 0, ban = '', hor = x.w >= x.h, tb = Math.max(10, 16 * s);
+      for (var j = 0; j < n; j++) {
+        var f = (j + .5) / n;
+        ban += '<span class="tab" style="width:' + tb + 'px;height:' + tb + 'px;' + (hor ? 'left:' + (f * W - tb / 2) + 'px;bottom:' + (-tb - 7 * s) + 'px' : 'top:' + (f * H - tb / 2) + 'px;right:' + (-tb - 7 * s) + 'px') + '"></span>';
+      }
+      return '<div class="mp-it mp-barra" data-i="' + x._i + '" style="' + st + '">' + (W > 90 && H > 26 ? e(x.texto || 'Barra') : '') + ban + '</div>';
+    }
+    var k = MODO === 'ver' ? estadoDe(x.mesa) : 'lib', es = (R.estados || {})[x.mesa] || {};
+    var cls = 'mp-it mp-m ' + (x.forma === 'Redonda' ? 'r' : 'c') + (k !== 'lib' ? ' ' + k : '');
+    var sub = '', sub2 = '';
+    if (MODO === 'ver') {
+      if (k === 'cta') sub = 'Cuenta';
+      else if (k === 'lla') sub = 'Llama';
+      else if (k === 'ocu') { sub = es.min ? mins(es.min) : 'Abierta'; if (es.total) sub2 = pesos(es.total); }
+      else if (k === 'res') { var rv = es.reservas[0]; sub = rv.hora; sub2 = rv.nombre; }
+      else sub = x.lugares + ' lug.';
+    } else sub = x.lugares + ' lug.';
+    var chico = Math.min(W, H) < 62;
+    var mz = MODO === 'ver' && es.mozo && k !== 'lib' && k !== 'res' ? '<span class="mz" title="' + e(es.mozo) + '">' + e(es.mozo.slice(0, 2).toUpperCase()) + '</span>' : '';
+    return '<div class="' + cls + '" data-i="' + x._i + '" data-m="' + x.mesa + '" role="button" tabindex="0" aria-label="Mesa ' + x.mesa + ', ' + NOM[k] + '" style="' + st + '">' +
+      sillas(x, W, H, s) + '<span class="n">' + x.mesa + '</span>' + (sub ? '<span class="s">' + e(sub) + '</span>' : '') + (sub2 && !chico ? '<span class="s2">' + e(sub2) + '</span>' : '') + mz + '</div>';
+  }
+
+  // Sillas alrededor: en ronda para las redondas; por lado para las cuadradas y largas.
+  function sillas(x, W, H, s) {
+    var n = x.lugares || 0, out = '', lg = Math.max(12, 22 * s), gr = Math.max(5, 8 * s), sep = Math.max(4, 6 * s);
+    var silla = function (cx, cy, rot) { return '<span class="sil" style="width:' + lg + 'px;height:' + gr + 'px;left:' + (cx - lg / 2) + 'px;top:' + (cy - gr / 2) + 'px;transform:rotate(' + rot + 'deg)"></span>'; };
+    if (x.forma === 'Redonda') {
+      var r = W / 2 + sep + gr / 2;
+      for (var i = 0; i < n; i++) { var a = -Math.PI / 2 + i * 2 * Math.PI / n; out += silla(W / 2 + r * Math.cos(a), H / 2 + r * Math.sin(a), a * 180 / Math.PI + 90); }
+      return out;
+    }
+    // a y b: lados largos; i y d: cabeceras. En las largas, desde 6 lugares va una silla en cada cabecera.
+    var hor = W >= H, lados = { a: 0, b: 0, i: 0, d: 0 };
+    if (x.forma === 'Cuadrada') { var ord = ['a', 'b', 'i', 'd']; for (var j = 0; j < n; j++) lados[ord[j % 4]]++; }
+    else { var resto = n; if (n >= 6) { lados.i = 1; lados.d = 1; resto -= 2; } lados.a = Math.ceil(resto / 2); lados.b = resto - lados.a; }
+    var d = sep + gr / 2, fila = function (cant, largo) { var l = []; for (var k = 0; k < cant; k++) l.push((k + .5) / cant * largo); return l; };
+    if (hor) {
+      fila(lados.a, W).forEach(function (p) { out += silla(p, -d, 0); });
+      fila(lados.b, W).forEach(function (p) { out += silla(p, H + d, 0); });
+      fila(lados.i, H).forEach(function (p) { out += silla(-d, p, 90); });
+      fila(lados.d, H).forEach(function (p) { out += silla(W + d, p, 90); });
+    } else {
+      fila(lados.a, H).forEach(function (p) { out += silla(-d, p, 90); });
+      fila(lados.b, H).forEach(function (p) { out += silla(W + d, p, 90); });
+      fila(lados.i, W).forEach(function (p) { out += silla(p, -d, 0); });
+      fila(lados.d, W).forEach(function (p) { out += silla(p, H + d, 0); });
+    }
+    return out;
+  }
+
+  function ligar() {
+    cont.querySelectorAll('#mp-v button').forEach(function (b) { b.onclick = function () { if (MODO === 'editar') return; vista(b.getAttribute('data-v')); }; });
+    cont.querySelectorAll('.mp-sec[data-s]').forEach(function (b) {
+      b.onclick = function () { SECT = b.getAttribute('data-s'); SEL = -1; dibujar(); };
+      if (MODO === 'editar') b.ondblclick = function () { renombrar(b.getAttribute('data-s')); };
+    });
+    cont.querySelectorAll('[data-sm]').forEach(function (b) { b.onclick = function () { ficha(+b.getAttribute('data-sm')); }; });
+    var x;
+    if ((x = document.getElementById('mp-ed2'))) x.onclick = editar;
+    if ((x = document.getElementById('mp-ns'))) x.onclick = nuevoSector;
+    if ((x = document.getElementById('mp-cancel'))) x.onclick = function () { if (SUCIO && x.getAttribute('data-ok') !== '1') { x.setAttribute('data-ok', '1'); x.textContent = '¿Descartar cambios?'; return; } MODO = 'ver'; ED = null; SEL = -1; SUCIO = false; dibujar(); };
+    if ((x = document.getElementById('mp-guardar'))) x.onclick = guardar;
+    cont.querySelectorAll('[data-add]').forEach(function (b) { b.onclick = function () { agregar(b.getAttribute('data-add')); }; });
+  }
+
+  // ── Edición ──
+  function editar() { MODO = 'editar'; ED = copia(R.plano); SEL = -1; SUCIO = !!R.auto; dibujar(); }
+  function libre(w, h) {
+    var its = enSector(SECT);
+    for (var y = 40; y < 1400; y += 30) for (var x = 40; x < 860 - w; x += 30) {
+      if (!its.some(function (o) { return x < o.x + o.w + 30 && x + w + 30 > o.x && y < o.y + o.h + 30 && y + h + 30 > o.y; })) return { x: x, y: y };
+    }
+    return { x: 40, y: 40 };
+  }
+  function proxima() { var m = 0; ED.items.forEach(function (x) { if (x.tipo === 'Mesa') m = Math.max(m, +x.mesa || 0); }); (R.mesas || []).forEach(function (n) { m = Math.max(m, n); }); return m + 1; }
+  function agregar(que) {
+    var it;
+    if (que === 'Barra') it = { tipo: 'Barra', lugares: 6, w: 6 * 42 + 30, h: 54, texto: 'Barra' };
+    else if (que === 'Planta') it = { tipo: 'Planta', w: 46, h: 46 };
+    else if (que === 'Zona') it = { tipo: 'Zona', w: 180, h: 110, texto: 'Cocina' };
+    else { var t = tam(que, que === 'Larga' ? 6 : 4); it = { tipo: 'Mesa', forma: que, lugares: que === 'Larga' ? 6 : 4, w: t.w, h: t.h, mesa: siguienteSuelta() || proxima() }; }
+    var p = libre(it.w, it.h); it.x = p.x; it.y = p.y; it.sector = SECT;
+    ED.items.push(it); SEL = ED.items.length - 1; SUCIO = true; dibujar();
+    var el = document.querySelector('#mp-lz [data-i="' + SEL + '"]'); if (el) el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
+  }
+  // Si hay mesas en Códigos de mesa que no están en el plano, la nueva toma ese número primero.
+  function siguienteSuelta() { var u = {}; ED.items.forEach(function (x) { if (x.tipo === 'Mesa') u[x.mesa] = 1; }); return (R.mesas || []).filter(function (m) { return !u[m]; }).sort(function (a, b) { return a - b; })[0]; }
+
+  function mover(el, i) {
+    var ini = null;
+    el.addEventListener('pointerdown', function (ev) {
+      ev.preventDefault(); var x = ED.items[i];
+      ini = { px: ev.clientX, py: ev.clientY, x: x.x, y: x.y, mov: false };
+      el.setPointerCapture(ev.pointerId); el.style.cursor = 'grabbing'; el.style.zIndex = 5;
+      if (SEL !== i) { SEL = i; document.querySelectorAll('#mp-lz .sel').forEach(function (z) { z.classList.remove('sel'); }); el.classList.add('sel'); inspector(); }
+    });
+    el.addEventListener('pointermove', function (ev) {
+      if (!ini) return;
+      var dx = (ev.clientX - ini.px) / ESC, dy = (ev.clientY - ini.py) / ESC;
+      if (!ini.mov && Math.abs(dx) + Math.abs(dy) < 4) return;
+      ini.mov = true;
+      var x = ED.items[i];
+      x.x = Math.max(0, Math.round((ini.x + dx) / 10) * 10); x.y = Math.max(0, Math.round((ini.y + dy) / 10) * 10);
+      el.style.left = (x.x - OX) * ESC + 'px'; el.style.top = (x.y - OY) * ESC + 'px';
+    });
+    var fin = function () { if (!ini) return; var m = ini.mov; ini = null; el.style.cursor = ''; el.style.zIndex = ''; if (m) { SUCIO = true; lienzo(); } };
+    el.addEventListener('pointerup', fin); el.addEventListener('pointercancel', fin);
+  }
+
+  function inspector() {
+    var c = document.getElementById('mp-insp'); if (!c) return;
+    var x = ED.items[SEL];
+    if (!x || x.sector !== SECT) { c.innerHTML = '<div class="mp-insp" style="color:var(--mut);font-size:14px;font-weight:600">Tocá una mesa para cambiarle el número, los lugares o la forma. Arrastrala para moverla. Doble toque en un sector para renombrarlo.</div>'; return; }
+    var paso = function (id, v) { return '<div class="mp-paso"><button data-p="' + id + '" data-d="-1" aria-label="Menos">−</button><b>' + v + '</b><button data-p="' + id + '" data-d="1" aria-label="Más">+</button></div>'; };
+    var h = '<div class="mp-insp">';
+    if (x.tipo === 'Mesa') {
+      h += '<div><label for="mp-num">Mesa</label><input class="in" id="mp-num" inputmode="numeric" value="' + x.mesa + '" style="width:76px"></div>';
+      h += '<div><label>Lugares</label>' + paso('lug', x.lugares) + '</div>';
+      h += '<div><label>Forma</label><div class="mp-seg" id="mp-fo">' + ['Redonda', 'Cuadrada', 'Larga'].map(function (f) { return '<button data-f="' + f + '"' + (x.forma === f ? ' class="on"' : '') + '>' + f + '</button>'; }).join('') + '</div></div>';
+    } else if (x.tipo === 'Barra') {
+      h += '<div><label>Banquetas</label>' + paso('lug', x.lugares) + '</div><div><label>Largo</label>' + paso('lar', Math.round(Math.max(x.w, x.h) / 10)) + '</div>';
+    } else if (x.tipo === 'Zona') {
+      h += '<div><label for="mp-tx">Nombre</label><input class="in" id="mp-tx" maxlength="24" value="' + e(x.texto) + '" style="width:140px"></div><div><label>Ancho</label>' + paso('an', Math.round(x.w / 10)) + '</div><div><label>Alto</label>' + paso('al', Math.round(x.h / 10)) + '</div>';
+    } else h += '<div><label>Planta</label><span style="font-size:14px;color:var(--mut)">Decoración</span></div>';
+    var otros = ED.sectores.filter(function (s) { return s !== SECT; });
+    if (otros.length) h += '<div><label for="mp-ms">Pasar a</label><select class="in" id="mp-ms"><option value="">—</option>' + otros.map(function (s) { return '<option>' + e(s) + '</option>'; }).join('') + '</select></div>';
+    h += '<div style="display:flex;gap:8px;margin-left:auto">' + (x.tipo !== 'Planta' ? '<button class="btn sec chico" id="mp-gi">Girar</button>' : '') + (x.tipo === 'Mesa' ? '<button class="btn sec chico" id="mp-du">Duplicar</button>' : '') + '<button class="btn sec chico" id="mp-qu" style="color:var(--redt)">Quitar</button></div></div>';
+    c.innerHTML = h;
+    var cambio = function () { SUCIO = true; lienzo(); };
+    var rehacer = function () { var t = tam(x.forma, x.lugares), vert = x.h > x.w && x.forma === 'Larga'; x.w = vert ? t.h : t.w; x.h = vert ? t.w : t.h; };
+    var num = document.getElementById('mp-num');
+    if (num) num.oninput = function () { var n = parseInt(num.value.replace(/\D/g, ''), 10) || 0; if (!n) return; var otra = ED.items.some(function (o, j) { return j !== SEL && o.tipo === 'Mesa' && +o.mesa === n; }); num.style.borderColor = otra ? 'var(--redt)' : ''; if (otra) return; x.mesa = n; cambio(); };
+    c.querySelectorAll('[data-p]').forEach(function (b) {
+      b.onclick = function () {
+        var p = b.getAttribute('data-p'), d = +b.getAttribute('data-d');
+        if (p === 'lug') { x.lugares = Math.max(x.tipo === 'Barra' ? 0 : 1, Math.min(x.tipo === 'Barra' ? 24 : 20, (x.lugares || 0) + d)); if (x.tipo === 'Mesa') rehacer(); }
+        if (p === 'lar') { var hor = x.w >= x.h, v = Math.max(80, Math.min(1000, (hor ? x.w : x.h) + d * 20)); if (hor) x.w = v; else x.h = v; }
+        if (p === 'an') x.w = Math.max(40, Math.min(1000, x.w + d * 20));
+        if (p === 'al') x.h = Math.max(40, Math.min(1000, x.h + d * 20));
+        cambio(); inspector();
+      };
+    });
+    c.querySelectorAll('#mp-fo [data-f]').forEach(function (b) { b.onclick = function () { x.forma = b.getAttribute('data-f'); var t = tam(x.forma, x.lugares); x.w = t.w; x.h = t.h; cambio(); inspector(); }; });
+    var tx = document.getElementById('mp-tx'); if (tx) tx.oninput = function () { x.texto = tx.value; cambio(); };
+    var ms = document.getElementById('mp-ms'); if (ms) ms.onchange = function () { if (!ms.value) return; x.sector = ms.value; var p = libre(x.w, x.h); SECT = ms.value; var q = libre(x.w, x.h); x.x = q.x; x.y = q.y; void p; SUCIO = true; dibujar(); };
+    var gi = document.getElementById('mp-gi'); if (gi) gi.onclick = function () { var cx = x.x + x.w / 2, cy = x.y + x.h / 2, w = x.w; x.w = x.h; x.h = w; x.x = Math.max(0, Math.round((cx - x.w / 2) / 10) * 10); x.y = Math.max(0, Math.round((cy - x.h / 2) / 10) * 10); cambio(); };
+    var du = document.getElementById('mp-du'); if (du) du.onclick = function () { var n = copia(x); delete n._i; n.mesa = proxima(); var p = libre(n.w, n.h); n.x = p.x; n.y = p.y; ED.items.push(n); SEL = ED.items.length - 1; SUCIO = true; lienzo(); inspector(); };
+    var qu = document.getElementById('mp-qu'); if (qu) qu.onclick = function () { ED.items.splice(SEL, 1); SEL = -1; SUCIO = true; dibujar(); };
+  }
+
+  function nuevoSector() {
+    abrir('Nuevo sector', '<label class="f" for="mp-sn">Nombre</label><input class="in" id="mp-sn" maxlength="30" placeholder="Terraza, Patio, Primer piso…">', function () {
+      var n = val('mp-sn').trim(); if (!n) return Promise.resolve({ ok: false, error: 'Poné un nombre.' });
+      if (ED.sectores.indexOf(n) >= 0) return Promise.resolve({ ok: false, error: 'Ya hay un sector con ese nombre.' });
+      ED.sectores.push(n); SECT = n; SEL = -1; SUCIO = true; setTimeout(dibujar, 0); return Promise.resolve({ ok: true });
+    });
+    setTimeout(function () { var i = document.getElementById('mp-sn'); if (i) i.focus(); }, 50);
+  }
+  function renombrar(s) {
+    var vacio = !ED.items.some(function (x) { return x.sector === s; });
+    abrir('Sector ' + s, '<label class="f" for="mp-sn">Nombre</label><input class="in" id="mp-sn" maxlength="30" value="' + e(s) + '">' +
+      (vacio && ED.sectores.length > 1 ? '<label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-size:14px"><input type="checkbox" id="mp-sb"> Borrar este sector (está vacío)</label>' : ''), function () {
+      var bor = document.getElementById('mp-sb');
+      if (bor && bor.checked) { ED.sectores.splice(ED.sectores.indexOf(s), 1); SECT = ED.sectores[0]; }
+      else {
+        var n = val('mp-sn').trim(); if (!n) return Promise.resolve({ ok: false, error: 'Poné un nombre.' });
+        if (n !== s && ED.sectores.indexOf(n) >= 0) return Promise.resolve({ ok: false, error: 'Ya hay un sector con ese nombre.' });
+        ED.sectores[ED.sectores.indexOf(s)] = n; ED.items.forEach(function (x) { if (x.sector === s) x.sector = n; }); SECT = n;
+      }
+      SUCIO = true; setTimeout(dibujar, 0); return Promise.resolve({ ok: true });
+    });
+  }
+
+  function guardar() {
+    var b = document.getElementById('mp-guardar'); b.disabled = true; b.textContent = 'Guardando…';
+    var items = ED.items.map(function (x) { var o = copia(x); delete o._i; return o; });
+    api({ accion: 'salon_plano', op: 'guardar', plano: { sectores: ED.sectores, items: items } }).then(function (r) {
+      if (!r || !r.ok) { b.disabled = false; b.textContent = 'Guardar plano'; aviso((r && r.error) || 'No se pudo guardar'); return; }
+      R = r; R.auto = false; MODO = 'ver'; ED = null; SEL = -1; SUCIO = false; dibujar();
+      aviso('Plano guardado' + (r.nuevas && r.nuevas.length ? ' · mesas nuevas: ' + r.nuevas.join(', ') : ''));
+      if (typeof cargarParte === 'function') try { cargarParte('mesas'); } catch (x) {}
+    }).catch(function () { b.disabled = false; b.textContent = 'Guardar plano'; aviso('Sin conexión. Probá de nuevo.'); });
+  }
+
+  // ── Ficha de la mesa: estado y acciones ──
+  var velo = document.createElement('div'); velo.className = 'mp-velo';
+  var fic = document.createElement('div'); fic.className = 'mp-ficha'; fic.setAttribute('role', 'dialog'); fic.setAttribute('aria-modal', 'true');
+  document.body.appendChild(velo); document.body.appendChild(fic);
+  var cerrarF = function () { velo.classList.remove('on'); fic.classList.remove('on'); };
+  velo.onclick = cerrarF;
+  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cerrarF(); });
+
+  function ficha(m) {
+    var it = R.plano.items.filter(function (x) { return x.tipo === 'Mesa' && +x.mesa === m; })[0] || { lugares: '', sector: '' };
+    var es = (R.estados || {})[m] || { reservas: [] }, k = estadoDe(m), c = COL[k];
+    var h = '<div class="mp-fc"><div class="cab"><div><h3>Mesa ' + m + '</h3><div class="sub">' + e(it.sector || 'Sin ubicar') + (it.lugares ? ' · ' + it.lugares + ' lugares' : '') + (it.forma ? ' · ' + it.forma.toLowerCase() : '') + '</div></div><button class="x" aria-label="Cerrar">×</button></div>';
+    h += '<span class="mp-chip" style="background:' + c[3] + ';color:' + (k === 'lib' ? 'var(--ink2)' : k === 'cta' ? '#7A5206' : c[1]) + '"><i style="width:8px;height:8px;border-radius:50%;background:' + c[1] + '"></i>' + NOM[k] + '</span>';
+    if (es.llamado) {
+      var cu = es.llamado.pide === 'Cuenta';
+      h += '<div class="mp-alerta" style="background:' + (cu ? '#FDF0D3;color:#7A5206' : '#F8E0DA;color:#8A2E1F') + '"><span>' + (cu ? 'Pide la cuenta' + (es.llamado.pago ? ' · ' + e(es.llamado.pago) : '') : 'Llama al mozo') + ' <small style="font-weight:600;opacity:.75">' + e(es.llamado.hora) + '</small></span>' +
+        (cu ? '' : '<button class="btn sec chico" data-a="atendido">Atendido</button>') + '</div>';
+    }
+    if (es.abierta) {
+      h += '<div class="mp-datos"><div><span>Abierta</span><b>' + (es.min ? mins(es.min) : (es.desde || '—')) + '</b></div><div><span>Consumo</span><b>' + pesos(es.total) + '</b></div><div><span>Pedidos</span><b>' + (es.pedidos || 0) + '</b></div></div>';
+      if (es.mozo) h += '<div class="sub" style="margin-top:6px">Atiende ' + e(es.mozo) + '</div>';
+      if (es.codigo) h += '<div class="mp-cod"><span>Código para pedir desde el QR</span><b>' + e(es.codigo) + '</b></div>';
+    }
+    if (es.reservas && es.reservas.length) h += '<div class="mp-rv"><h4>Reservas de hoy</h4>' + es.reservas.map(function (r) {
+      return '<div class="f"><span><b>' + e(r.hora) + '</b> · ' + e(r.nombre) + ' · ' + r.personas + ' p.</span>' + (!es.abierta ? '<button class="btn sec chico" data-a="llego" data-r="' + e(r.id) + '">Llegaron</button>' : '') + '</div>';
+    }).join('') + '</div>';
+    if (!es.abierta && R.puedeReservas && (R.sinMesa || []).length) h += '<div class="mp-rv"><h4>Sentar una reserva acá</h4><select class="in" id="mp-rs" style="margin:0"><option value="">Elegí la reserva…</option>' + R.sinMesa.map(function (r) { return '<option value="' + e(r.id) + '">' + e(r.hora) + ' · ' + e(r.nombre) + ' · ' + r.personas + ' p.' + (r.sector ? ' · ' + e(r.sector) : '') + '</option>'; }).join('') + '</select></div>';
+    h += '<div class="mp-acc">';
+    if (!es.abierta) h += '<button class="btn acc" data-a="abrir">Abrir mesa</button>';
+    else {
+      h += '<button class="btn acc" data-a="pedido">Cargar pedido</button>';
+      h += '<button class="btn sec" data-a="cerrar">' + (es.llamado && es.llamado.pide === 'Cuenta' ? 'Cobrada · cerrar mesa' : 'Cerrar mesa (cobrada)') + '</button>';
+    }
+    h += '</div></div>';
+    fic.innerHTML = h; velo.classList.add('on'); fic.classList.add('on');
+    fic.querySelector('.x').onclick = cerrarF;
+    var tras = function (txt) { aviso(txt); cargar().then(function () { if (fic.classList.contains('on')) ficha(m); }); if (typeof cargarParte === 'function') try { cargarParte('mesas'); } catch (x) {} };
+    var ocupado = function (b, t) { b.disabled = true; b.textContent = t; };
+    fic.querySelectorAll('[data-a]').forEach(function (b) {
+      b.onclick = function () {
+        var a = b.getAttribute('data-a');
+        if (a === 'pedido') { cerrarF(); pedir(m); return; }
+        if (a === 'cerrar' && b.getAttribute('data-ok') !== '1') { b.setAttribute('data-ok', '1'); b.textContent = '¿Seguro? Tocá de nuevo para cerrar'; return; }
+        if (a === 'abrir' || a === 'cerrar') {
+          ocupado(b, a === 'abrir' ? 'Abriendo…' : 'Cerrando…');
+          api({ accion: 'salon_mesa', mesa: m, id: a === 'cerrar' && es.llamado && es.llamado.pide === 'Cuenta' ? es.llamado.id : '', estado: a }).then(function (r) {
+            if (!r || !r.ok) { b.disabled = false; b.textContent = a === 'abrir' ? 'Abrir mesa' : 'Cerrar mesa'; aviso((r && r.error) || 'No se pudo'); return; }
+            tras('Mesa ' + m + (a === 'abrir' ? ' abierta' : ' cerrada'));
+          }).catch(function () { b.disabled = false; aviso('Sin conexión. Probá de nuevo.'); });
+        }
+        if (a === 'atendido') { ocupado(b, '…'); api({ accion: 'salon_estado', hoja: 'Mesas', id: es.llamado.id, estado: 'Atendido' }).then(function (r) { if (!r || !r.ok) { aviso((r && r.error) || 'No se pudo'); b.disabled = false; b.textContent = 'Atendido'; return; } tras('Llamado atendido'); }); }
+        if (a === 'llego') {
+          ocupado(b, 'Abriendo…');
+          var rid = b.getAttribute('data-r');
+          var p1 = R.puedeReservas ? api({ accion: 'salon_estado', hoja: 'Reservas', id: rid, estado: 'Llegó' }).catch(function () {}) : Promise.resolve();
+          p1.then(function () { return api({ accion: 'salon_mesa', mesa: m, estado: 'abrir' }); }).then(function (r) { if (!r || !r.ok) { aviso((r && r.error) || 'No se pudo'); b.disabled = false; b.textContent = 'Llegaron'; return; } tras('Llegaron · mesa ' + m + ' abierta'); });
+        }
+      };
+    });
+    var rs = document.getElementById('mp-rs');
+    if (rs) rs.onchange = function () {
+      if (!rs.value) return; rs.disabled = true;
+      api({ accion: 'salon_reservas', op: 'mesa', id: rs.value, mesa: m }).then(function (r) { if (!r || !r.ok) { aviso((r && r.error) || 'No se pudo'); rs.disabled = false; return; } tras('Reserva en la mesa ' + m); if (typeof cargarParte === 'function') try { cargarParte('reservas'); } catch (x) {} });
+    };
+  }
+
+  // Cargar pedido de una mesa con la ventana de siempre.
+  function pedir(m) {
+    if (typeof nuevoPedido !== 'function') return;
+    nuevoPedido();
+    var b = document.querySelector('#p-tipo button[data-v="Mesa"]'); if (b) b.click();
+    var i = document.getElementById('p-m'); if (i) i.value = m;
+    var t = document.getElementById('m-t'); if (t) t.textContent = 'Pedido · Mesa ' + m;
+    var ok = document.getElementById('m-ok'); if (ok) ok.textContent = 'Mandar a la cocina';
+  }
+
+  // Se actualiza solo cada 20 s mientras se ve el plano (y no se está editando).
+  function visible() { return sec.classList.contains('on') && VISTA === 'plano' && document.visibilityState === 'visible'; }
+  function latir() { clearInterval(TIMER); TIMER = setInterval(function () { if (visible() && MODO === 'ver' && !fic.classList.contains('on')) cargar(); }, 20000); }
+  new MutationObserver(function () { if (sec.classList.contains('on')) { if (VISTA === 'plano') { if (!R) cargar(); else if (MODO === 'ver') { cargar(); lienzo(); } } } }).observe(sec, { attributes: true, attributeFilter: ['class'] });
+  var ancho = 0; window.addEventListener('resize', function () { var w = cont.clientWidth; if (w && Math.abs(w - ancho) > 20) { ancho = w; lienzo(); } });
+  window.addEventListener('beforeunload', function (ev) { if (MODO === 'editar' && SUCIO) { ev.preventDefault(); ev.returnValue = ''; } });
+  vista(VISTA); latir();
+}
