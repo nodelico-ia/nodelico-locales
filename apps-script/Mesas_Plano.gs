@@ -275,7 +275,7 @@ function mpCliente_() {
   function cargar() {
     return api({ accion: 'salon_plano' }).then(function (r) {
       if (!r || !r.ok) { if (!R) cont.innerHTML = barra() + '<div class="mp-vacio">' + e((r && r.error) || 'No se pudo cargar el plano.') + '</div>'; ligar(); return; }
-      R = r; if (!R.plano) R.plano = auto(r); R.auto = !r.plano;
+      var sinPlano = !r.plano; R = r; R.auto = sinPlano; if (sinPlano) R.plano = auto(r);
       if (MODO === 'ver') dibujar();
     }).catch(function () {});
   }
