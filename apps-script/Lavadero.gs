@@ -227,8 +227,9 @@ function lvClientePagina_() {
     return TODOS.filter(function (s) { return precio(s, k) !== -1; }).map(function (s) { var o = {}; for (var x in s) o[x] = s[x]; o.precio = precio(s, k); return o; });
   }
   function desde(k) { var m = 0; TODOS.forEach(function (s) { var p = precio(s, k); if (p > 0 && (!m || p < m)) m = p; }); return m; }
+  var PASOS = { 'Servicio': 1, 'Día y horario': 2, 'Tus datos': 3 };
   function renumerar(f) {
-    var n = 0; f.querySelectorAll('.paso').forEach(function (x) { var m = x.textContent.match(/^\d · (.*)$/); if (m) x.textContent = (++n + (V.length > 1 ? 1 : 0)) + ' · ' + (m[1] === 'Servicio' ? 'Lavado' : m[1]); });
+    f.querySelectorAll('.paso').forEach(function (x) { var m = x.textContent.match(/^\d · (.*)$/); if (m && PASOS[m[1]]) x.textContent = (PASOS[m[1]] + (V.length > 1 ? 1 : 0)) + ' · ' + (m[1] === 'Servicio' ? 'Lavado' : m[1]); });
   }
   function extras(f) {
     if (V.length > 1 && E.veh) {
@@ -240,12 +241,13 @@ function lvClientePagina_() {
     f.querySelectorAll('[data-x="prof"]').forEach(function (b) { b.parentNode.style.display = 'none'; });
     renumerar(f);
     f.querySelectorAll('.resumen span').forEach(function (s) { if (s.textContent === 'Con') s.textContent = 'Box'; });
-    var res = f.querySelector('.resumen');
-    if (res && $('#t-nom') && !$('#lv-pat')) {
-      var d = document.createElement('div');
+    var res = f.querySelector('.resumen'), wa = $('#t-wa'), cum = $('#t-cd');
+    if (cum) cum.closest('.campo').style.display = 'none'; // el cumpleaños no hace falta en un lavadero
+    if (res && wa && $('#t-nom') && !$('#lv-pat')) {
+      var d = document.createElement('div'), ref = wa.closest('.campo').nextSibling;
       d.innerHTML = '<div class="campo"><span>Patente</span><input id="lv-pat" class="lv-pat" maxlength="9" autocomplete="off" placeholder="AB 123 CD" value="' + esc(G2.pat || '') + '"></div>' +
         '<div class="campo"><span>Modelo y color (opcional)</span><input id="lv-mod" maxlength="40" placeholder="Ej.: Gol Trend gris" value="' + esc(G2.mod || '') + '"></div>';
-      while (d.firstChild) res.parentNode.insertBefore(d.firstChild, res);
+      while (d.firstChild) wa.closest('.campo').parentNode.insertBefore(d.firstChild, ref);
       ['lv-pat', 'lv-mod'].forEach(function (id) { $('#' + id).oninput = function () { G2[id === 'lv-pat' ? 'pat' : 'mod'] = this.value; }; });
     }
   }
@@ -292,17 +294,17 @@ function lvPanelUi_(D, L, k) {
     servicios: D.servicios.map(s => ({ n: s.nombre, precio: s.precio, pv: s.pv || {}, dur: s.dur })) };
   const css = `<style>
 .lv-sec{max-width:1200px}.lv-top{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}.lv-top h2{font-size:15px;margin-right:auto}
-.lv-top button{font-size:13px;font-weight:700;padding:9px 14px;border-radius:10px;border:1px solid var(--line);background:#fff}.lv-top .si{background:var(--ink);color:#fff;border-color:var(--ink)}
+.lv-top button{font-size:13px;font-weight:700;padding:9px 14px;border-radius:10px;border:1px solid var(--line);background:#fff}.lv-top .lv-si{background:var(--ink);color:#fff;border-color:var(--ink)}
 .lv-kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:12px}.lv-kp div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}.lv-kp small{display:block;font-size:12px;color:var(--mut)}.lv-kp b{font-size:19px}
 .lv-cols{display:grid;grid-template-columns:repeat(4,minmax(220px,1fr));gap:10px;align-items:start;overflow-x:auto}
 .lv-col{background:rgba(0,0,0,.025);border-radius:14px;padding:8px;min-height:120px}.lv-col h3{font-size:13px;font-weight:800;display:flex;justify-content:space-between;padding:4px 6px 8px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}
 .lv-col h3 i{font-style:normal;background:#fff;border:1px solid var(--line);border-radius:99px;padding:0 8px;color:var(--ink)}
 .lv-c{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 11px;margin-bottom:8px;font-size:13px;box-shadow:0 1px 0 rgba(0,0,0,.03)}
-.lv-c .pt{display:inline-block;font-weight:800;letter-spacing:.12em;border:1.5px solid var(--ink);border-radius:6px;padding:1px 7px;font-size:13px;background:#fff}
-.lv-c .hd{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px}.lv-c .hr{color:var(--mut);font-weight:700;font-size:12px}
-.lv-c .sv{font-weight:700}.lv-c .mt{color:var(--mut);font-size:12px;margin-top:2px}.lv-c .bt{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
-.lv-c .bt button,.lv-c .bt a{font-size:12.5px;font-weight:700;padding:7px 10px;border-radius:9px;border:1px solid var(--line);background:#fff;text-decoration:none;color:inherit}
-.lv-c .bt .si{background:var(--acc);border-color:var(--acc);color:#fff}.lv-c .bt .wa{background:#1F8F4E;border-color:#1F8F4E;color:#fff}
+.lv-c .lv-pt{display:inline-block;font-weight:800;letter-spacing:.12em;border:1.5px solid var(--ink);border-radius:6px;padding:1px 7px;font-size:13px;background:#fff}
+.lv-c .lv-hd{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px}.lv-c .lv-hr{color:var(--mut);font-weight:700;font-size:12px}
+.lv-c .lv-sv{font-weight:700}.lv-c .lv-mt{color:var(--mut);font-size:12px;margin-top:2px}.lv-c .lv-bt{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.lv-c .lv-bt button,.lv-c .lv-bt a{font-size:12.5px;font-weight:700;padding:7px 10px;border-radius:9px;border:1px solid var(--line);background:#fff;text-decoration:none;color:inherit}
+.lv-c .lv-bt .lv-si{background:var(--acc);border-color:var(--acc);color:#fff}.lv-c .lv-bt .lv-wa{background:#1F8F4E;border-color:#1F8F4E;color:#fff}
 .lv-c.Listo{border-color:#9FD0B0;background:#F4FBF6}.lv-c.Entregado{opacity:.6}.lv-c.sena{border-style:dashed}
 .lv-vacio{font-size:12.5px;color:var(--mut);padding:8px 6px}
 .lv-modal{position:fixed;inset:0;background:rgba(14,28,38,.45);display:none;align-items:flex-end;justify-content:center;z-index:30}.lv-modal.on{display:flex}
@@ -349,19 +351,19 @@ function lvClientePanel_() {
   function tarjeta(t) {
     var i = LVP.etapas.indexOf(t.etapa), sig = LVP.etapas[i + 1], ant = LVP.etapas[i - 1];
     var b = '';
-    if (sig) b += '<button class="si" data-lv-id="' + esc(t.id) + '" data-lv-et="' + esc(sig) + '">' + (sig === 'Lavando' ? 'Llegó, a lavar' : sig === 'Listo' ? 'Está listo' : 'Entregado') + '</button>';
-    if (t.etapa === 'Listo' && t.wa) b += '<a class="wa" target="_blank" rel="noopener" href="https://wa.me/' + esc(t.wa) + '?text=' + encodeURIComponent(msjListo(t)) + '">Avisar por WhatsApp</a>';
+    if (sig) b += '<button class="lv-si" data-lv-id="' + esc(t.id) + '" data-lv-et="' + esc(sig) + '">' + (sig === 'Lavando' ? 'Llegó, a lavar' : sig === 'Listo' ? 'Está listo' : 'Entregado') + '</button>';
+    if (t.etapa === 'Listo' && t.wa) b += '<a class="lv-wa" target="_blank" rel="noopener" href="https://wa.me/' + esc(t.wa) + '?text=' + encodeURIComponent(msjListo(t)) + '">Avisar por WhatsApp</a>';
     if (ant) b += '<button data-lv-id="' + esc(t.id) + '" data-lv-et="' + esc(ant) + '" title="Volver al paso anterior">↩</button>';
-    return '<div class="lv-c ' + esc(t.etapa) + (t.sena ? ' sena' : '') + '"><div class="hd">' + (t.pat ? '<span class="pt">' + esc(t.pat) + '</span>' : '<span class="hr">Sin patente</span>') + '<span class="hr">' + esc(t.hora) + (t.box ? ' · ' + esc(t.box) : '') + '</span></div>' +
-      '<div class="sv">' + esc(t.servicio) + (t.precio ? ' · ' + plata(t.precio) : '') + '</div><div class="mt">' + esc([t.veh, t.mod].filter(Boolean).join(' · ')) + '</div>' +
-      '<div class="mt">' + esc(t.nombre) + (t.sena ? ' · seña pendiente' : '') + '</div><div class="bt">' + b + '</div></div>';
+    return '<div class="lv-c ' + esc(t.etapa) + (t.sena ? ' sena' : '') + '"><div class="lv-hd">' + (t.pat ? '<span class="lv-pt">' + esc(t.pat) + '</span>' : '<span class="lv-hr">Sin patente</span>') + '<span class="lv-hr">' + esc(t.hora) + (t.box ? ' · ' + esc(t.box) : '') + '</span></div>' +
+      '<div class="lv-sv">' + esc(t.servicio) + (t.precio ? ' · ' + plata(t.precio) : '') + '</div><div class="lv-mt">' + esc([t.veh, t.mod].filter(Boolean).join(' · ')) + '</div>' +
+      '<div class="lv-mt">' + esc(t.nombre) + (t.sena ? ' · seña pendiente' : '') + '</div><div class="lv-bt">' + b + '</div></div>';
   }
   function dibujar() {
     var r = TB, cnt = {}, total = 0, hechos = 0;
     LVP.etapas.forEach(function (e) { cnt[e] = r.turnos.filter(function (t) { return t.etapa === e; }); });
     r.turnos.forEach(function (t) { total += t.precio || 0; if (t.etapa === 'Entregado') hechos += t.precio || 0; });
     var h = '<div class="lv-top"><h2>' + (r.iso === r.hoy ? 'Hoy · ' : '') + esc(r.label) + ' <small style="font-weight:500;color:var(--mut)">· ' + esc(r.ahora) + '</small></h2>' +
-      (r.iso === r.hoy ? '<button class="si" id="lv-nuevo">+ Llegó sin turno</button>' : '') + '<button id="lv-pre">Precios por vehículo</button><button id="lv-upd">Actualizar</button></div>';
+      (r.iso === r.hoy ? '<button class="lv-si" id="lv-nuevo">+ Llegó sin turno</button>' : '') + '<button id="lv-pre">Precios por vehículo</button><button id="lv-upd">Actualizar</button></div>';
     h += '<div class="lv-kp"><div><small>Vehículos del día</small><b>' + r.turnos.length + '</b></div><div><small>Lavando ahora</small><b>' + cnt['Lavando'].length + '</b></div><div><small>Listos para retirar</small><b>' + cnt['Listo'].length + '</b></div><div><small>Entregados</small><b>' + plata(hechos) + '</b><small>de ' + plata(total) + '</small></div></div>';
     h += '<div class="lv-cols">' + LVP.etapas.map(function (e) {
       return '<div class="lv-col"><h3>' + esc(e) + '<i>' + cnt[e].length + '</i></h3>' + (cnt[e].map(tarjeta).join('') || '<div class="lv-vacio">' + (e === 'Por llegar' ? 'No hay turnos por llegar.' : 'Vacío.') + '</div>') + '</div>';
