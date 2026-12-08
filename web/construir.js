@@ -74,7 +74,7 @@ function demoEspeciales(t, orden) {
 }
 
 // Calculadora de rentabilidad (se calcula en sitio.js; acá va el HTML con los valores iniciales ya resueltos)
-function calcHtml(t, def, cta) {
+function calcHtml(t, def, cta, h = 'h2') {
   const c = t.calc, plan = c.planes.find(p => p[0] === def.plan) || c.planes[1];
   const ventas = def.consultas * def.perdidas / 100 * def.conv / 100, fact = ventas * def.ticket, gan = fact * def.margen / 100, neto = gan - plan[2];
   const rango = (id, txt, min, max, paso, val, suf) => `<label class="calc-campo" for="c-${id}"><span class="calc-et">${esc(txt)}</span><output class="mono" id="c-${id}-v">${val.toLocaleString('es-AR')}${suf}</output><input type="range" id="c-${id}" min="${min}" max="${max}" step="${paso}" value="${val}" data-suf="${suf}"></label>`;
@@ -82,7 +82,7 @@ function calcHtml(t, def, cta) {
   <div class="ancho calc-in">
     <div class="calc-txt">
       <p class="eyebrow">${esc(c.eyebrow)}</p>
-      <h2>${esc(c.titulo)}</h2>
+      <${h}>${esc(c.titulo)}</${h}>
       <p class="texto">${esc(c.intro)}</p>
     </div>
     <form class="calc-caja" id="calc" onsubmit="return false" data-ok="${esc(c.ok)}" data-bajo="${esc(c.bajo)}">
@@ -219,7 +219,7 @@ for (const t of idiomas) {
     const m = t.paginas[k];
     pagina(t.ruta + k + '/', frag(k), t, r => ({
       '@titulo': esc(m.titulo), '@desc': esc(m.desc),
-      '@calc': calcHtml(t, t.calc.def, r + 'contacto/'),
+      '@calc': calcHtml(t, t.calc.def, r + 'contacto/', k === 'calculadora' ? 'h1' : 'h2'),
       '@tabla_planes': k === 'planes' ? tablaPlanesHtml(t, r) : '',
       '@jsonld': k === 'planes' ? ldPlanes(t, BASE + t.ruta + k + '/') : '',
       '@servicios': t.servicios.grupos.map((g, i) => `<details class="serv-grupo"${i === 0 ? ' open' : ''}><summary class="serv-lado"><span class="serv-n">${String(i + 1).padStart(2, '0')}</span><span class="serv-tit"><h3>${esc(g.t)}</h3><p class="serv-v">${esc(g.v)}</p></span><span class="serv-cant">${g.items.length}</span><span class="serv-flecha" aria-hidden="true"></span></summary><div class="serv-cuerpo"><ul class="serv-items">${g.items.map(it => `<li><h4>${esc(it[0])}</h4><p>${esc(it[1])}</p></li>`).join('')}</ul>${i === t.servicios.grupos.length - 1 && CONFIG.muestra_web ? `<a class="link-flecha" href="${CONFIG.muestra_web}">${esc(t.servicios.muestra)} →</a>` : ''}</div></details>`).join(''),

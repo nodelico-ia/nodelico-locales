@@ -10,6 +10,8 @@ var p = new URLSearchParams(location.search);
 // En nombre.nodelico.com el local sale del subdominio.
 var nlSub = location.hostname.match(/^([a-z0-9-]+)\.nodelico\.com$/);
 if (nlSub && nlSub[1] !== 'local' && nlSub[1] !== 'www' && !p.get('l')) p.set('l', nlSub[1]);
-if (!p.get('l')) document.getElementById('nl-cargando').innerHTML = '<b>Falta el local</b><small>Escaneá de nuevo el QR de la mesa o del mostrador.</small>';
-else nlCargar(p);
+// Sin local o local inexistente: que Google no la indexe (evita páginas vacías en el buscador).
+function nlNoIndex() { var m = document.createElement('meta'); m.name = 'robots'; m.content = 'noindex'; document.head.appendChild(m); }
+if (!p.get('l')) { nlNoIndex(); document.getElementById('nl-cargando').innerHTML = '<b>Falta el local</b><small>Escaneá de nuevo el QR de la mesa o del mostrador.</small>';
+} else nlCargar(p, function (html) { return html.indexOf('No encontramos este local') >= 0 ? html.replace(/<head([^>]*)>/i, '<head$1><meta name="robots" content="noindex">') : html; });
 </script></body></html>
