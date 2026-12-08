@@ -355,10 +355,16 @@ const json = (r, o) => r.fulfill({ status: 200, contentType: 'application/json',
     await p.waitForFunction(() => document.body.textContent === 'ok');
     ok(pedidos[2].get('l') === 'barberia-fierro', 'los links viejos con ?l= siguen andando');
     await p.goto('https://la-esquina.nodelico.com/panel.html?k=abc123');
-    await p.waitForFunction(() => document.body.textContent === 'ok');
-    ok(pedidos[3].get('l') === 'la-esquina' && pedidos[3].get('k') === 'abc123', 'el panel también toma el subdominio');
+    // El panel le suma el botón de Guía y el filtro de plan: alcanza con que esté el contenido.
+    await p.waitForFunction(() => /(^|\s)ok/.test(document.body.textContent));
+    ok(pedidos.slice(3).some(q => q.get('l') === 'la-esquina' && q.get('k') === 'abc123'), 'el panel también toma el subdominio');
     await p.goto('https://local.nodelico.com/');
     ok(/Falta el local/.test(await p.textContent('#nl-cargando')), 'local.nodelico.com sin local avisa');
+    ok(await p.$('meta[name="robots"][content="noindex"]') !== null, 'local.nodelico.com sin local no se indexa en Google');
+    await p.route(/script\.google\.com/, r => json(r, { html: '<html><head><title>Café Ficticio</title></head><body>ok</body></html>' }));
+    await p.goto('https://cafe-ficticio.nodelico.com/');
+    await p.waitForFunction(() => /ok/.test(document.body.textContent));
+    ok(await p.$('meta[name="robots"][content="noindex"]') !== null, 'las demos ficticias no se indexan en Google');
     await p.close();
   }
 

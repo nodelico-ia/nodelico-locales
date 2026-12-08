@@ -444,7 +444,8 @@ details p { padding: 0 40px 24px 0; color: var(--tinta-2); max-width: 62ch; }
 /* Calculadora */
 .calc { background: var(--papel); border-block: 1px solid var(--linea); }
 .calc-in { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 64px; align-items: start; }
-.calc-txt h2 { max-width: 12ch; margin-bottom: 20px; }
+.calc-txt h2, .calc-txt h1 { max-width: 12ch; margin-bottom: 20px; }
+.calc-txt h1 { font-size: clamp(32px, 4.2vw, 52px); line-height: 1.04; letter-spacing: -0.02em; font-weight: 600; font-variation-settings: normal; }
 .calc-caja { background: var(--tiza); border: 1px solid var(--linea); border-radius: 18px; padding: 32px; display: grid; gap: 24px; }
 .calc-campos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 28px; }
 .calc-campo { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 10px 12px; font-size: 14px; color: var(--tinta-2); }

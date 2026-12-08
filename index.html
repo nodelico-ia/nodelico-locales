@@ -4,12 +4,12 @@
 <meta name="theme-color" content="#FBF7F1"><title>Cargando…</title>
 <link rel="stylesheet" href="estilo.css"></head>
 <body><div id="nl-cargando"><div class="punto"></div><b>Abriendo…</b><small>Un segundo…</small></div>
-<script src="cargar.js?v=4"></script>
+<script src="cargar.js?v=5"></script>
 <script>
 var p = new URLSearchParams(location.search);
 // En nombre.nodelico.com el local sale del subdominio.
 var nlSub = location.hostname.match(/^([a-z0-9-]+)\.nodelico\.com$/);
 if (nlSub && nlSub[1] !== 'local' && nlSub[1] !== 'www' && !p.get('l')) p.set('l', nlSub[1]);
-if (!p.get('l')) document.getElementById('nl-cargando').innerHTML = '<b>Falta el local</b><small>Escaneá de nuevo el QR de la mesa o del mostrador.</small>';
+if (!p.get('l')) { document.getElementById('nl-cargando').innerHTML = '<b>Falta el local</b><small>Escaneá de nuevo el QR de la mesa o del mostrador.</small>'; var nr = document.createElement('meta'); nr.name = 'robots'; nr.content = 'noindex'; document.head.appendChild(nr); }
 else nlCargar(p);
 </script></body></html>
