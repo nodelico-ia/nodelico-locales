@@ -1,0 +1,52 @@
+[
+ [
+  "Turnos_Local",
+  "  if (OUT.cancha && typeof caDatos_ === 'function') caDatos_(OUT, ss); // Canchas.gs\n",
+  "  if (OUT.cancha && typeof caDatos_ === 'function') caDatos_(OUT, ss); // Canchas.gs\n  OUT.lavadero = typeof lvEs_ === 'function' && lvEs_(cfg.tipo_negocio); if (OUT.lavadero) lvDatos_(OUT, ss); // Lavadero.gs\n"
+ ],
+ [
+  "Turnos_Local",
+  "  if (typeof caManejar_ === 'function') { const ra = caManejar_(q, b, T, ss, D, L, lock); if (ra) return ra; } // Canchas.gs\n",
+  "  if (typeof caManejar_ === 'function') { const ra = caManejar_(q, b, T, ss, D, L, lock); if (ra) return ra; } // Canchas.gs\n  if (typeof lvManejar_ === 'function') { const rl = lvManejar_(q, b, T, ss, D, L, lock); if (rl) return rl; } // Lavadero.gs\n"
+ ],
+ [
+  "Turnos_Local",
+  "    if (D.cancha && typeof caPrecio_ === 'function') S = caPrecio_(D, S, iso, hora); // Canchas.gs: precio por horario\n",
+  "    if (D.cancha && typeof caPrecio_ === 'function') S = caPrecio_(D, S, iso, hora); // Canchas.gs: precio por horario\n    if (D.lavadero && typeof lvReservar_ === 'function') { b.accion = accion; S = lvReservar_(D, S, b); if (!S) return { resp: { ok: false, error: 'Ese servicio no se hace para ese vehículo. Elegí otro.' } }; } // Lavadero.gs: precio por vehículo\n"
+ ],
+ [
+  "Turnos_Local",
+  "      nlAvisar_(L, 'turno_nuevo', { id, fecha: tuEtiqueta_(iso)",
+  "      if (D.lavadero && typeof lvGuardar_ === 'function') lvGuardar_(ss, id, b); // Lavadero.gs: vehículo y patente\n      nlAvisar_(L, 'turno_nuevo', { id, fecha: tuEtiqueta_(iso)"
+ ],
+ [
+  "Turnos_Local",
+  "  if (typeof clTemaTurnos_ === 'function') { const ct = clTemaTurnos_(D); if (ct) return ct; } // Clases.gs: clases, masajes y terapias\n",
+  "  if (typeof clTemaTurnos_ === 'function') { const ct = clTemaTurnos_(D); if (ct) return ct; } // Clases.gs: clases, masajes y terapias\n  if (D.lavadero && typeof lvTema_ === 'function') return lvTema_(D); // Lavadero.gs\n"
+ ],
+ [
+  "Turnos_Local",
+  "${D.cancha && typeof caPaginaJs_ === 'function' ? caPaginaJs_(D) : ''}\n",
+  "${D.cancha && typeof caPaginaJs_ === 'function' ? caPaginaJs_(D) : ''}\n${D.lavadero && typeof lvPaginaJs_ === 'function' ? lvPaginaJs_(D) : ''}\n"
+ ],
+ [
+  "Turnos_Local",
+  "${D.cancha && typeof caPanelUi_ === 'function' ? caPanelUi_(D, L, k) : ''}",
+  "${D.cancha && typeof caPanelUi_ === 'function' ? caPanelUi_(D, L, k) : ''}${D.lavadero && typeof lvPanelUi_ === 'function' ? lvPanelUi_(D, L, k) : ''}"
+ ],
+ [
+  "Bot",
+  "  if (D.cancha && typeof caBotContexto_ === 'function') lineas.push(caBotContexto_(D, ss)); // Canchas.gs\n",
+  "  if (D.cancha && typeof caBotContexto_ === 'function') lineas.push(caBotContexto_(D, ss)); // Canchas.gs\n  if (D.lavadero && typeof lvBotContexto_ === 'function') lineas.push(lvBotContexto_(D, ss)); // Lavadero.gs\n"
+ ],
+ [
+  "Alta",
+  "'Clases / estudio', 'Masajes / terapias', 'Otro'];",
+  "'Clases / estudio', 'Masajes / terapias', 'Lavadero de autos', 'Otro'];"
+ ],
+ [
+  "Alta",
+  "      if (typeof tmAlta_ === 'function') Object.assign(cfg, tmAlta_(d)); // Temas.gs\n",
+  "      if (typeof tmAlta_ === 'function') Object.assign(cfg, tmAlta_(d)); // Temas.gs\n      if (typeof lvAlta_ === 'function') lvAlta_(ss, tipo, d, cfg); // Lavadero.gs\n"
+ ]
+]
