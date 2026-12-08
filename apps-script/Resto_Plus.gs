@@ -21,7 +21,8 @@ var RP_ACC = {
   salon_gustos: function (b) { return rpGustos_(b); },
   salon_estilo: function (b) { return rpEstilo_(b); },
   salon_avisos: function (b) { return rpAvisos_(b); },
-  salon_opiniones: function (b) { return rpOpiniones_(b); }
+  salon_opiniones: function (b) { return rpOpiniones_(b); },
+  salon_calendario: function (b) { return typeof gcResto_ === 'function' ? gcResto_(b) : { ok: false, error: 'No disponible.' }; } // Calendario.gs
 };
 (function () {
   if (typeof EX_ACCIONES === 'undefined') return;
@@ -568,6 +569,7 @@ function rpPuede_(p, b) {
   if (a === 'salon_plano' && typeof mplPuede_ === 'function') return mplPuede_(p, b); // Mesas_Plano.gs
   if (!RP_ACC[a]) return null;
   if (p.rol === 'Dueño' || a === 'salon_avisos') return true;
+  if (a === 'salon_calendario') return false; // solo el dueño
   if (a === 'salon_opiniones') return p.rol === 'Encargado' && (p.perms || []).indexOf('opiniones') >= 0;
   var tiene = function (x) { return (p.perms || []).indexOf(x) >= 0; }, op = String(b.op || 'ver');
   if (p.rol === 'Encargado') {
@@ -591,6 +593,7 @@ function rpQue_(b, r) {
   if (a === 'salon_gift') return ['Gift card', op === 'crear' ? 'Creó ' + (r && r.creada ? r.creada.codigo : '') + ' por $' + t(b.monto) : op === 'usar' ? 'Usó $' + t(b.monto) + ' de ' + t(b.codigo) : op === 'anular' ? 'Anuló ' + t(b.codigo) : 'Montos: ' + t(b.montos)];
   if (a === 'salon_gustos') return ['Gustos', t(b.gusto) + (op === 'hay' ? (b.hay ? ' hay' : ' sin stock') : ' ' + op)];
   if (a === 'salon_estilo') return ['Estilo', 'Cambió el estilo'];
+  if (a === 'salon_calendario') return op === 'ver' || !op ? null : ['Google Calendar', op === 'conectar' ? 'Conectó ' + t(b.email) : op === 'quitar' ? 'Quitó ' + t(b.email) : 'Actualizó el calendario'];
   if (a === 'salon_opiniones') return op === 'reabrir' ? ['Opiniones', 'Volvió a pendientes ' + t(b.id)] : null;
   if (a === 'salon_avisos') return ['Avisos', op === 'alta' ? 'Activó avisos en un equipo' : 'Desactivó avisos'];
   return null;
@@ -687,6 +690,7 @@ function rpPanel_(html, V, L) {
     var datos = { tipo: tipo, helad: esHelad, slug: L.slug, panelLink: 'https://' + L.slug + '.nodelico.com/panel.html' };
     var i = html.lastIndexOf('</body>');
     html = html.slice(0, i) + '<style>' + css + '</style><script>var RP=' + JSON.stringify(datos).replace(/</g, '\\u003c') + ';(' + rpCliente_.toString() + ')();</script>' + html.slice(i);
+    if (typeof gcPanelResto_ === 'function') html = gcPanelResto_(html, V, L); // Calendario.gs
     if (typeof mplPanel_ === 'function') html = mplPanel_(html, V, L); // Mesas_Plano.gs: plano de mesas
     return html;
   } catch (e) { console.log('rpPanel_: ' + e); return html; }

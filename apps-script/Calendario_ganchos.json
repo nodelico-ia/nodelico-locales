@@ -1,0 +1,32 @@
+[
+ [
+  "Horarios",
+  "  const accion = String(b.accion || '');\n  if (!/^panel_(ho|sv)_/.test(accion)) return null;",
+  "  const accion = String(b.accion || '');\n  if (/^panel_gc(_ver)?$/.test(accion) && typeof gcPanelTurnos_ === 'function') { // Calendario.gs\n    if (R && R.rol !== 'Dueño') return { resp: HO_NO };\n    try { if (typeof CJ_LEE === 'object') CJ_LEE.panel_gc_ver = 1; if (typeof CJ_QUE === 'object') CJ_QUE.panel_gc = 'Google Calendar'; } catch (e) {}\n    return { resp: gcPanelTurnos_(b, L) };\n  }\n  if (!/^panel_(ho|sv)_/.test(accion)) return null;"
+ ],
+ [
+  "Horarios",
+  "sv + '</script>';",
+  "sv + '</script>' + (typeof gcUi_ === 'function' ? gcUi_(cfg.modo) : ''); // Calendario.gs"
+ ],
+ [
+  "Resto_Plus",
+  "  salon_opiniones: function (b) { return rpOpiniones_(b); }\n};",
+  "  salon_opiniones: function (b) { return rpOpiniones_(b); },\n  salon_calendario: function (b) { return typeof gcResto_ === 'function' ? gcResto_(b) : { ok: false, error: 'No disponible.' }; } // Calendario.gs\n};"
+ ],
+ [
+  "Resto_Plus",
+  "  if (p.rol === 'Dueño' || a === 'salon_avisos') return true;",
+  "  if (p.rol === 'Dueño' || a === 'salon_avisos') return true;\n  if (a === 'salon_calendario') return false; // solo el dueño"
+ ],
+ [
+  "Resto_Plus",
+  "  if (a === 'salon_estilo') return ['Estilo', 'Cambió el estilo'];",
+  "  if (a === 'salon_estilo') return ['Estilo', 'Cambió el estilo'];\n  if (a === 'salon_calendario') return op === 'ver' || !op ? null : ['Google Calendar', op === 'conectar' ? 'Conectó ' + t(b.email) : op === 'quitar' ? 'Quitó ' + t(b.email) : 'Actualizó el calendario'];"
+ ],
+ [
+  "Resto_Plus",
+  "    return html;\n  } catch (e) { console.log('rpPanel_: ' + e); return html; }",
+  "    if (typeof gcPanelResto_ === 'function') html = gcPanelResto_(html, V, L); // Calendario.gs\n    return html;\n  } catch (e) { console.log('rpPanel_: ' + e); return html; }"
+ ]
+]
