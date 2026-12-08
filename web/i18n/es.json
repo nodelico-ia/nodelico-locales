@@ -5,7 +5,7 @@
   "nombre_idioma": "Español",
   "meta": {
     "titulo": "Nodelico · Tu negocio atiende WhatsApp a toda hora",
-    "descripcion": "Empleados digitales para comercios: responden WhatsApp, agendan turnos y toman pedidos, y lo manejás todo desde un panel. Tus datos quedan en tu Google. Instalación llave en mano."
+    "descripcion": "Empleados digitales para comercios: responden WhatsApp, agendan turnos y toman pedidos. Lo manejás desde un panel y tus datos quedan en tu Google."
   },
   "nav": {
     "como": "Cómo funciona",
@@ -1039,7 +1039,7 @@
       "card": "Turnos por profesional, seña y fichas de cada clienta.",
       "rubro_form": "Estética y uñas",
       "titulo_meta": "Nodelico para centros de estética · Turnos y WhatsApp atendidos",
-      "desc_meta": "Asistente de WhatsApp para centros de estética, uñas y spa: responde, da turnos por profesional, pide seña y recuerda cada turno. Lo manejás desde un panel, y tus datos quedan en tu Google.",
+      "desc_meta": "Asistente de WhatsApp para centros de estética, uñas y spa: responde, da turnos por profesional, pide seña y recuerda cada turno.",
       "eyebrow": "Para centros de estética, uñas y spa",
       "h1_1": "Tu agenda atendida",
       "h1_2": "mientras estás con una clienta.",
@@ -1195,7 +1195,7 @@
       "tab": "Canchas",
       "card": "Reservas por deporte y cancha, seña y turnos fijos.",
       "rubro_form": "Canchas",
-      "titulo_meta": "Nodelico para complejos deportivos · Reservas de canchas por WhatsApp",
+      "titulo_meta": "Nodelico para canchas · Reservas por WhatsApp",
       "desc_meta": "Asistente de WhatsApp para canchas de fútbol, pádel y tenis: muestra horarios libres, toma reservas con seña, maneja turnos fijos y la caja del complejo.",
       "eyebrow": "Para canchas y complejos deportivos",
       "h1_1": "Las canchas reservadas,",
@@ -1271,8 +1271,8 @@
       "tab": "Restaurantes y bares",
       "card": "Pedidos, reservas y carta con QR para restaurantes, bares y cafeterías.",
       "rubro_form": "Restaurantes",
-      "titulo_meta": "Nodelico para restaurantes, bares y cafeterías · Pedidos y reservas por WhatsApp",
-      "desc_meta": "Asistente de WhatsApp e Instagram para restaurantes, bares y cafeterías: toma pedidos y reservas, carta con QR que se actualiza desde el panel y avisos de pedido listo.",
+      "titulo_meta": "Nodelico para restaurantes y bares · Pedidos por WhatsApp",
+      "desc_meta": "Asistente de WhatsApp e Instagram para restaurantes, bares y cafeterías: toma pedidos y reservas, con carta QR que actualizás desde el panel.",
       "eyebrow": "Para restaurantes, bares y cafeterías",
       "h1_1": "Más pedidos y reservas,",
       "h1_2": "aunque el salón esté lleno.",
