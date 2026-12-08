@@ -35,12 +35,22 @@
   function leer(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function guardar(k, v) { try { if (v.length < 1500000) localStorage.setItem(k, v); } catch (e) {} }
 
+  // Las demos (locales ficticios y demos armadas para prospectos) no deben aparecer en Google:
+  // se marcan con noindex. Las páginas de clientes reales se indexan normal.
+  var DEMOS = /^(la-esquina|estudio-bruma|salvia-estetica|estudio-lumbre|barberia-fierro|complejo-ficticio)$|ficti/;
+  function sinIndexarDemo(slug, html) {
+    var titulo = (html.match(/<title>([^<]*)<\/title>/i) || [])[1] || '';
+    var esDemo = DEMOS.test(String(slug || '')) || /\(demo\)|ficti/i.test(titulo);
+    if (!esDemo || /name=["']robots["']/i.test(html)) return html;
+    return html.replace(/<head([^>]*)>/i, '<head$1><meta name="robots" content="noindex">');
+  }
   window.nlCargar = function (params, alListo, opc) {
     var qs = limpiar(params), aviso = document.getElementById('nl-cargando');
     var t = setTimeout(function () { if (aviso) aviso.querySelector('small').textContent = 'Está tardando un poco más de lo normal…'; }, 6000);
     var mostrar = function (html) {
       clearTimeout(t);
       if (alListo) html = alListo(html);
+      html = sinIndexarDemo(qs.get('l'), html);
       document.open(); document.write(html); document.close();
     };
     var falla = function () {
