@@ -65,7 +65,7 @@ details summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--acento
       <label class="campo"><span>Rubro</span><select id="rubro">
         <option value="">Elegí</option>
         <optgroup label="Pedidos y reservas"><option>Restaurante</option><option>Hamburguesería</option><option>Pizzería / delivery</option><option>Cafetería</option><option>Heladería</option><option>Bar</option><option>Vinoteca</option></optgroup>
-        <optgroup label="Turnos"><option>Peluquería</option><option>Barbería</option><option>Estética</option><option>Uñas</option><option>Spa</option><option>Masajes / terapias</option><option>Clases / estudio</option><option>Cancha / complejo</option><option>Lavadero de autos</option></optgroup>
+        <optgroup label="Turnos"><option>Peluquería</option><option>Barbería</option><option>Estética</option><option>Uñas</option><option>Spa</option><option>Masajes / terapias</option><option>Clases / estudio</option><option>Cancha / complejo</option><option>Lavadero de autos</option><option>Administración de alquileres</option></optgroup>
       </select></label>
       <label class="campo"><span>Barrio o dirección <i>opcional</i></span><input id="direccion" maxlength="120" placeholder="Ej.: Núñez"></label>
     </div>
@@ -194,7 +194,7 @@ details summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--acento
   function adivinarRubro(t) {
     var R = [[/burger|hamburgues/i, 'Hamburguesería'], [/pizz/i, 'Pizzería / delivery'], [/caf[eé]|coffee|bakery|panader/i, 'Cafetería'], [/helad/i, 'Heladería'], [/vino|wine|bodega/i, 'Vinoteca'], [/\bbar\b|cervec|cocktail|tragos/i, 'Bar'],
       [/barber/i, 'Barbería'], [/u[ñn]as|nails/i, 'Uñas'], [/est[eé]tica|cosmet|facial|pesta[ñn]/i, 'Estética'], [/spa\b/i, 'Spa'], [/masaj/i, 'Masajes / terapias'], [/yoga|pilates|estudio|clases/i, 'Clases / estudio'],
-      [/p[aá]del|f[uú]tbol|cancha/i, 'Cancha / complejo'], [/lavadero|lava ?autos|car ?wash|detailing/i, 'Lavadero de autos'], [/pelu|hair|salon/i, 'Peluquería'], [/restaur|parrill|bodeg[oó]n|cocina|resto/i, 'Restaurante']];
+      [/p[aá]del|f[uú]tbol|cancha/i, 'Cancha / complejo'], [/lavadero|lava ?autos|car ?wash|detailing/i, 'Lavadero de autos'], [/alquiler|inmobiliari|propiedades/i, 'Administración de alquileres'], [/pelu|hair|salon/i, 'Peluquería'], [/restaur|parrill|bodeg[oó]n|cocina|resto/i, 'Restaurante']];
     for (var i = 0; i < R.length; i++) if (R[i][0].test(t)) { $('rubro').value = R[i][1]; return; }
   }
 

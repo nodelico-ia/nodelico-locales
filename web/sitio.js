@@ -31,7 +31,7 @@
     };
   })();
   medir('visita');
-  if (/^\/(estetica|peluquerias|canchas|restaurantes|lavaderos)\//.test(location.pathname)) medir('rubro');
+  if (/^\/(estetica|peluquerias|canchas|restaurantes|lavaderos|alquileres)\//.test(location.pathname)) medir('rubro');
   document.addEventListener('click', function (ev) {
     var a = ev.target.closest && ev.target.closest('a');
     if (!a) return;

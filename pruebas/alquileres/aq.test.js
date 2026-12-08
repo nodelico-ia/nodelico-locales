@@ -1,0 +1,119 @@
+// Pruebas de Alquileres.gs con planillas ficticias: node pruebas/alquileres/aq.test.js
+const { crear, libro, fmt } = require('../caja/mock');
+const assert = require('assert'), path = require('path');
+const R = f => path.join(__dirname, '../..', f);
+const H = (t, cols, rows) => [[t], ['ayuda'], cols].concat(rows);
+const hoy = fmt(new Date(), 'X', 'yyyy-MM-dd'), mes = hoy.slice(0, 7);
+const dmy = i => i.split('-').reverse().join('/');
+const mesMas = n => { const p = mes.split('-'), d = new Date(Date.UTC(+p[0], +p[1] - 1 + n, 1)); return d.toISOString().slice(0, 7); };
+const PROP = ['ID', 'Dirección', 'Unidad', 'Zona', 'Tipo', 'Ambientes', 'Propietario', 'WhatsApp propietario', 'Estado', 'Alquiler pedido', 'Expensas', 'Descripción', 'Foto (link)', 'Publicar'];
+const CON = ['ID', 'Propiedad', 'Inquilino', 'WhatsApp inquilino', 'Email inquilino', 'Inicio', 'Fin', 'Alquiler', 'Expensas', 'Ajuste', 'Cada (meses)', 'Último ajuste', 'Día de pago', 'Recargo % por día', 'Comisión %', 'Depósito', 'Estado', 'Código', 'Notas'];
+const COB = ['ID', 'Mes', 'Contrato', 'Propiedad', 'Inquilino', 'Alquiler', 'Expensas', 'Otros', 'Total', 'Vence', 'Estado', 'Pagado', 'Fecha de pago', 'Medio', 'Recibo', 'Liquidado', 'Notas'];
+const REC = ['ID', 'Fecha', 'Contrato', 'Propiedad', 'Inquilino', 'WhatsApp', 'Tema', 'Urgencia', 'Detalle', 'Estado', 'A cargo de', 'Costo', 'Paga', 'Notas'];
+const GAS = ['ID', 'Fecha', 'Propiedad', 'Concepto', 'Monto', 'Paga', 'Liquidado'];
+const L1 = libro('L1', {
+  'Configuración': H('C', ['Clave', 'Opción', 'Valor'], [['nombre_local', '', 'Admin Prueba'], ['tipo_negocio', '', 'Administración de alquileres']]),
+  Propiedades: H('P', PROP, [
+    ['P1', 'Calle Falsa 123', '2° A', 'Belgrano', 'Departamento', '2', 'Marta Prueba', '5491100000611', 'Alquilada', '', '80000', '', '', 'FALSE'],
+    ['P2', 'Calle Falsa 456', '', 'Núñez', 'Casa', '4', 'Jorge Prueba', '5491100000612', 'Alquilada', '', '', '', '', 'FALSE'],
+    ['P3', 'Calle Falsa 789', '1° B', 'Coghlan', 'Departamento', '3', 'Marta Prueba', '', 'Disponible', '$ 700.000', '100000', 'Lindo', 'javascript:alert(1)', 'TRUE'],
+    ['P4', 'Calle Oculta 1', '', 'Saavedra', 'PH', '3', 'Jorge Prueba', '', 'Disponible', '600000', '', '', '', 'FALSE']]),
+  Contratos: H('K', CON, [
+    ['C1', 'P1', 'Lucía Prueba', '5491100000621', '', dmy(mesMas(-6) + '-01'), dmy(mesMas(30) + '-01'), '$ 500.000', '80000', 'ICL', '6', '', '10', '', '', '', 'Vigente', 'abc123', ''],
+    ['C2', 'P2', 'Pedro Prueba', '5491100000622', '', dmy(mesMas(-2) + '-01'), dmy(mesMas(1) + '-15'), '900000', '', 'IPC', '3', '', '5', '1', '10', '', 'Vigente', 'xyz789', ''],
+    ['C3', 'P2', 'Viejo Prueba', '5491100000629', '', '01/01/2020', '01/01/2023', '100000', '', '', '', '', '10', '', '', '', 'Finalizado', 'old111', '']]),
+  'Cobros alquiler': H('Co', COB, []),
+  Reclamos: H('R', REC, []),
+  Gastos: H('G', GAS, [])
+});
+const ctx = crear([R('pruebas/horarios/stubs.js'), R('apps-script/Alquileres.gs')], { L1 }, {});
+Object.assign(ctx, {
+  tuWa_: v => String(v || '').replace(/\D/g, ''), tuPlata_: n => '$' + String(Math.round(+n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'),
+  tuCodigo_: s => 'h' + s.length + s.slice(-3), tuE_: s => String(s || ''), nlAvisar_: () => {}, nlLinkLocal_: (a, s) => 'https://x/' + s, nlProp_: () => '',
+  TU_MES: ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
+});
+const ss = L1, D = { cfg: { nombre_local: 'Admin Prueba', tipo_negocio: 'Administración de alquileres', aq_comision: '5', aq_recargo_dia: '0,5', whatsapp_local: '5491100000600' }, servicios: [] };
+const T = { slug: 'admin-prueba' }, L = { slug: 'admin-prueba', api: 'https://api', pub: '' }, lock = f => f();
+const run = (b, q) => ctx.aqManejar_(q || {}, b, T, ss, D, L, lock);
+
+let n = 0; const t = (nombre, f) => { f(); n++; console.log('  ✓ ' + nombre); };
+console.log('Alquileres.gs');
+t('detecta el rubro', () => { assert(ctx.aqEs_('Administración de alquileres')); assert(ctx.aqEs_('Inmobiliaria')); assert(!ctx.aqEs_('Lavadero de autos')); assert(!ctx.aqEs_('Peluquería')); });
+t('porcentajes y montos', () => { assert.strictEqual(ctx.aqPct_('12,5 %'), 12.5); assert.strictEqual(ctx.aqPct_(''), 0); assert.strictEqual(ctx.aqPlata_('$ 450.000'), 450000); assert.strictEqual(ctx.aqPlata_('1200.50'), 1201); });
+t('meses: suma y fin de mes', () => { assert.strictEqual(ctx.aqSumarMeses_('2026-01-31', 1), '2026-02-28'); assert.strictEqual(ctx.aqSumarMeses_('2026-11-10', 3), '2027-02-10'); assert.strictEqual(ctx.aqSumarMeses_('2026-03-15', -4), '2025-11-15'); });
+t('no se mete en otros rubros', () => { assert.strictEqual(ctx.aqManejar_({}, {}, T, ss, { cfg: { tipo_negocio: 'Peluquería' } }, L, lock), null); assert.strictEqual(run({ accion: 'tu_reservar' }), null); });
+t('próximo ajuste desde el inicio', () => { const C = ctx.aqContratos_(ss, D); assert.strictEqual(C[0].prox, mesMas(0) + '-01'); assert.strictEqual(C[1].prox, mesMas(1) + '-01'); assert(C[0].vigente && !C[2].vigente); assert.strictEqual(C[1].rec, 1); assert.strictEqual(C[0].rec, 0.5); });
+t('genera los cobros del mes sin duplicar', () => {
+  assert.strictEqual(run({ accion: 'panel_aq_generar', mes }).resp.n, 2);
+  assert.strictEqual(run({ accion: 'panel_aq_generar', mes }).resp.n, 0);
+  const cb = ctx.aqCobros_(ss); assert.strictEqual(cb.length, 2); assert.strictEqual(cb[0].total, 580000); assert.strictEqual(cb[0].vence, mes + '-10'); assert.strictEqual(cb[0].mes, mes);
+  assert.strictEqual(run({ accion: 'panel_aq_generar', mes: mesMas(3) }).resp.n, 1, 'C2 ya terminó');
+});
+t('panel: resumen del mes', () => {
+  const r = run({ accion: 'panel_aq_todo', mes }).resp; assert(r.ok); assert.strictEqual(r.cobros.length, 2); assert.strictEqual(r.kpi.vigentes, 2); assert.strictEqual(r.kpi.disponibles, 2);
+  assert.strictEqual(r.kpi.aCobrar, 1480000); assert(r.contratos.find(c => c.id === 'C1').ajusteYa); assert(r.contratos.find(c => c.id === 'C2').vence);
+});
+t('recargo por atraso', () => { const e = ctx.aqEstado_({ estado: 'Pendiente', vence: '2026-01-10', total: 100000 }, { rec: 0.5 }, '2026-01-14'); assert.strictEqual(e.est, 'Vencido'); assert.strictEqual(e.recargo, 2000); assert.strictEqual(e.dias, 4);
+  assert.strictEqual(ctx.aqEstado_({ estado: 'Pagado', vence: '2026-01-10', total: 1 }, null, '2026-02-01').est, 'Pagado'); });
+const id1 = 'A-C1-' + mes, id2 = 'A-C2-' + mes;
+t('portal: entra con WhatsApp y código, y no con otro', () => {
+  assert(!run({ accion: 'aq_entrar', wa: '11 0000 0621', cod: 'xyz789' }).resp.ok);
+  assert(!run({ accion: 'aq_entrar', wa: '5491100000629', cod: 'old111' }).resp.ok, 'contrato finalizado');
+  const r = run({ accion: 'aq_entrar', wa: '11 0000 0621', cod: 'ABC123' }).resp; assert(r.ok); assert.strictEqual(r.c, 'C1'); assert.strictEqual(r.inq, 'Lucía'); assert.strictEqual(r.cobros.length, 1);
+  assert(!run({ accion: 'aq_datos', c: 'C1', tk: 'malo' }).resp.ok);
+  assert(run({ accion: 'aq_datos', c: 'C1', tk: r.tk }).resp.ok);
+  assert(!run({ accion: 'aq_informar', c: 'C1', tk: r.tk, id: id2 }).resp.ok, 'no puede tocar el cobro de otro');
+});
+t('portal: avisa que pagó y hace un reclamo', () => {
+  const tk = ctx.aqTk_('admin-prueba', 'C1');
+  const r = run({ accion: 'aq_informar', c: 'C1', tk, id: id1, medio: 'Transferencia', nota: '=HYPERLINK("x")' }).resp; assert(r.ok); assert.strictEqual(r.cobros[0].est, 'Informado');
+  assert(!/^=/.test(ctx.aqCobros_(ss)[0].notas.split(': ').pop()));
+  assert(!run({ accion: 'aq_reclamo', c: 'C1', tk, tema: 'Gas', detalle: 'corto' }).resp.ok);
+  const x = run({ accion: 'aq_reclamo', c: 'C1', tk, tema: 'Plomería', detalle: 'Pierde la canilla del baño', urgencia: 'Urgente' }).resp; assert(x.ok); assert(x.nuevo); assert.strictEqual(x.reclamos[0].estado, 'Nuevo');
+  assert.strictEqual(ctx.aqReclamos_(ss)[0].urg, 'Urgente');
+});
+t('pago: recibo correlativo, parcial y anular', () => {
+  let r = run({ accion: 'panel_aq_pago', id: id1, monto: '580000', medio: 'Transferencia', fecha: hoy }).resp; assert.strictEqual(r.recibo, 'R-00001');
+  r = run({ accion: 'panel_aq_pago', id: id2, monto: '400000' }).resp; assert.strictEqual(r.recibo, 'R-00002');
+  let c2 = ctx.aqCobros_(ss).find(c => c.id === id2); assert.strictEqual(c2.estado, 'Parcial'); assert.strictEqual(c2.pagado, 400000);
+  run({ accion: 'panel_aq_pago', id: id2, monto: '500000' }); c2 = ctx.aqCobros_(ss).find(c => c.id === id2); assert.strictEqual(c2.estado, 'Pagado'); assert.strictEqual(c2.recibo, 'R-00002');
+  assert(run({ accion: 'panel_aq_anular_pago', id: id2 }).resp.ok); assert.strictEqual(ctx.aqCobros_(ss).find(c => c.id === id2).estado, 'Pendiente');
+  run({ accion: 'panel_aq_pago', id: id2, monto: '900000' });
+});
+t('ajuste: redondea, anota y actualiza el cobro sin pagar', () => {
+  run({ accion: 'panel_aq_generar', mes: mesMas(1) });
+  assert(!run({ accion: 'panel_aq_ajuste', id: 'C2', pct: '' }).resp.ok);
+  const r = run({ accion: 'panel_aq_ajuste', id: 'C2', pct: '7,3' }).resp; assert.strictEqual(r.nuevo, 965700);
+  const c = ctx.aqContratos_(ss, D).find(x => x.id === 'C2'); assert.strictEqual(c.alq, 965700); assert.strictEqual(c.ult, mesMas(1) + '-01'); assert(/IPC 7,3%/.test(c.notas)); assert.strictEqual(c.prox, mesMas(4) + '-01');
+  assert.strictEqual(ctx.aqCobros_(ss).find(x => x.id === 'A-C2-' + mesMas(1)).total, 965700);
+});
+t('reclamo resuelto a cargo del dueño pasa a gastos', () => {
+  const id = ctx.aqReclamos_(ss)[0].id;
+  assert(!run({ accion: 'panel_aq_reclamo', id, estado: 'Cualquiera' }).resp.ok);
+  assert(run({ accion: 'panel_aq_reclamo', id, estado: 'Resuelto', cargo: 'Plomero Prueba', costo: '30000', paga: 'Propietario' }).resp.ok);
+  const g = ctx.aqGastos_(ss); assert.strictEqual(g.length, 1); assert.strictEqual(g[0].prop, 'P1'); assert.strictEqual(g[0].monto, 30000);
+  run({ accion: 'panel_aq_reclamo', id, estado: 'Resuelto' }); assert.strictEqual(ctx.aqGastos_(ss).length, 1, 'no duplica');
+});
+t('liquidación: cobrado − comisión − gastos, sin expensas', () => {
+  const l = run({ accion: 'panel_aq_liquidacion', mes }).resp; assert.deepStrictEqual([...l.duenios], ['Jorge Prueba', 'Marta Prueba']);
+  let x = run({ accion: 'panel_aq_liquidacion', mes, duenio: 'Marta Prueba' }).resp;
+  assert.strictEqual(x.tot.cobrado, 500000); assert.strictEqual(x.tot.com, 25000); assert.strictEqual(x.tot.gastos, 30000); assert.strictEqual(x.tot.neto, 445000);
+  x = run({ accion: 'panel_aq_liquidacion', mes, duenio: 'Jorge Prueba' }).resp; assert.strictEqual(x.tot.com, 90000, 'comisión del contrato 10%');
+  run({ accion: 'panel_aq_liquidacion', mes, duenio: 'Marta Prueba', marcar: true });
+  assert(ctx.aqCobros_(ss).find(c => c.id === id1).liq); assert(ctx.aqGastos_(ss)[0].liq);
+  assert(!run({ accion: 'panel_aq_anular_pago', id: id1 }).resp.ok, 'no se anula un cobro liquidado');
+});
+t('propiedades: estado y publicar desde el panel', () => {
+  assert(!run({ accion: 'panel_aq_prop', id: 'P4', estado: 'Rara' }).resp.ok);
+  run({ accion: 'panel_aq_prop', id: 'P4', publicar: true, estado: 'Reservada' });
+  const p = ctx.aqProps_(ss).find(x => x.id === 'P4'); assert(p.publicar); assert.strictEqual(p.estado, 'Reservada');
+});
+t('página: solo publicadas, sin dirección y sin links raros', () => {
+  const h = run({}, {}).html; assert(/Portal del inquilino|Soy inquilino/.test(h));
+  const m = h.match(/var D=(\{.*?\});\(function/s); const datos = JSON.parse(m[1]);
+  assert.deepStrictEqual(datos.props.map(p => p.id), ['P3', 'P4']); assert.strictEqual(datos.props[0].foto, ''); assert(!/Calle Falsa 789/.test(m[1]));
+  assert(run({}, { vista: 'salon' }).html.indexOf('panel_aq_todo') > 0);
+});
+t('bot: disponibles y reglas', () => { const s = ctx.aqBotContexto_(Object.assign({ slug: 'admin-prueba' }, D), ss); assert(/P3/.test(s)); assert(!/Calle Falsa/.test(s)); assert(/portal del inquilino/i.test(s)); });
+t('el código del navegador no usa sintaxis nueva', () => { [ctx.aqPaginaJs_, ctx.aqPanelJs_].forEach(f => { const s = f.toString(); assert(!/=>|\blet\b|\bconst\b|`/.test(s)); }); });
+console.log(n + ' pruebas OK');

@@ -6,16 +6,17 @@
   var DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
   var TIPOS = {
     restaurante: ['Restaurante', 'Bar', 'Cafetería', 'Pizzería / delivery', 'Heladería', 'Vinoteca', 'Otro'],
-    turnos: ['Peluquería', 'Estética', 'Uñas', 'Spa', 'Barbería', 'Cancha / complejo', 'Clases / estudio', 'Masajes / terapias', 'Lavadero de autos', 'Otro']
+    turnos: ['Peluquería', 'Estética', 'Uñas', 'Spa', 'Barbería', 'Cancha / complejo', 'Clases / estudio', 'Masajes / terapias', 'Lavadero de autos', 'Administración de alquileres', 'Otro']
   };
   // Tipos con botón propio en el paso 1: no se mezclan con la lista de peluquería y estética.
-  var PROPIOS = ['Barbería', 'Cancha / complejo', 'Lavadero de autos', 'Vinoteca', 'Opiniones y tarjeta', 'Clases / estudio', 'Masajes / terapias'];
+  var PROPIOS = ['Barbería', 'Cancha / complejo', 'Lavadero de autos', 'Administración de alquileres', 'Vinoteca', 'Opiniones y tarjeta', 'Clases / estudio', 'Masajes / terapias'];
   // Tipos que comparten botón: el de clases ofrece también masajes y terapias.
   var GRUPO = { 'Clases / estudio': ['Clases / estudio', 'Masajes / terapias'], 'Masajes / terapias': ['Clases / estudio', 'Masajes / terapias'] };
   var boton = function (t) { return GRUPO[t] ? GRUPO[t][0] : t; };
   var esClases = function () { return !!GRUPO[S.tipo]; };
   var esCancha = function () { return S.tipo === 'Cancha / complejo'; };
   var esLavadero = function () { return S.tipo === 'Lavadero de autos'; };
+  var esAlquileres = function () { return S.tipo === 'Administración de alquileres'; };
   // Solo opiniones y tarjeta: cualquier comercio, sin carta ni servicios (se saltea el paso de la lista).
   var solo = function () { return S.tipo === 'Opiniones y tarjeta'; };
   var q = new URLSearchParams(location.search);
@@ -61,7 +62,7 @@
       $('estadoInv').className = 'nota ok';
       $('estadoInv').textContent = o.para ? 'Invitación para ' + o.para + '. ¡Bienvenido!' : 'Tu invitación está lista.';
       if (o.para && !$('nombre').value) $('nombre').value = o.para;
-      if (o.rubro && !S.rubro) elegirRubro(/turno|clase|yoga|pilates|gimnas|danza|idioma|cer[aá]mica|masaj|terap|pelu|est[eé]tica|u[ñn]as|spa|barber|cancha|complejo|p[aá]del|f[uú]tbol|lavadero|lava ?autos|car ?wash|detailing/i.test(o.rubro) ? 'turnos' : 'restaurante', /lavadero|lava ?autos|car ?wash|detailing/i.test(o.rubro) ? 'Lavadero de autos' : /clase|yoga|pilates|gimnas|danza|idioma|cer[aá]mica/i.test(o.rubro) ? 'Clases / estudio' : /masaj|terap/i.test(o.rubro) ? 'Masajes / terapias' : /barber/i.test(o.rubro) ? 'Barbería' : (/cancha|complejo|p[aá]del|f[uú]tbol/i.test(o.rubro) ? 'Cancha / complejo' : (/vino|bodega|licorer|bebida/i.test(o.rubro) ? 'Vinoteca' : '')));
+      if (o.rubro && !S.rubro) elegirRubro(/turno|clase|yoga|pilates|gimnas|danza|idioma|cer[aá]mica|masaj|terap|pelu|est[eé]tica|u[ñn]as|spa|barber|cancha|complejo|p[aá]del|f[uú]tbol|lavadero|lava ?autos|car ?wash|detailing|alquiler|inmobiliari/i.test(o.rubro) ? 'turnos' : 'restaurante', /alquiler|inmobiliari/i.test(o.rubro) ? 'Administración de alquileres' : /lavadero|lava ?autos|car ?wash|detailing/i.test(o.rubro) ? 'Lavadero de autos' : /clase|yoga|pilates|gimnas|danza|idioma|cer[aá]mica/i.test(o.rubro) ? 'Clases / estudio' : /masaj|terap/i.test(o.rubro) ? 'Masajes / terapias' : /barber/i.test(o.rubro) ? 'Barbería' : (/cancha|complejo|p[aá]del|f[uú]tbol/i.test(o.rubro) ? 'Cancha / complejo' : (/vino|bodega|licorer|bebida/i.test(o.rubro) ? 'Vinoteca' : '')));
       $('empezar').disabled = false;
     }).catch(function () { $('estadoInv').className = 'nota mal'; $('estadoInv').textContent = 'No pudimos revisar la invitación. Revisá la conexión y recargá.'; });
   }
@@ -118,7 +119,9 @@
       ? 'Tintos\nMalbec Reserva 750 ml - Valle de Uco - $14.500\nCabernet Franc 750 ml $19.800\n\nBlancos\nTorrontés 750 ml $8.900\n\nEspumantes\nExtra Brut 750 ml $16.700'
       : rest
       ? 'Entradas\nProvoleta con orégano $9.500\nEmpanada de carne $2.200\n\nPrincipales\nMilanesa napolitana con papas - $16.500\n\nBebidas\nAgua sin gas $2.500'
-      : (esLavadero()
+      : (esAlquileres()
+        ? 'Visita a una propiedad - 30 min - $0'
+        : esLavadero()
         ? 'Lavado\nLavado exterior - 30 min - $9.000\nLavado completo (con interior) - 60 min - $16.000\n\nDetailing\nPulido y encerado - 3 h - desde $65.000'
         : esCancha()
         ? 'Fútbol\nFútbol 5 (1 hora) - 60 min - $42.000\nFútbol 5 (1 h 30) - 90 min - $60.000\n\nPádel\nPádel (1 hora) - 60 min - $24.000'
@@ -127,8 +130,8 @@
         : S.tipo === 'Barbería'
         ? 'Corte - 40 min - $15.000\nCorte y barba - 1 h - $21.000\nBarba - 30 min - $9.000\nColor o platinado - 90 min - desde $30.000'
         : 'Corte\nCorte de mujer - 45 min - $18.000\nBrushing - 30 min - $9.000\n\nColor\nColor raíz - 90 min - desde $28.000\nMechas - 2 h - desde $45.000');
-    $('profesTitulo').textContent = esLavadero() ? '¿Cuántos boxes o puestos de lavado tenés?' : esCancha() ? '¿Qué canchas tenés?' : S.tipo === 'Clases / estudio' ? '¿Quién atiende las sesiones?' : '¿Quiénes atienden?';
-    $('profesAyuda').textContent = esLavadero() ? 'Cada box tiene su agenda y el cliente no lo elige: le toca el primero libre. Los precios para SUV, camioneta y moto los cargás después desde el panel.' : esCancha() ? 'Cada cancha tiene su agenda. Elegí el deporte: al reservar, cada cliente ve solo las canchas de su deporte.' : S.tipo === 'Clases / estudio' ? 'Solo si cargaste sesiones individuales. Cada persona tiene su agenda.' : (/barber/i.test(S.tipo || '') ? 'Cada persona tiene su agenda. Si atendés solo vos, poné tu nombre.' : 'Cada persona tiene su agenda. En especialidad poné qué hace (ej: uñas, pestañas, cosmetología): al reservar, cada cliente ve solo a quien hace ese servicio. Si atendés solo vos, poné tu nombre.');
+    $('profesTitulo').textContent = esAlquileres() ? '¿Quién muestra las propiedades?' : esLavadero() ? '¿Cuántos boxes o puestos de lavado tenés?' : esCancha() ? '¿Qué canchas tenés?' : S.tipo === 'Clases / estudio' ? '¿Quién atiende las sesiones?' : '¿Quiénes atienden?';
+    $('profesAyuda').textContent = esAlquileres() ? 'Cada persona tiene su agenda de visitas. Las propiedades, contratos e inquilinos se cargan después en la planilla o desde el panel.' : esLavadero() ? 'Cada box tiene su agenda y el cliente no lo elige: le toca el primero libre. Los precios para SUV, camioneta y moto los cargás después desde el panel.' : esCancha() ? 'Cada cancha tiene su agenda. Elegí el deporte: al reservar, cada cliente ve solo las canchas de su deporte.' : S.tipo === 'Clases / estudio' ? 'Solo si cargaste sesiones individuales. Cada persona tiene su agenda.' : (/barber/i.test(S.tipo || '') ? 'Cada persona tiene su agenda. Si atendés solo vos, poné tu nombre.' : 'Cada persona tiene su agenda. En especialidad poné qué hace (ej: uñas, pestañas, cosmetología): al reservar, cada cliente ve solo a quien hace ese servicio. Si atendés solo vos, poné tu nombre.');
     $('masProfe').textContent = esLavadero() ? 'Sumar otro box' : esCancha() ? 'Sumar otra cancha' : 'Sumar otra persona';
     pintarProfes();
     $('horarioAyuda').textContent = rest
@@ -377,7 +380,7 @@
       if (esClases() && cls.mal) return cls.mal;
       if (S.tipo === 'Clases / estudio' && !nServ && !cls.n) return 'Cargá al menos una clase.';
       if (!nServ && S.tipo !== 'Clases / estudio') return S.rubro === 'turnos' ? 'Cargá al menos un servicio.' : 'Cargá al menos un plato.';
-      if (S.rubro === 'turnos' && nServ && !S.profes.some(function (x) { return x.nombre.trim(); })) return esCancha() ? 'Poné al menos una cancha.' : esLavadero() ? 'Poné al menos un box.' : 'Poné al menos una persona que atienda.';
+      if (S.rubro === 'turnos' && nServ && !S.profes.some(function (x) { return x.nombre.trim(); })) return esCancha() ? 'Poné al menos una cancha.' : esLavadero() ? 'Poné al menos un box.' : esAlquileres() ? 'Poné al menos una persona que muestre las propiedades.' : 'Poné al menos una persona que atienda.';
     }
     if (p === 'funciones') {
       if ($('link_resena').value && !/^https:\/\//.test($('link_resena').value.trim())) return 'El link de reseñas tiene que empezar con https://';
