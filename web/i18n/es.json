@@ -37,6 +37,7 @@
       "Talleres",
       "Restaurantes",
       "Canchas",
+      "Lavaderos",
       "Vinotecas",
       "Inmobiliarias"
     ]
@@ -790,6 +791,81 @@
           ]
         ]
       ]
+    },
+    "lavadero": {
+      "tab": "Lavadero",
+      "contacto": "Lavadero Ficticio",
+      "inicial": "L",
+      "hora": "08:41",
+      "msjs": [
+        [
+          "in",
+          "hola, cuánto sale lavado completo?"
+        ],
+        [
+          "out",
+          "Hola! Qué vehículo es? Auto, SUV o camioneta grande?"
+        ],
+        [
+          "in",
+          "una ecosport"
+        ],
+        [
+          "out",
+          "Para SUV el lavado completo sale $19.000 y tarda una hora"
+        ],
+        [
+          "in",
+          "tenés hoy a la tarde? patente AE456FG"
+        ],
+        [
+          "out",
+          "Te anoto hoy 16:30. Te escribimos apenas esté lista para retirar"
+        ]
+      ],
+      "hoja": "Turnos",
+      "cols": [
+        "Hora",
+        "Box",
+        "Patente",
+        "Servicio",
+        "Estado"
+      ],
+      "fila": [
+        "16:00",
+        "Box 1",
+        "AF654MN",
+        "Lavado completo",
+        "Lavando"
+      ],
+      "nueva": [
+        "16:30",
+        "Box 2",
+        "AE456FG",
+        "Lavado completo",
+        "Por llegar"
+      ],
+      "chips": [
+        [
+          "Lavan motos?",
+          [
+            "Sí, el lavado exterior de moto sale $6.000"
+          ]
+        ],
+        [
+          "Hacen tratamiento cerámico?",
+          [
+            "Sí, en el box de detailing. Para auto arranca en $180.000 y lleva el día",
+            "Te paso un turno?"
+          ]
+        ],
+        [
+          "Quiero hablar con alguien",
+          [
+            "Dale, le aviso a Gaby y te escribe en un rato"
+          ]
+        ]
+      ]
     }
   },
   "facu": {
@@ -1349,6 +1425,82 @@
         "conv": 40,
         "margen": 35,
         "plan": "n1"
+      }
+    },
+    {
+      "slug": "lavaderos",
+      "tab": "Lavaderos",
+      "card": "Turnos por box, precio según el vehículo y aviso de auto listo.",
+      "rubro_form": "Lavaderos",
+      "titulo_meta": "Nodelico para lavaderos de autos · Turnos y avisos por WhatsApp",
+      "desc_meta": "Asistente de WhatsApp para lavaderos de autos y detailing: da precios según el vehículo, toma turnos por box, anota la patente y avisa cuando el auto está listo.",
+      "eyebrow": "Para lavaderos de autos y detailing",
+      "h1_1": "Los autos entran con turno,",
+      "h1_2": "y salen con aviso por WhatsApp.",
+      "bajada": "Nodelico contesta cuánto sale según el vehículo, da turno en el box libre y anota la patente. Cuando el auto está listo, le avisás al cliente con un toque.",
+      "chat": "lavadero",
+      "demo_l": "lavadero-ficticio",
+      "demo_n": "Lavadero Ficticio",
+      "demo_plan": "n2",
+      "otras": [],
+      "ben_t": "Lo que cambia en tu lavadero",
+      "ben": [
+        [
+          "Precio según el vehículo",
+          "Auto, SUV, camioneta grande o moto: cada cliente ve su precio, sin preguntar dos veces."
+        ],
+        [
+          "Turnos por box, sin choques",
+          "El sistema da el primer box libre y no deja pisar un lavado con otro."
+        ],
+        [
+          "La patente en cada turno",
+          "Buscás una patente y ves quién es, qué se hizo y cuántas veces vino."
+        ],
+        [
+          "Tablero del día",
+          "Por llegar, lavando, listo y entregado, en el celular o en la compu del mostrador."
+        ],
+        [
+          "Aviso de \"tu auto está listo\"",
+          "Un toque y le llega el WhatsApp con el total, sin escribirlo a mano."
+        ],
+        [
+          "Que vuelvan cada 15 días",
+          "El panel te muestra a quién le toca volver según el lavado que se hizo."
+        ]
+      ],
+      "plan_t": "Nivel 2 · Agenda y clientes",
+      "plan_d": "Turnos con disponibilidad real por box, recordatorio antes del turno y clientes con su patente. Con el Plan Página tenés turnos online sin bot.",
+      "faq": [
+        [
+          "Sirve si atiendo también sin turno?",
+          "Sí. Desde el panel cargás el auto que llega en segundos: ponés la patente y, si ya vino, se completa solo."
+        ],
+        [
+          "Puedo cobrar distinto a una camioneta?",
+          "Sí. Cada servicio tiene precio de auto, SUV o pick-up, camioneta grande y moto. Si un servicio no se hace para motos, no se ofrece."
+        ],
+        [
+          "Cómo le aviso que el auto está listo?",
+          "En el tablero tocás \"Está listo\" y después \"Avisar por WhatsApp\": el mensaje ya va armado con el total."
+        ],
+        [
+          "Hacen detailing o tratamiento cerámico?",
+          "Sí. Podés tener un box solo para detailing, con trabajos largos de varias horas."
+        ],
+        [
+          "Necesito una app nueva?",
+          "No. Tus clientes reservan desde un link o por WhatsApp, y vos manejás todo desde el panel o la planilla de Google."
+        ]
+      ],
+      "calc": {
+        "consultas": 500,
+        "perdidas": 12,
+        "ticket": 16000,
+        "conv": 45,
+        "margen": 65,
+        "plan": "n2"
       }
     }
   ],
