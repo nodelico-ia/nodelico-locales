@@ -129,9 +129,9 @@ function lvBuscarPatente_(ss, pat) {
   const ts = nlLeer_(ss, 'Turnos').filter(r => r.ID && (lvPatente_(r.Patente) === pat || lvPatenteTexto_(r.Notas) === pat));
   if (!ts.length) return { ok: true, encontrado: false };
   ts.sort((a, b) => tuIsoDe_(a.Fecha) < tuIsoDe_(b.Fecha) ? 1 : -1);
-  const u = ts[0], vino = ts.filter(r => /lleg/i.test(r.Estado || '')).length;
+  const vinieron = ts.filter(r => /lleg/i.test(r.Estado || '')), u = vinieron[0] || ts[0], vino = vinieron.length;
   const vk = LV_VEH.find(v => v.n === u['Vehículo']) || LV_VEH.find(v => v.k === lvVehTexto_(u.Notas)) || LV_VEH[0];
-  return { ok: true, encontrado: true, nombre: u.Nombre || '', wa: tuWa_(u.WhatsApp), veh: vk.k, mod: u['Modelo y color'] || '', visitas: vino, ultimo: u.Fecha, servicio: u.Servicio || '' };
+  return { ok: true, encontrado: true, nombre: u.Nombre || '', wa: tuWa_(u.WhatsApp), veh: vk.k, mod: u['Modelo y color'] || '', visitas: vino, ultimo: vinieron[0] ? tuDdmm_(tuIsoDe_(vinieron[0].Fecha)).slice(0, 5) : '', servicio: u.Servicio || '' };
 }
 // Llegó sin turno: entra directo a "Lavando" en el primer box libre ahora (o el menos cargado).
 function lvIngreso_(ss, D, L, b) {
@@ -346,7 +346,7 @@ function lvClientePanel_() {
   function msjListo(t) {
     var n = String(t.nombre || '').split(' ')[0], que = t.mod || (t.veh ? 'tu ' + t.veh.toLowerCase() : 'tu vehículo');
     if (/^patente /i.test(n)) n = '';
-    return 'Hola' + (n ? ' ' + n : '') + ', te escribo de ' + D.nombre + '. ' + (t.mod ? 'Tu ' + que : que.charAt(0).toUpperCase() + que.slice(1)) + (t.pat ? ' (' + t.pat + ')' : '') + ' ya está listo para retirar.' + (t.precio ? ' Total: ' + plata(t.precio) + '.' : '') + ' ¡Gracias!';
+    return 'Hola' + (n ? ' ' + n : '') + ', te escribo de ' + D.nombre + '. Ya podés pasar a retirar ' + (t.mod ? 'tu ' + t.mod : que) + (t.pat ? ' (' + t.pat + ')' : '') + '.' + (t.precio ? ' Total: ' + plata(t.precio) + '.' : '') + ' ¡Gracias!';
   }
   function tarjeta(t) {
     var i = LVP.etapas.indexOf(t.etapa), sig = LVP.etapas[i + 1], ant = LVP.etapas[i - 1];
