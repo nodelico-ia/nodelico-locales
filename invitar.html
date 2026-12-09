@@ -145,35 +145,54 @@
       repintar: pinta
     };
   }
+  // Velocidad: lo último que se vio queda guardado en este equipo y se muestra al instante; Apps Script (3 a 6 s) actualiza por detrás.
+  var LS_INV = 'nl_invitar';
+  function lsLeer() { try { return JSON.parse(localStorage.getItem(LS_INV) || 'null'); } catch (e) { return null; } }
+  function lsGuardar(v) { try { localStorage.setItem(LS_INV, JSON.stringify(v)); } catch (e) {} }
+  function usarPlanes(o) {
+    if (!o || !o.ok) return;
+    CAT = o.catalogo; PLANES = {}; INVP = {};
+    o.locales.forEach(function (r) { PLANES[r.slug] = r; });
+    o.invitaciones.forEach(function (r) { if (r.plan) INVP[r.codigo] = r.plan; });
+    if (!nuevo) {
+      var cont = document.createElement('div');
+      $('planNuevo').replaceChild(cont, $('planNuevo').querySelector('small'));
+      nuevo = selector(cont, null, function () { return $('rubro').value; });
+      $('rubro').addEventListener('change', nuevo.repintar);
+    } else nuevo.repintar();
+  }
+  function pintarListas(o) {
+    if (!o.ok) { $('invs').innerHTML = '<li><small>' + esc(o.error) + '</small></li>'; return; }
+    $('invs').innerHTML = o.invitaciones.length ? o.invitaciones.map(function (r) {
+      var p = INVP[r.codigo] ? ' · ' + corto(INVP[r.codigo]) : '';
+      return '<li><span>' + esc(r.para || 'Sin nombre') + '<br><small>Creada ' + esc(r.creada) + (r.usada ? ' · usada ' + esc(r.usada) : '') + esc(p) + '</small></span><span class="estado' + (r.usada ? ' ok' : '') + '">' + (r.usada ? esc(r.slug) : 'Sin usar') + '</span></li>';
+    }).join('') : '<li><small>Todavía no hay.</small></li>';
+    $('locs').innerHTML = o.locales.map(function (r, i) {
+      var pl = PLANES[r.slug], etq = pl && pl.plan ? corto(pl.plan) : 'Sin plan';
+      return '<li class="con-plan"><span><a href="' + esc(o.pub) + '?l=' + encodeURIComponent(r.slug) + '" target="_blank" rel="noopener">' + esc(r.nombre) + '</a><br><small>' + esc(r.tipo || r.rubro) + ' · alta ' + esc(r.alta) + '</small></span>' +
+        (CAT ? '<button type="button" class="btn-plan' + (pl && pl.plan ? '' : ' sin') + '" data-i="' + i + '">' + esc(etq) + '</button>' : '') +
+        '<span class="estado' + (r.activo === 'Sí' ? ' ok' : '') + '">' + (r.activo === 'Sí' ? 'Activo' : 'Pausado') + '</span></li>';
+    }).join('');
+    $('locs').querySelectorAll('[data-i]').forEach(function (bt) { bt.onclick = function () { editar(bt, o.locales[+bt.getAttribute('data-i')]); }; });
+  }
   function cargar() {
+    var g = lsLeer() || {}, abierto = function () { return !!document.querySelector('#locs .editor'); };
+    if (g.pl) usarPlanes(g.pl);
+    if (g.al) pintarListas(g.al);
     var pl = api({ accion: 'pl_lista' }).then(function (o) {
       if (!o.ok) return;
-      CAT = o.catalogo; PLANES = {}; INVP = {};
-      o.locales.forEach(function (r) { PLANES[r.slug] = r; });
-      o.invitaciones.forEach(function (r) { if (r.plan) INVP[r.codigo] = r.plan; });
-      if (!nuevo) {
-        var cont = document.createElement('div');
-        $('planNuevo').replaceChild(cont, $('planNuevo').querySelector('small'));
-        nuevo = selector(cont, null, function () { return $('rubro').value; });
-        $('rubro').addEventListener('change', nuevo.repintar);
-      }
+      var cambio = JSON.stringify(o) !== JSON.stringify(g.pl);
+      g.pl = o; lsGuardar(g);
+      if (cambio) usarPlanes(o);
+      return cambio;
     }).catch(function () {});
     api({ accion: 'alta_lista' }).then(function (o) {
-      if (!o.ok) { $('invs').innerHTML = '<li><small>' + esc(o.error) + '</small></li>'; return; }
-      pl.then(function () {
-        $('invs').innerHTML = o.invitaciones.length ? o.invitaciones.map(function (r) {
-          var p = INVP[r.codigo] ? ' · ' + corto(INVP[r.codigo]) : '';
-          return '<li><span>' + esc(r.para || 'Sin nombre') + '<br><small>Creada ' + esc(r.creada) + (r.usada ? ' · usada ' + esc(r.usada) : '') + esc(p) + '</small></span><span class="estado' + (r.usada ? ' ok' : '') + '">' + (r.usada ? esc(r.slug) : 'Sin usar') + '</span></li>';
-        }).join('') : '<li><small>Todavía no hay.</small></li>';
-        $('locs').innerHTML = o.locales.map(function (r, i) {
-          var pl = PLANES[r.slug], etq = pl && pl.plan ? corto(pl.plan) : 'Sin plan';
-          return '<li class="con-plan"><span><a href="' + esc(o.pub) + '?l=' + encodeURIComponent(r.slug) + '" target="_blank" rel="noopener">' + esc(r.nombre) + '</a><br><small>' + esc(r.tipo || r.rubro) + ' · alta ' + esc(r.alta) + '</small></span>' +
-            (CAT ? '<button type="button" class="btn-plan' + (pl && pl.plan ? '' : ' sin') + '" data-i="' + i + '">' + esc(etq) + '</button>' : '') +
-            '<span class="estado' + (r.activo === 'Sí' ? ' ok' : '') + '">' + (r.activo === 'Sí' ? 'Activo' : 'Pausado') + '</span></li>';
-        }).join('');
-        $('locs').querySelectorAll('[data-i]').forEach(function (bt) { bt.onclick = function () { editar(bt, o.locales[+bt.getAttribute('data-i')]); }; });
+      pl.then(function (cambioPl) {
+        if (o.ok) { var igual = JSON.stringify(o) === JSON.stringify(g.al); g.al = o; lsGuardar(g); if (igual && !cambioPl) return; }
+        if (abierto()) return; // no le cierra a Facu el editor de plan que tiene abierto
+        pintarListas(o);
       });
-    }).catch(function () { $('invs').innerHTML = '<li><small>No se pudo cargar.</small></li>'; });
+    }).catch(function () { if (!g.al) $('invs').innerHTML = '<li><small>No se pudo cargar.</small></li>'; });
   }
   // Cambiar lo que contrata un local que ya existe.
   function editar(bt, r) {

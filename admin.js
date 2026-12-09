@@ -5,9 +5,20 @@
   var $ = function (id) { return document.getElementById(id); };
   var K = new URLSearchParams(location.search).get('k') || '';
   try { if (K) localStorage.setItem('nl_admin', K); else K = localStorage.getItem('nl_admin') || ''; } catch (e) {}
-  var DATOS = null, FILTRO = 'clientes', DET = {}, abiertos = {};
+  var DATOS = null, FILTRO = 'clientes', DET = {}, DET_HOY = {}, abiertos = {};
+  try { DET = JSON.parse(localStorage.getItem('nl_admin_det') || '{}') || {}; } catch (e) { DET = {}; }
 
   function api(o) { o.k = K; return fetch(API, { method: 'POST', body: JSON.stringify(o) }).then(function (r) { return r.json(); }); }
+  // Velocidad: la lista y los links de cada local se guardan en este equipo (es el equipo de Nodelico) y se muestran al instante;
+  // Apps Script tarda 3 a 6 segundos por pedido, así que se actualiza por detrás.
+  var LS_LISTA = 'nl_admin_lista', LS_DET = 'nl_admin_det';
+  function lsLeer(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
+  function lsGuardar(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  var BORDE = 'https://rapido.nodelico.com';
+  // Deja lista en Cloudflare la pantalla del panel, para que "Abrir panel" abra al instante.
+  function calentarPanel(link) {
+    try { var u = new URL(link); fetch(BORDE + '/_n/panel?l=' + encodeURIComponent(u.searchParams.get('l') || '') + '&k=' + encodeURIComponent(u.searchParams.get('k') || '') + '&vista=salon').catch(function () {}); } catch (e) {}
+  }
   function aviso(t) {
     var d = document.createElement('div'); d.className = 'aviso'; d.textContent = t; document.body.appendChild(d);
     setTimeout(function () { d.remove(); }, 2200);
@@ -30,14 +41,30 @@
   $('guardarClave').onclick = function () { K = $('clave').value.trim(); try { localStorage.setItem('nl_admin', K); } catch (e) {} entrar(); };
 
   function cargar() {
+    var guardada = lsLeer(LS_LISTA), antes = guardada ? JSON.stringify(guardada) : '';
+    if (guardada && guardada.ok) { DATOS = guardada; numeros(); pintar(); }
     api({ accion: 'ad_lista' }).then(function (o) {
+      if (o.ok) lsGuardar(LS_LISTA, o);
+      if (o.ok && JSON.stringify(o) === antes) { precargar(); return; }
       if (!o.ok) {
         $('lista').innerHTML = '<li class="vacio">' + esc(o.error || 'No se pudo cargar.') + '</li>';
-        if (/administrador/i.test(o.error || '')) { K = ''; try { localStorage.removeItem('nl_admin'); } catch (e) {} entrar(); }
+        if (/administrador/i.test(o.error || '')) { K = ''; DATOS = null; DET = {}; try { ['nl_admin', LS_LISTA, LS_DET].forEach(function (x) { localStorage.removeItem(x); }); } catch (e) {} entrar(); }
         return;
       }
-      DATOS = o; numeros(); pintar();
-    }).catch(function () { $('lista').innerHTML = '<li class="vacio">Se cortó la conexión. Recargá la página.</li>'; });
+      DATOS = o; numeros(); pintar(); precargar();
+    }).catch(function () { if (!DATOS) $('lista').innerHTML = '<li class="vacio">Se cortó la conexión. Recargá la página.</li>'; });
+  }
+  // Trae por detrás (de a uno) los links de los clientes activos y deja calientes sus paneles.
+  var precargando = false;
+  function precargar() {
+    if (precargando || !DATOS) return; precargando = true;
+    var cola = DATOS.locales.filter(function (l) { return !l.archivado && !l.demo && l.activo; });
+    (function sig() {
+      var l = cola.shift(); if (!l) { precargando = false; return; }
+      var antes = DET_HOY[l.slug];
+      detalle(l); // pide a Apps Script una vez por visita y guarda
+      DET_HOY[l.slug].then(function (o) { if (!antes && o.ok && o.panel) calentarPanel(o.panel); }).catch(function () {}).then(function () { setTimeout(sig, 300); });
+    })();
   }
 
   function numeros() {
@@ -99,8 +126,8 @@
   }
 
   function detalle(l) {
-    if (DET[l.slug]) return Promise.resolve(DET[l.slug]);
-    return api({ accion: 'ad_detalle', slug: l.slug }).then(function (o) { if (o.ok) DET[l.slug] = o; return o; });
+    var red = DET_HOY[l.slug] || (DET_HOY[l.slug] = api({ accion: 'ad_detalle', slug: l.slug }).then(function (o) { if (o.ok) { DET[l.slug] = o; lsGuardar(LS_DET, DET); } else delete DET_HOY[l.slug]; return o; }, function (e) { delete DET_HOY[l.slug]; throw e; }));
+    return DET[l.slug] ? Promise.resolve(DET[l.slug]) : red;
   }
   function abrirPanel(l) {
     var w = window.open('about:blank', '_blank');
@@ -220,7 +247,7 @@
     recontar(); pintar();
   }
   function recargarLocal(slug) {
-    api({ accion: 'ad_lista' }).then(function (o) { if (o.ok) { DATOS = o; numeros(); pintar(); } });
+    api({ accion: 'ad_lista' }).then(function (o) { if (o.ok) { DATOS = o; lsGuardar(LS_LISTA, o); numeros(); pintar(); } });
   }
   function recontar() {
     var r = { clientes: 0, activos: 0, pausados: 0, demos: 0, archivados: 0, sin_plan: 0, abono: 0, bot_real: 0, invitaciones_sin_usar: DATOS.resumen.invitaciones_sin_usar, por_plan: {} };
