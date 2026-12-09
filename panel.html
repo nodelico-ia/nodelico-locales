@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://script.google.com"><link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <link rel="stylesheet" href="estilo.css"></head>
 <body><div id="nl-cargando"><div class="punto"></div><b>Abriendo el panel</b><small>Un segundo…</small></div>
-<script src="cargar.js?v=6"></script>
+<script src="cargar.js?v=7"></script>
 <script>
 // Guarda local y código en este equipo para que el ícono instalado abra directo.
 var p = new URLSearchParams(location.search), g = {};
@@ -21,6 +21,7 @@ if (!p.get('l')) document.getElementById('nl-cargando').innerHTML = '<b>Falta el
 else {
   if (p.get('vista') === 'salon') try { localStorage.setItem('nl_panel', JSON.stringify({ l: p.get('l'), k: p.get('k') || '' })); } catch (e) {}
   nlAvisarCambios(p.get('l'));
+  nlDatosRapidos(p.get('l'));
   nlPlanPedir(p.get('l'));
   nlCargar(p, function (h) { return nlSucursales(nlPlan(nlGuia(h.replace(/<link rel="manifest"[^>]*>/, '<link rel="manifest" href="manifest.webmanifest">')))); }, { recordar: true });
 }

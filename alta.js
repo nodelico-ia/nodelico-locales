@@ -67,8 +67,12 @@
   function revisarInvitacion() {
     if (ADMIN) { $('estadoInv').className = 'nota ok'; $('estadoInv').textContent = 'Modo prueba de Nodelico: se crea sin invitación.'; $('empezar').disabled = false; return; }
     if (!INV) { $('estadoInv').className = 'nota mal'; $('estadoInv').textContent = 'Para darte de alta necesitás el link que te pasó Nodelico.'; return; }
+    // Se puede empezar enseguida: la invitación se revisa por detrás (Google tarda unos segundos) y se vuelve a revisar al crear.
+    // Alquileres espera: el plan de la invitación cambia qué datos se piden.
+    if (!(FIJO && FIJO.s === 'alquileres')) $('empezar').disabled = false;
     fetch(API + '?alta=alta_invitacion&inv=' + encodeURIComponent(INV)).then(function (r) { return r.json(); }).then(function (o) {
-      if (!o.ok) { $('estadoInv').className = 'nota mal'; $('estadoInv').textContent = o.error; return; }
+      if (!o.ok) { $('estadoInv').className = 'nota mal'; $('estadoInv').textContent = o.error; $('empezar').disabled = true; if (actual !== 'inicio') ir('inicio'); return; }
+      var enInicio = actual === 'inicio';
       $('estadoInv').className = 'nota ok';
       $('estadoInv').textContent = o.para ? 'Invitación para ' + o.para + '. ¡Bienvenido!' : 'Tu invitación está lista.';
       if (o.para && !$('nombre').value) $('nombre').value = o.para;
@@ -76,7 +80,7 @@
       // El plan de la invitación dice si contrata un propietario o una administración: no se pregunta.
       if (/^aq\d$/.test(o.plan || '')) { S.planInv = o.plan; S.quien = o.plan === 'aq0' ? 'propietario' : 'admin'; prepararAlquileres(); }
       // El rubro del link manda; si no vino, el de la invitación (si es uno conocido, el formulario queda armado para ese rubro).
-      var ri = !FIJO && RUBROS.buscar(o.rubro);
+      var ri = enInicio && !FIJO && RUBROS.buscar(o.rubro);
       if (ri && !/^restaurante$/i.test(o.rubro) || ri && !S.rubro) fijar(ri);
       else if (o.rubro && !S.rubro) elegirRubro(/turno|clase|yoga|pilates|gimnas|danza|idioma|cer[aá]mica|masaj|terap|pelu|est[eé]tica|u[ñn]as|spa|barber|cancha|complejo|p[aá]del|f[uú]tbol|lavadero|lava ?autos|car ?wash|detailing|alquiler|inmobiliari/i.test(o.rubro) ? 'turnos' : 'restaurante', /alquiler|inmobiliari/i.test(o.rubro) ? 'Administración de alquileres' : /lavadero|lava ?autos|car ?wash|detailing/i.test(o.rubro) ? 'Lavadero de autos' : /clase|yoga|pilates|gimnas|danza|idioma|cer[aá]mica/i.test(o.rubro) ? 'Clases / estudio' : /masaj|terap/i.test(o.rubro) ? 'Masajes / terapias' : /barber/i.test(o.rubro) ? 'Barbería' : (/cancha|complejo|p[aá]del|f[uú]tbol/i.test(o.rubro) ? 'Cancha / complejo' : (/vino|bodega|licorer|bebida/i.test(o.rubro) ? 'Vinoteca' : '')));
       $('empezar').disabled = false;

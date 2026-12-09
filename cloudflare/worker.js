@@ -2,7 +2,8 @@
 // 1) nombre.nodelico.com -> proxy a local.nodelico.com (GitHub Pages); nodelico.com -> /web; www -> nodelico.com.
 // 2) /_n/pagina: copia rápida de la página pública del local (carta, turnos) guardada en KV (PAGINAS).
 //    Se sirve al instante y se actualiza sola: cron cada 10 min + al visitar si pasaron 10 min + /_n/refrescar.
-//    Solo páginas públicas (parámetros l, t, a). Mesa, panel y "mi turno" siguen yendo directo a Apps Script.
+//    Solo páginas públicas (parámetros l, t, a). Mesa y "mi turno" siguen yendo directo a Apps Script.
+//    /_n/panel: lo mismo para la pantalla del panel (ver 2b).
 const API = 'https://script.google.com/macros/s/AKfycbx7qBAbwg5OuGm5tDULg-ppLI8558DyZEJayItlEAmviXvdeGHoxf6yCFvrkpmOX-AAfQ/exec';
 const CLAVES = ['l', 't', 'a'];
 const DIEZ_MIN = 600;
@@ -77,6 +78,46 @@ async function pagina(url, env, ctx) {
   const html = await refrescar(env, qs, undefined); // primera vez: se espera a Google y queda guardada
   if (html === null) return json({ error: 'no existe' }, { 'x-nodelico-cache': 'no' });
   await marcaReciente('v:' + qs, DIEZ_MIN);
+  return json({ html }, { 'x-nodelico-cache': 'nueva' });
+}
+
+// 2b) /_n/panel: copia rápida del panel del local (l, k, vista salon/cocina) en KV, para que abra al instante
+//     también la primera vez en un equipo nuevo. El panel trae sus datos aparte (POST a Apps Script), así que acá solo va la pantalla.
+//     Solo se guarda si Apps Script devolvió el panel de verdad (la pantalla trae el código k adentro): un código
+//     inventado no escribe en KV. La clave de KV es una huella, el código no queda a la vista.
+const VISTAS_PANEL = ['salon', 'cocina'];
+function canonPanel(sp) {
+  for (const k of sp.keys()) if (!['l', 'k', 'vista'].includes(k)) return null;
+  const l = (sp.get('l') || '').trim().toLowerCase(), k = (sp.get('k') || '').trim(), v = (sp.get('vista') || 'salon').trim();
+  if (!/^[a-z0-9_-]{1,80}$/.test(l) || !/^[A-Za-z0-9_-]{4,80}$/.test(k) || !VISTAS_PANEL.includes(v)) return null;
+  return { qs: new URLSearchParams({ l, k, vista: v }).toString(), k };
+}
+async function traerPanel(qs, k) {
+  const r = await fetch(API + '?' + qs + '&f=json', { redirect: 'follow', headers: { accept: 'application/json' } });
+  if (!r.ok) throw new Error('Apps Script ' + r.status);
+  const o = await r.json(), html = o && o.html;
+  if (typeof html !== 'string' || !html) throw new Error('vacío');
+  return { html, valido: html.length > 5000 && html.includes(k) };
+}
+async function refrescarPanel(env, kv, qs, k, hAnterior) {
+  const { html, valido } = await traerPanel(qs, k);
+  if (!valido) { if (hAnterior !== undefined) await env.PAGINAS.delete(kv); return html; }
+  const h = await huella(html);
+  if (h !== hAnterior) await env.PAGINAS.put(kv, html, { metadata: { h, ts: Date.now() } });
+  return html;
+}
+async function panel(url, env, ctx) {
+  const c = canonPanel(url.searchParams);
+  if (!c) return json({ error: 'parametros' }, { 'x-nodelico-cache': 'no' });
+  const kv = 'k:' + (await huella(c.qs));
+  const { value, metadata } = await env.PAGINAS.getWithMetadata(kv, { cacheTtl: 30 });
+  if (value) {
+    const edad = Math.round((Date.now() - ((metadata && metadata.ts) || 0)) / 1000);
+    if (!(await marcaReciente('v:' + kv, DIEZ_MIN))) ctx.waitUntil(refrescarPanel(env, kv, c.qs, c.k, metadata && metadata.h).catch(() => {}));
+    return json({ html: value }, { 'x-nodelico-cache': 'si', 'x-nodelico-edad': String(edad) });
+  }
+  const html = await refrescarPanel(env, kv, c.qs, c.k, undefined);
+  await marcaReciente('v:' + kv, DIEZ_MIN);
   return json({ html }, { 'x-nodelico-cache': 'nueva' });
 }
 
@@ -217,9 +258,10 @@ export default {
     if (host === 'www.nodelico.com') return Response.redirect('https://nodelico.com' + u.pathname + u.search, 301);
     if (u.pathname === '/_n/push/clave') return json({ clave: (await vapid(env)).pub });
     if (u.pathname === '/_n/push' && req.method === 'POST') { try { return await empujar(req, env); } catch (e) { return json({ ok: false, error: 'fallo' }); } }
-    if (u.pathname === '/_n/pagina' || u.pathname === '/_n/refrescar') {
+    if (u.pathname === '/_n/pagina' || u.pathname === '/_n/refrescar' || u.pathname === '/_n/panel') {
       if (req.method === 'OPTIONS') return new Response(null, { headers: Object.assign({ 'access-control-allow-methods': 'GET' }, CORS) });
       try {
+        if (u.pathname === '/_n/panel') return await panel(u, env, ctx);
         return u.pathname === '/_n/pagina' ? await pagina(u, env, ctx) : await pedirRefresco(u, env, ctx);
       } catch (e) { return json({ error: 'fallo' }, { 'x-nodelico-cache': 'error' }); }
     }

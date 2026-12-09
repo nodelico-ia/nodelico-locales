@@ -66,24 +66,116 @@
       clearTimeout(t);
       if (aviso) aviso.innerHTML = '<b>No pudimos abrir la página</b><small>Revisá la conexión y probá de nuevo.</small><button onclick="location.reload()">Reintentar</button>';
     };
-    var pedido = esPublica(qs) ? rapido(qs).catch(function () { return directo(qs); }) : directo(qs);
-
-    if (opc && opc.recordar) {
-      var k = 'nl_pantalla:' + qs.toString(), vieja = leer(k);
-      if (vieja) {
-        setTimeout(function () { mostrar(vieja); }, 0);
-        pedido.then(function (nueva) {
-          if (nueva === vieja) return;
-          guardar(k, nueva);
-          // Una sola recarga cada 2 minutos, por las dudas.
-          var ult = +(leer('nl_recarga') || 0);
-          if (Date.now() - ult > 120000) { guardar('nl_recarga', String(Date.now())); location.reload(); }
-        }).catch(function () {});
-        return;
-      }
-      pedido = pedido.then(function (html) { guardar(k, html); return html; });
+    if (!(opc && opc.recordar)) {
+      (esPublica(qs) ? rapido(qs).catch(function () { return directo(qs); }) : directo(qs)).then(mostrar).catch(falla);
+      return;
     }
-    pedido.then(mostrar).catch(falla);
+    // Panel: muestra la pantalla guardada en este equipo; si no hay (equipo nuevo), la copia de Cloudflare (/_n/panel).
+    // En los dos casos pide la de Apps Script por detrás y, si cambió, la guarda y recarga una vez.
+    var k = 'nl_pantalla:' + qs.toString();
+    var fresca = directo(qs);
+    pantallaLeer(k).then(function (vieja) {
+      if (vieja) return { html: vieja, de: 'equipo' };
+      return panelRapido(qs).then(function (h) { return { html: h, de: 'borde' }; }, function () { return null; });
+    }).then(function (v) {
+      if (!v) { fresca.then(function (h) { pantallaGuardar(k, h); return h; }).then(mostrar).catch(falla); return; }
+      setTimeout(function () { mostrar(v.html); }, 0);
+      if (v.de === 'borde') pantallaGuardar(k, v.html);
+      fresca.then(function (nueva) {
+        if (nueva === v.html) return;
+        pantallaGuardar(k, nueva);
+        // Una sola recarga cada 2 minutos, por las dudas.
+        var ult = +(leer('nl_recarga') || 0);
+        if (Date.now() - ult > 120000) { guardar('nl_recarga', String(Date.now())); location.reload(); }
+      }).catch(function () {});
+    });
+  };
+
+  // Copia del panel en Cloudflare: solo con l, k y vista (salón o cocina).
+  function panelRapido(qs) {
+    var ok = !!(qs.get('l') && qs.get('k')) && /^(salon|cocina)?$/.test(qs.get('vista') || '');
+    qs.forEach(function (v, x) { if (!/^(l|k|vista)$/.test(x)) ok = false; });
+    if (!ok) return Promise.reject(new Error('no'));
+    return fetch(BORDE + '/_n/panel?' + qs.toString())
+      .then(function (r) { if (!r.ok) throw new Error('borde ' + r.status); return r.json(); })
+      .then(soloHtml);
+  }
+
+  // La pantalla del panel pesa cientos de KB: va al almacenamiento grande del navegador (Cache Storage), no a localStorage,
+  // que tiene 5 MB y se llenaba al abrir varios paneles (entonces no se guardaba y cada apertura esperaba a Google).
+  var CAJA = 'nl-pantallas-v1';
+  function urlDe(k) { return location.origin + '/__pantalla/' + encodeURIComponent(k); }
+  function pantallaLeer(k) {
+    var vieja = leer(k);
+    if (vieja) { // de la versión anterior: la pasa al almacenamiento grande y libera localStorage
+      pantallaGuardar(k, vieja).then(function (ok) { if (ok) try { localStorage.removeItem(k); } catch (e) {} });
+      return Promise.resolve(vieja);
+    }
+    if (!window.caches) return Promise.resolve(null);
+    return caches.open(CAJA).then(function (c) { return c.match(urlDe(k)); })
+      .then(function (r) { return r ? r.text() : null; }).catch(function () { return null; });
+  }
+  function pantallaGuardar(k, v) {
+    if (!window.caches) { guardar(k, v); return Promise.resolve(false); }
+    return caches.open(CAJA).then(function (c) {
+      return c.put(urlDe(k), new Response(v, { headers: { 'content-type': 'text/html; charset=utf-8' } }));
+    }).then(function () { return true; }, function () { guardar(k, v); return false; });
+  }
+
+  // Datos del panel al instante (turnos, clases, lavadero, alquileres; restaurantes ya lo hace solo).
+  // La primera lectura de cada pantalla al abrir sale de lo último guardado en este equipo y, por detrás, se pide a Apps Script.
+  // Si llegó algo distinto: en turnos se vuelve a dibujar; en los demás, si todavía no tocaste nada, se recarga
+  // (abre al instante con lo nuevo) y si ya estabas usando el panel aparece un aviso para actualizar.
+  // Las lecturas siguientes (refresco automático, después de un cambio) van siempre directo a Apps Script.
+  var DATOS_PRIMERA = { panel_agenda: 'cargar', panel_cl_semana: '', panel_lv_tablero: '', panel_aq_todo: '' };
+  window.nlDatosRapidos = function (slug) {
+    var f0 = window.fetch, usadas = {}, fresco = {}, tocado = false, CD = 'nl-datos-v1';
+    ['pointerdown', 'keydown'].forEach(function (ev) { addEventListener(ev, function () { tocado = true; }, true); });
+    var urlD = function (b) { return location.origin + '/__datos/' + encodeURIComponent(slug) + '/' + encodeURIComponent(b); };
+    var leerD = function (b) {
+      if (!window.caches) return Promise.resolve(null);
+      return caches.open(CD).then(function (c) { return c.match(urlD(b)); }).then(function (r) { return r ? r.text() : null; }).catch(function () { return null; });
+    };
+    var guardarD = function (b, t) {
+      if (window.caches) caches.open(CD).then(function (c) { return c.put(urlD(b), new Response(t, { headers: { 'content-type': 'application/json' } })); }).catch(function () {});
+    };
+    var resp = function (t) { return new Response(t, { status: 200, headers: { 'content-type': 'application/json' } }); };
+    var avisar = function () {
+      if (document.getElementById('nl-novedad')) return;
+      var d = document.createElement('button'); d.id = 'nl-novedad'; d.type = 'button';
+      d.textContent = 'Hay novedades · Actualizar';
+      d.setAttribute('style', 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));z-index:60;padding:11px 18px;border-radius:99px;border:0;background:#202327;color:#fff;font:600 14px/1 system-ui,-apple-system,sans-serif;box-shadow:0 10px 28px -10px rgba(0,0,0,.5);cursor:pointer');
+      d.onclick = function () { location.reload(); };
+      document.body.appendChild(d);
+    };
+    window.fetch = function (u, o) {
+      var b = o && o.method === 'POST' && typeof o.body === 'string' ? o.body : '', acc = '';
+      if (b && String(u).indexOf('script.google.com') >= 0) try { acc = String(JSON.parse(b).accion || ''); } catch (e) {}
+      if (acc && fresco[b]) { var ya = fresco[b]; delete fresco[b]; return Promise.resolve(resp(ya)); }
+      if (!acc || !Object.prototype.hasOwnProperty.call(DATOS_PRIMERA, acc) || usadas[b]) {
+        if (acc && usadas[b] === undefined) usadas[b] = 1;
+        return f0.apply(this, arguments).then(function (r) {
+          if (acc && Object.prototype.hasOwnProperty.call(DATOS_PRIMERA, acc) && r.ok) r.clone().text().then(function (t) { if (/"ok":true/.test(t)) guardarD(b, t); }).catch(function () {});
+          return r;
+        });
+      }
+      usadas[b] = 1;
+      var self = this, args = arguments;
+      return leerD(b).then(function (vieja) {
+        var red = f0.apply(self, args);
+        var fresca = red.then(function (r) { return r.clone().text().then(function (t) { if (r.ok && /"ok":true/.test(t)) guardarD(b, t); return { r: r, t: t }; }); });
+        if (!vieja) return fresca.then(function (x) { return x.r; });
+        fresca.then(function (x) {
+          if (!x.r.ok || x.t === vieja || !/"ok":true/.test(x.t)) return;
+          var hook = DATOS_PRIMERA[acc];
+          if (hook && typeof window[hook] === 'function') { fresco[b] = x.t; window[hook](); return; }
+          if (tocado) { avisar(); return; }
+          var ult = +(leer('nl_recarga_datos') || 0);
+          if (Date.now() - ult > 60000) { guardar('nl_recarga_datos', String(Date.now())); location.reload(); } else avisar();
+        }).catch(function () {});
+        return resp(vieja);
+      });
+    };
   };
 
   // Después de un cambio en el panel que se ve en la página pública (stock, plato del día, fotos, horarios…),
