@@ -22,6 +22,9 @@
   var q = new URLSearchParams(location.search);
   var INV = (q.get('inv') || '').trim(), ADMIN = (q.get('k') || '').trim();
   var BORRADOR = 'nl_alta_' + (INV || 'admin');
+  // Link personalizado por rubro (?r=lavadero): el formulario ya viene armado para ese rubro y se saltea el paso 1.
+  var RUBROS = window.NL_RUBROS || { buscar: function () { return null; } };
+  var FIJO = null;
   var S = { rubro: '', tipo: '', horario: {}, profes: [{ nombre: '', especialidad: '' }], clases: [{ clase: '', dias: '', hora: '', dur: '60', profe: '', cupo: '10' }] };
   var $ = function (id) { return document.getElementById(id); };
   var pasos = [].slice.call(document.querySelectorAll('.paso'));
@@ -29,19 +32,23 @@
   var actual = 'inicio';
 
   // ── Navegación ──
+  // Pasos que ve este negocio: sin el de rubro si vino en el link, sin la lista si es solo opiniones.
+  function visibles() { return orden.filter(function (p) { return !(p === 'rubro' && FIJO) && !(p === 'lista' && solo()); }); }
   function ir(nombre) {
     pasos.forEach(function (p) { p.hidden = p.getAttribute('data-paso') !== nombre; });
     actual = nombre;
-    var i = orden.indexOf(nombre), h = '';
-    for (var j = 1; j < orden.length; j++) h += '<i class="' + (i >= j ? 'on' : '') + '"></i>';
+    var vis = visibles(), i = vis.indexOf(nombre), h = '';
+    for (var j = 1; j < vis.length; j++) h += '<i class="' + (i >= j ? 'on' : '') + '"></i>';
     $('pasos').innerHTML = i > 0 ? h : '';
+    var eb = document.querySelector('[data-paso="' + nombre + '"] .eyebrow');
+    if (eb && i > 0) eb.textContent = 'Paso ' + i + ' de ' + (vis.length - 1) + (FIJO ? ' · ' + FIJO.t.replace('Opiniones y tarjeta', 'Opiniones') : '');
     if (nombre === 'revisar') pintarResumen();
     window.scrollTo(0, 0);
     guardarBorrador();
   }
   document.addEventListener('click', function (e) {
     var t = e.target.closest('[data-sig],[data-atras]'); if (!t) return;
-    var paso = function (d) { var i = orden.indexOf(actual) + d; if (orden[i] === 'lista' && solo()) i += d; return orden[Math.max(0, i)]; };
+    var paso = function (d) { var vis = visibles(), i = vis.indexOf(actual) + d; return vis[Math.max(0, Math.min(vis.length - 1, i))]; };
     if (t.hasAttribute('data-atras')) { ir(paso(-1)); return; }
     var err = validar(actual); if (err) { avisar(err); return; }
     ir(paso(1));
@@ -62,11 +69,50 @@
       $('estadoInv').className = 'nota ok';
       $('estadoInv').textContent = o.para ? 'Invitación para ' + o.para + '. ¡Bienvenido!' : 'Tu invitación está lista.';
       if (o.para && !$('nombre').value) $('nombre').value = o.para;
-      if (o.rubro && !S.rubro) elegirRubro(/turno|clase|yoga|pilates|gimnas|danza|idioma|cer[aá]mica|masaj|terap|pelu|est[eé]tica|u[ñn]as|spa|barber|cancha|complejo|p[aá]del|f[uú]tbol|lavadero|lava ?autos|car ?wash|detailing|alquiler|inmobiliari/i.test(o.rubro) ? 'turnos' : 'restaurante', /alquiler|inmobiliari/i.test(o.rubro) ? 'Administración de alquileres' : /lavadero|lava ?autos|car ?wash|detailing/i.test(o.rubro) ? 'Lavadero de autos' : /clase|yoga|pilates|gimnas|danza|idioma|cer[aá]mica/i.test(o.rubro) ? 'Clases / estudio' : /masaj|terap/i.test(o.rubro) ? 'Masajes / terapias' : /barber/i.test(o.rubro) ? 'Barbería' : (/cancha|complejo|p[aá]del|f[uú]tbol/i.test(o.rubro) ? 'Cancha / complejo' : (/vino|bodega|licorer|bebida/i.test(o.rubro) ? 'Vinoteca' : '')));
+      if (o.plan && PLAN_N[o.plan]) $('estadoInv').textContent += ' Tu plan: ' + PLAN_N[o.plan] + '.';
+      // El rubro del link manda; si no vino, el de la invitación (si es uno conocido, el formulario queda armado para ese rubro).
+      var ri = !FIJO && RUBROS.buscar(o.rubro);
+      if (ri && !/^restaurante$/i.test(o.rubro) || ri && !S.rubro) fijar(ri);
+      else if (o.rubro && !S.rubro) elegirRubro(/turno|clase|yoga|pilates|gimnas|danza|idioma|cer[aá]mica|masaj|terap|pelu|est[eé]tica|u[ñn]as|spa|barber|cancha|complejo|p[aá]del|f[uú]tbol|lavadero|lava ?autos|car ?wash|detailing|alquiler|inmobiliari/i.test(o.rubro) ? 'turnos' : 'restaurante', /alquiler|inmobiliari/i.test(o.rubro) ? 'Administración de alquileres' : /lavadero|lava ?autos|car ?wash|detailing/i.test(o.rubro) ? 'Lavadero de autos' : /clase|yoga|pilates|gimnas|danza|idioma|cer[aá]mica/i.test(o.rubro) ? 'Clases / estudio' : /masaj|terap/i.test(o.rubro) ? 'Masajes / terapias' : /barber/i.test(o.rubro) ? 'Barbería' : (/cancha|complejo|p[aá]del|f[uú]tbol/i.test(o.rubro) ? 'Cancha / complejo' : (/vino|bodega|licorer|bebida/i.test(o.rubro) ? 'Vinoteca' : '')));
       $('empezar').disabled = false;
     }).catch(function () { $('estadoInv').className = 'nota mal'; $('estadoInv').textContent = 'No pudimos revisar la invitación. Revisá la conexión y recargá.'; });
   }
-  $('empezar').onclick = function () { ir('rubro'); };
+  $('empezar').onclick = function () { ir(FIJO ? 'negocio' : 'rubro'); };
+  $('otroRubro').onclick = function () { soltar(); ir('rubro'); };
+
+  // ── Personalización por rubro ──
+  var PLAN_N = { pagina: 'Plan Página', n1: 'Nivel 1 · Recepcionista IA', n2: 'Nivel 2 · Agendador y CRM', n3: 'Nivel 3 · Reactivador', aq0: 'Propietario', aq1: 'Administración', aq2: 'Administración + IA', aq3: 'Inmobiliaria completa' };
+  var INICIO = { eyebrow: $('inicioEyebrow').textContent, h1: $('inicioTitulo').textContent, lead: $('saludo').textContent, title: document.title };
+  function colores(c) {
+    var r = document.documentElement.style;
+    document.documentElement.classList.toggle('rubro-fijo', !!c);
+    if (!c) { r.removeProperty('--acento'); r.removeProperty('--acento2'); r.removeProperty('--anillo'); return; }
+    var n = parseInt(c[0].slice(1), 16);
+    r.setProperty('--acento', c[0]); r.setProperty('--acento2', c[1]);
+    r.setProperty('--anillo', 'rgba(' + (n >> 16) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',.16)');
+  }
+  function fijar(x) {
+    FIJO = x;
+    elegirRubro(x.r, x.t);
+    colores(x.c);
+    $('inicioEyebrow').textContent = 'Alta · ' + (x.s === 'opiniones' ? 'Opiniones y tarjeta' : x.t);
+    $('inicioTitulo').textContent = 'Armemos la página y el panel de ' + x.tu;
+    $('saludo').textContent = x.lead + ' Al terminar te damos el link de tu página, el panel para atender y el QR para imprimir.';
+    document.title = 'Alta de ' + x.tu + ' · Nodelico';
+    $('nombre').placeholder = x.ph;
+    if (x.premio) $('fidelizacion_premio').placeholder = x.premio;
+    $('otroRubroCaja').hidden = false;
+    var alq = x.s === 'alquileres';
+    $('fidelizacion').closest('.tilde').hidden = alq;
+    if (alq) { $('fidelizacion').checked = false; sync(); }
+  }
+  function soltar() {
+    FIJO = null; colores(null);
+    $('inicioEyebrow').textContent = INICIO.eyebrow; $('inicioTitulo').textContent = INICIO.h1; $('saludo').textContent = INICIO.lead; document.title = INICIO.title;
+    $('nombre').placeholder = 'Como aparece en la puerta';
+    $('otroRubroCaja').hidden = true;
+    $('fidelizacion').closest('.tilde').hidden = false;
+  }
 
   // ── Rubro ──
   function elegirRubro(rubro, tipo) {
@@ -519,6 +565,8 @@
 
   // ── Arranque ──
   pintarProfes(); sync(); cargarBorrador(); sync();
+  var rLink = RUBROS.buscar(q.get('r'));
+  if (rLink) fijar(rLink);
   try {
     var listo = JSON.parse(localStorage.getItem('nl_alta_listo_' + (INV || 'admin')) || 'null');
     if (listo && listo.ok && INV) { mostrarListo(listo); return; }

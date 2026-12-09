@@ -52,8 +52,9 @@
   <div id="sinClave" class="nota mal" hidden>Falta el código de administrador en el link.</div>
   <div id="form">
     <label class="campo"><span>Nombre del negocio</span><input id="para" maxlength="80" placeholder="Ej.: Pizzería Don Ficticio"></label>
-    <label class="campo"><span>Rubro <i>opcional, lo deja elegido</i></span>
-      <select id="rubro"><option value="">Que elija el dueño</option><option>Restaurante</option><option>Peluquería</option><option>Estética</option><option>Barbería</option><option>Cancha / complejo</option><option>Lavadero de autos</option><option>Administración de alquileres</option><option>Clases / estudio</option><option>Masajes / terapias</option><option>Vinoteca</option></select></label>
+    <label class="campo"><span>Rubro</span>
+      <select id="rubro"><option value="">Que elija el dueño</option></select>
+      <small id="rubroAyuda">Con rubro, el link abre el alta armada para ese negocio: textos, colores, campos y ejemplos propios, sin tener que elegir el tipo.</small></label>
     <div class="plan" id="planNuevo"><span>Qué contrata</span><small class="nota">Cargando planes…</small></div>
     <label class="campo"><span>Nota interna <i>opcional</i></span><input id="notas" maxlength="200" placeholder="De dónde viene, qué paquete, etc."></label>
     <p class="error" id="error" hidden></p>
@@ -67,6 +68,7 @@
   </div>
 </main>
 <footer class="pie">Hecho por Nodelico</footer>
+<script src="rubros-alta.js?v=1"></script>
 <script>
 (function () {
   var API = 'https://script.google.com/macros/s/AKfycbx7qBAbwg5OuGm5tDULg-ppLI8558DyZEJayItlEAmviXvdeGHoxf6yCFvrkpmOX-AAfQ/exec';
@@ -74,7 +76,19 @@
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s || '').replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   if (!K) { $('sinClave').hidden = false; $('form').hidden = true; return; }
+  // Rubros del alta agrupados (rubros-alta.js). El valor es el tipo que se guarda; el link lleva ?r= con el código.
+  var RB = window.NL_RUBROS, grupos = {};
+  RB.lista.forEach(function (x) { (grupos[x.g] = grupos[x.g] || []).push(x); });
+  Object.keys(grupos).forEach(function (g) {
+    var og = document.createElement('optgroup'); og.label = g;
+    grupos[g].forEach(function (x) { var o = document.createElement('option'); o.value = x.t; o.textContent = x.t === 'Opiniones y tarjeta' ? 'Solo opiniones y tarjeta' : x.t; og.appendChild(o); });
+    $('rubro').appendChild(og);
+  });
+  // Pone el rubro en el link, antes del código, para que se lea: alta.html?r=lavadero&inv=…
+  var conRubro = function (link, x) { return x ? String(link).replace(/alta\.html\?/, 'alta.html?r=' + x.s + '&') : link; };
   $('probar').href = 'alta.html?k=' + encodeURIComponent(K);
+  // "Probar alta sin invitación" abre el alta del rubro elegido.
+  $('rubro').addEventListener('change', function () { var x = RB.buscar(this.value); $('probar').href = 'alta.html?' + (x ? 'r=' + x.s + '&' : '') + 'k=' + encodeURIComponent(K); });
   $('aDemo').href = 'generar-demo.html?k=' + encodeURIComponent(K);
   $('aAdmin').href = 'admin.html?k=' + encodeURIComponent(K);
   function api(o) { o.k = K; return fetch(API, { method: 'POST', body: JSON.stringify(o) }).then(function (r) { return r.json(); }); }
@@ -191,8 +205,11 @@
     api(pedido).then(function (o) {
       b.disabled = false;
       if (!o.ok) { $('error').textContent = o.error || 'No se pudo crear.'; $('error').hidden = false; return; }
-      $('link').href = o.link; $('link').textContent = o.link;
-      var txt = 'Hola! Te paso el link para armar la página de ' + ($('para').value.trim() || 'tu negocio') + ' con Nodelico. Te lleva 5 minutos: ' + o.link;
+      var rb = RB.buscar($('rubro').value), link = conRubro(o.link, rb);
+      $('link').href = link; $('link').textContent = link;
+      var txt = rb
+        ? 'Hola! Te paso el link para armar ' + rb.wa + ' de ' + ($('para').value.trim() || rb.tu) + ' con Nodelico. Te lleva 5 minutos: ' + link
+        : 'Hola! Te paso el link para armar la página de ' + ($('para').value.trim() || 'tu negocio') + ' con Nodelico. Te lleva 5 minutos: ' + link;
       $('wa').href = 'https://wa.me/?text=' + encodeURIComponent(txt);
       $('resultado').hidden = false; cargar();
     }).catch(function () { b.disabled = false; $('error').textContent = 'Se cortó la conexión.'; $('error').hidden = false; });
