@@ -533,7 +533,7 @@ alquileres = [
             ['Si contrataste el plan Propietario, el panel tiene solo cuatro pestañas: Propiedades, Cobros, Contratos y Reclamos. '
              'Tocá una propiedad y se abre su ficha con todo lo de esa propiedad.'],
             ['<b>Resumen:</b> inquilino, alquiler, lo que falta cobrar, servicios y reclamos abiertos.',
-             '<b>Contrato:</b> fechas, ajuste, depósito y el acceso del inquilino a la página. Desde acá ajustás el alquiler.',
+             '<b>Contrato:</b> fechas, ajuste, depósito y el acceso del inquilino a la página. Desde acá ajustás el alquiler por el índice o tocás <b>Cambiar alquiler</b> para poner otro monto a mano (por ejemplo, un arreglo de palabra), elegir desde qué mes rige y cambiar cómo se ajusta. Cada cambio queda anotado.',
              '<b>Pagos</b>, <b>Servicios</b>, <b>Reclamos</b> y <b>Gastos</b> de esa propiedad, con los mismos botones de siempre.'],
             None, pc('alq-duenio-ficha', 'La ficha de una propiedad, con sus pestañas.'), clase='ancha'),
         func('duenio-fotos', 'Fotos y videos de la entrega', 'Ficha de la propiedad · pestaña <b>Fotos y videos</b>',
@@ -619,6 +619,7 @@ pagina('alquileres.html', 'Guía del panel · Administración de alquileres',
        [('¿El inquilino tiene que bajarse una app?', 'No. Entra a tu página con su WhatsApp y el código del contrato (o, si sos propietario, con el usuario y la contraseña que le das desde Contratos). Si quiere, la guarda en la pantalla de inicio.'),
         ('¿Puedo consultar la deuda de AySA o Edesur con el número de cliente?', 'Las empresas no dan una forma pública de consultarla. Por eso el control es con las facturas por mail y los comprobantes del inquilino.'),
         ('¿El cobro con Mercado Pago tiene costo?', 'Mercado Pago cobra su comisión de siempre a tu cuenta. La plata va directo a vos: nosotros no la tocamos.'),
+        ('¿Puedo cambiar el alquiler aunque el contrato diga otra cosa?', 'Sí. En Contratos (o en la ficha de la propiedad) tocá Cambiar alquiler: ponés el monto, desde qué mes rige y el motivo. Los cobros sin pagar de ese mes en adelante pasan al monto nuevo.'),
         ('¿El propietario puede cambiar algo?', 'No. Su portal es solo para mirar. Si quiere cambiar algo, te escribe.')])
 
 # ═══════════════════════════════ ÍNDICE ═══════════════════════════════

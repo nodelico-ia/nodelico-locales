@@ -234,7 +234,7 @@ function dnPanelJs_() {
     var p = F.prop, c = vigente(), sp = F.servicios.filter(function (s) { return s.estado === 'Pendiente' || s.estado === 'Con deuda'; }).length, ra = abiertos(), ult = F.cobros[0];
     var h = '<div class="fi-grid">' +
       '<div class="fi-c"><small>Inquilino</small><b>' + (c ? esc(c.inq) : 'Sin inquilino') + '</b><em>' + (c ? (c.acceso ? 'Entra a la página con el usuario ' + esc(c.usu) : 'Todavía sin acceso a la página') : 'No hay un contrato vigente') + '</em>' + (c ? '<button class="lk" data-ir="contrato">Ver contrato</button>' : '<button class="lk" id="fi-nc">Cargar contrato</button>') + '</div>' +
-      '<div class="fi-c"><small>Alquiler</small><b>' + (c ? plata(c.alq) : p.pedido ? plata(p.pedido) : '—') + '</b><em>' + (c ? (c.prox ? (c.ajusteYa ? 'Ajusta el ' : 'Próximo ajuste ') + esc(c.prox) + ' (' + esc(c.ajuste) + ')' : 'Sin ajuste') : p.pedido ? 'Precio pedido' : '&nbsp;') + '</em></div>' +
+      '<div class="fi-c"><small>Alquiler</small><b>' + (c ? plata(c.alq) : p.pedido ? plata(p.pedido) : '—') + '</b><em>' + (c ? (c.prox ? (c.ajusteYa ? 'Ajusta el ' : 'Próximo ajuste ') + esc(c.prox) + ' (' + esc(c.ajuste) + ')' : 'Sin ajuste') : p.pedido ? 'Precio pedido' : '&nbsp;') + '</em>' + (c && !c.vencido ? '<button class="lk" data-pr="' + esc(c.id) + '">Cambiar alquiler</button>' : '') + '</div>' +
       '<div class="fi-c' + (F.deuda ? ' bad' : ' ok') + '"><small>Falta cobrar</small><b>' + plata(F.deuda) + '</b><em>' + (ult ? 'Último: ' + esc(ult.mesTxt) + ' · ' + esc(ult.est === 'Informado' ? 'avisó que pagó' : ult.est.toLowerCase()) : 'Todavía no hay cobros') + '</em><button class="lk" data-ir="pagos">Ver pagos</button></div>' +
       '<div class="fi-c"><small>Contrato</small><b>' + (c ? esc(c.ini) + ' al ' + esc(c.fin) : '—') + '</b><em>' + (c ? (c.vencido ? 'Terminó' : c.diasFin <= 90 ? 'Termina en ' + c.diasFin + ' días' : 'Vigente') : '&nbsp;') + '</em></div>' +
       '<div class="fi-c' + (sp ? ' bad' : '') + '"><small>Servicios de ' + esc(F.mesTxt) + '</small><b>' + (F.servicios.length ? (sp ? sp + ' sin pagar' : 'Al día') : 'Sin cargar') + '</b><em>' + F.servicios.length + (F.servicios.length === 1 ? ' servicio cargado' : ' servicios cargados') + '</em><button class="lk" data-ir="servicios">Ver servicios</button></div>' +
@@ -244,6 +244,7 @@ function dnPanelJs_() {
       (p.exp ? '<div><span>Expensas</span><b>' + plata(p.exp) + '</b></div>' : '') + (p.desc ? '<div><span>Descripción</span><b style="font-weight:500;max-width:70%">' + esc(p.desc) + '</b></div>' : '') + '</div>';
     $('#fi-c').innerHTML = h;
     $('#fi-c').querySelectorAll('[data-ir]').forEach(function (b) { b.onclick = function () { ir(b.dataset.ir); }; });
+    $('#fi-c').querySelectorAll('[data-pr]').forEach(function (b) { b.onclick = function () { X.precio(b.dataset.pr); }; });
     if ($('#fi-nc')) $('#fi-nc').onclick = function () { X.nuevoContrato(F.prop.id); };
     $('#fi-est').onchange = function () { api({ accion: 'panel_aq_prop', id: F.prop.id, estado: this.value }).then(function () { X.cargar(); }); };
   }
@@ -252,18 +253,19 @@ function dnPanelJs_() {
     var c = vigente(), otros = F.contratos.filter(function (x) { return x !== c; }), h = '';
     if (!c) h = '<div class="tabla"><div class="vacio">Esta propiedad no tiene un contrato vigente.<div style="margin-top:12px"><button class="btn" id="fi-nc">+ Cargar contrato</button></div></div></div>';
     else h = '<div class="fi-bar"><p>' + (c.vencido ? '<span class="tag bad">Terminó</span> ' : c.vence ? '<span class="tag warn">Vence pronto</span> ' : '') + (c.ajusteYa ? '<span class="tag warn">Ajusta ' + esc(c.prox) + '</span> ' : '') + 'Contrato ' + esc(c.id) + ' con ' + esc(c.inq) + '.</p><div class="fi-pasos" style="margin:0">' +
-      (c.prox ? '<button class="btn chico' + (c.ajusteYa ? '' : ' sec') + '" id="fi-aj">Ajustar alquiler</button>' : '') + '<button class="btn chico sec" id="fi-ac">' + (c.acceso ? 'Nueva contraseña' : 'Dar acceso a la página') + '</button></div></div>' +
+      (c.prox ? '<button class="btn chico' + (c.ajusteYa ? '' : ' sec') + '" id="fi-aj">Ajustar por ' + esc(c.ajuste) + '</button>' : '') + '<button class="btn chico sec" id="fi-pr">Cambiar alquiler</button><button class="btn chico sec" id="fi-ac">' + (c.acceso ? 'Nueva contraseña' : 'Dar acceso a la página') + '</button></div></div>' +
       '<div class="fi-dat"><div><span>Inquilino</span><b>' + esc(c.inq) + '</b></div>' + (c.wa ? '<div><span>WhatsApp</span><b><a style="color:var(--acc);text-decoration:underline" target="_blank" rel="noopener" href="' + waL(c.wa) + '">+' + esc(c.wa) + '</a></b></div>' : '') + (c.email ? '<div><span>Mail</span><b>' + esc(c.email) + '</b></div>' : '') +
       '<div><span>Vigencia</span><b>' + esc(c.ini) + ' al ' + esc(c.fin) + '</b></div><div><span>Alquiler</span><b>' + plata(c.alq) + (c.exp ? ' + ' + plata(c.exp) + ' de expensas' : '') + '</b></div>' +
       '<div><span>Ajuste</span><b>' + esc(c.ajuste) + (c.cada ? ' cada ' + c.cada + ' meses' : '') + (c.prox ? ' · próximo ' + esc(c.prox) : '') + '</b></div><div><span>Día de pago</span><b>' + c.dia + ' de cada mes' + (c.rec ? ' · recargo ' + String(c.rec).replace('.', ',') + '% por día' : '') + '</b></div>' +
       (c.dep ? '<div><span>Depósito</span><b>' + plata(c.dep) + '</b></div>' : '') + '<div><span>Acceso del inquilino</span><b>' + (c.acceso ? 'Usuario ' + esc(c.usu) : 'Sin acceso') + '</b></div>' +
-      (c.notas ? '<div><span>Notas</span><b style="font-weight:500;white-space:pre-line;max-width:70%">' + esc(c.notas) + '</b></div>' : '') + '</div>' +
+      (c.notas ? '<div><span>Cambios y notas</span><b style="font-weight:500;white-space:pre-line;max-width:70%">' + esc(c.notas) + '</b></div>' : '') + '</div>' +
       '<div class="ev-sube" style="margin-top:12px"><div><b>Estado de la propiedad al entregarla</b><small>' + (F.ev.length ? F.ev.length + ' fotos y videos guardados.' : 'Subí fotos y videos de cada ambiente: si después pasa algo, tenés la evidencia con fecha.') + '</small></div><div class="bts"><button class="btn chico acc" data-ir="fotos">' + (F.ev.length ? 'Ver o sumar' : 'Subir fotos y videos') + '</button></div></div>';
     if (otros.length) h += '<h4 style="margin:18px 0 8px;font-size:13px;color:var(--mut);text-transform:uppercase;letter-spacing:.08em">Contratos anteriores</h4><div class="tabla">' + otros.map(function (o) {
       return '<div class="f rcl"><div><b>' + esc(o.inq) + '</b><small>' + esc(o.ini) + ' al ' + esc(o.fin) + '</small></div><div>' + plata(o.alq) + '</div><div class="c3"><span class="tag">' + esc(o.estado) + '</span></div><div></div></div>'; }).join('') + '</div>';
     $('#fi-c').innerHTML = h;
     if ($('#fi-nc')) $('#fi-nc').onclick = function () { X.nuevoContrato(F.prop.id); };
     if ($('#fi-aj')) $('#fi-aj').onclick = function () { X.ajuste(c.id); };
+    if ($('#fi-pr')) $('#fi-pr').onclick = function () { X.precio(c.id); };
     if ($('#fi-ac')) $('#fi-ac').onclick = function () { X.acceso(c.id); };
     $('#fi-c').querySelectorAll('[data-ir]').forEach(function (b) { b.onclick = function () { ir(b.dataset.ir); }; });
   }

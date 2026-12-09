@@ -113,14 +113,16 @@ function aqGenerar_(ss, D, mes) {
   const ya = {}; aqCobros_(ss).forEach(c => ya[c.id] = 1);
   const ini = mes + '-01', fin = aqSumarMeses_(ini, 1);
   let n = 0;
-  aqContratos_(ss, D).forEach(c => {
-    if (!c.vigente || !c.alq || (c.ini && c.ini >= fin) || (c.fin && c.fin < ini)) return;
-    const id = 'A-' + c.id + '-' + mes; if (ya[id]) return;
-    nlAgregar_(ss, 'Cobros alquiler', { ID: id, Mes: "'" + mes, Contrato: c.id, Propiedad: c.dir, Inquilino: c.inq, Alquiler: c.alq, Expensas: c.exp || 0, Otros: 0, Total: c.alq + (c.exp || 0),
-      Vence: aqDdmm_(mes + '-' + ('0' + c.dia).slice(-2)), Estado: 'Pendiente' }, 'ID');
-    n++;
-  });
+  aqContratos_(ss, D).forEach(c => { if (aqGenerarUno_(ss, c, mes, ya)) n++; });
   return n;
+}
+function aqGenerarUno_(ss, c, mes, ya) {
+  const ini = mes + '-01', fin = aqSumarMeses_(ini, 1);
+  if (!c.vigente || !c.alq || (c.ini && c.ini >= fin) || (c.fin && c.fin < ini)) return false;
+  const id = 'A-' + c.id + '-' + mes; if (ya[id]) return false;
+  nlAgregar_(ss, 'Cobros alquiler', { ID: id, Mes: "'" + mes, Contrato: c.id, Propiedad: c.dir, Inquilino: c.inq, Alquiler: c.alq, Expensas: c.exp || 0, Otros: 0, Total: c.alq + (c.exp || 0),
+    Vence: aqDdmm_(mes + '-' + ('0' + c.dia).slice(-2)), Estado: 'Pendiente' }, 'ID');
+  ya[id] = 1; return true;
 }
 
 // ── Router ──
@@ -293,6 +295,35 @@ function aqPanel_(accion, b, T, ss, D, L) {
     const cb = aqCobros_(ss).find(x => x.con === c.id && x.mes === aqMes_(desde) && !/pagado|parcial/i.test(x.estado));
     if (cb) nlActualizar_(ss, 'Cobros alquiler', 'ID', { ID: cb.id, Alquiler: nuevo, Total: nuevo + cb.exp + cb.otros }, false);
     return { ok: true, nuevo };
+  }
+  // Cambiar el alquiler a mano (arreglo de palabra, monto distinto al del índice, cambio de expensas o de cómo se ajusta).
+  if (accion === 'panel_aq_precio') {
+    const c = aqContratos_(ss, D).find(x => x.id === String(b.id || '')); if (!c) return { ok: false, error: 'No encontramos ese contrato.' };
+    const alq = aqPlata_(b.alq); if (!(alq >= 1000 && alq < 1e9)) return { ok: false, error: 'Poné el nuevo alquiler por mes.' };
+    const exp = String(b.exp == null ? '' : b.exp).trim() === '' ? c.exp : aqPlata_(b.exp);
+    const mesHoy = aqMes_(hoy), desde = /^\d{4}-\d{2}$/.test(String(b.desde || '')) ? String(b.desde) : mesHoy;
+    if (desde < mesHoy || desde > aqMes_(aqSumarMeses_(hoy, 12))) return { ok: false, error: 'Elegí desde qué mes rige.' };
+    const o = { ID: c.id, Alquiler: alq, Expensas: exp || '' };
+    let aj = c.ajuste, cada = c.cada;
+    if (b.ajuste !== undefined && AQ_AJUSTES.indexOf(String(b.ajuste)) >= 0) { aj = String(b.ajuste); cada = /sin ajuste/i.test(aj) ? 0 : (tuNum_(b.cada) || c.cada || 3); o.Ajuste = aj; o['Cada (meses)'] = cada || ''; }
+    // Si cuenta como el ajuste que tocaba, el próximo se calcula desde esa fecha.
+    if (b.cuenta && c.prox) o['Último ajuste'] = aqDdmm_(c.prox);
+    const cambio = [];
+    if (alq !== c.alq) cambio.push('alquiler ' + tuPlata_(c.alq) + ' → ' + tuPlata_(alq));
+    if ((exp || 0) !== (c.exp || 0)) cambio.push('expensas ' + tuPlata_(c.exp || 0) + ' → ' + tuPlata_(exp || 0));
+    if (aj !== c.ajuste || (cada || 0) !== (c.cada || 0)) cambio.push('ajuste ' + aj + (cada ? ' cada ' + cada + ' meses' : ''));
+    if (!cambio.length && !o['Último ajuste']) return { ok: false, error: 'No cambiaste nada.' };
+    const motivo = aqTxt_(b.motivo, 120), MS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'], desdeTxt = MS[+desde.slice(5) - 1] + ' ' + desde.slice(0, 4);
+    o.Notas = (c.notas ? c.notas + '\n' : '') + aqDdmm_(hoy) + ': cambio a mano · ' + (cambio.join(' · ') || 'cuenta como ajuste') + ' desde ' + desdeTxt + (o['Último ajuste'] ? ' (cuenta como el ajuste del ' + aqDdmm_(c.prox) + ')' : '') + (motivo ? ' · ' + motivo : '');
+    // Los meses anteriores a «desde» que todavía no se generaron quedan con el monto viejo.
+    const ya = {}; aqCobros_(ss).forEach(x => ya[x.id] = 1);
+    for (let m = mesHoy; m < desde; m = aqMes_(aqSumarMeses_(m + '-01', 1))) aqGenerarUno_(ss, c, m, ya);
+    nlActualizar_(ss, 'Contratos', 'ID', o, false);
+    // Los cobros ya generados desde ese mes y sin pagar pasan al monto nuevo.
+    let n = 0;
+    aqCobros_(ss).filter(x => x.con === c.id && x.mes >= desde && !/pagado|parcial/i.test(x.estado)).forEach(x => {
+      nlActualizar_(ss, 'Cobros alquiler', 'ID', { ID: x.id, Alquiler: alq, Expensas: exp || 0, Total: alq + (exp || 0) + x.otros }, false); n++; });
+    return { ok: true, alq, exp: exp || 0, desde, desdeTxt, cobros: n };
   }
   if (accion === 'panel_aq_reclamo') {
     const r = aqReclamos_(ss).find(x => x.id === String(b.id || '')); if (!r) return { ok: false, error: 'No encontramos ese reclamo.' };
@@ -792,9 +823,10 @@ function aqPanelJs_() {
       return '<div class="f con"><div><b>' + esc(c.dir) + '</b><small>' + esc(c.inq) + (DU ? (c.acceso ? ' · usuario ' + esc(c.usu) : ' · sin acceso a la página') : ' · código ' + esc(c.cod || '—')) + '</small></div><div><b>' + plata(c.alq) + '</b><small>' + (c.exp ? '+ ' + plata(c.exp) + ' exp.' : 'día ' + c.dia) + '</small></div>' +
         '<div class="c3">' + esc(c.ajuste) + (c.cada ? ' cada ' + c.cada + ' m' : '') + (c.prox ? '<small>' + (c.ajusteYa ? '<span class="tag warn">Ajusta ' + esc(c.prox) + '</span>' : 'próximo ' + esc(c.prox)) + '</small>' : '') + '</div>' +
         '<div class="c4">' + esc(c.ini) + ' al ' + esc(c.fin) + '<small>' + (c.vencido ? '<span class="tag bad">Terminó</span>' : c.vence ? '<span class="tag warn">Vence pronto</span>' : esc(c.estado)) + '</small></div>' +
-        '<div class="ac">' + (DU && /vigente/i.test(c.estado) ? '<button class="' + (c.acceso ? '' : 'pri') + '" data-acc="' + esc(c.id) + '">' + (c.acceso ? 'Nueva contraseña' : 'Dar acceso') + '</button>' : '') + (c.prox ? '<button class="' + (c.ajusteYa ? 'pri' : '') + '" data-aj="' + esc(c.id) + '">Ajustar</button>' : '') + (c.wa ? '<a target="_blank" rel="noopener" href="' + wa(c.wa) + '">Inquilino</a>' : '') + (c.waD ? '<a target="_blank" rel="noopener" href="' + wa(c.waD) + '">Dueño</a>' : '') + '</div></div>';
+        '<div class="ac">' + (DU && /vigente/i.test(c.estado) ? '<button class="' + (c.acceso ? '' : 'pri') + '" data-acc="' + esc(c.id) + '">' + (c.acceso ? 'Nueva contraseña' : 'Dar acceso') + '</button>' : '') + (c.prox ? '<button class="' + (c.ajusteYa ? 'pri' : '') + '" data-aj="' + esc(c.id) + '">Ajustar</button>' : '') + (/vigente/i.test(c.estado) ? '<button data-pr="' + esc(c.id) + '">Cambiar alquiler</button>' : '') + (c.wa ? '<a target="_blank" rel="noopener" href="' + wa(c.wa) + '">Inquilino</a>' : '') + (c.waD ? '<a target="_blank" rel="noopener" href="' + wa(c.waD) + '">Dueño</a>' : '') + '</div></div>';
     }).join('') : '<div class="vacio">Todavía no hay contratos. Tocá «+ Contrato» para cargar el primero.</div>') + '</div>';
     document.querySelectorAll('[data-aj]').forEach(function (b) { b.onclick = function () { ajuste(b.dataset.aj); }; });
+    document.querySelectorAll('[data-pr]').forEach(function (b) { b.onclick = function () { precio(b.dataset.pr); }; });
     document.querySelectorAll('[data-acc]').forEach(function (b) { b.onclick = function () { acceso(b.dataset.acc); }; });
     $('#b-con').onclick = nuevoContrato;
   }
@@ -874,7 +906,9 @@ function aqPanelJs_() {
     hoja('<h3>Ajustar alquiler</h3><div class="sub">' + esc(c.dir) + ' · ' + esc(c.ajuste) + (c.cada ? ' cada ' + c.cada + ' meses' : '') + ' · desde ' + esc(c.prox) + '</div>' +
       '<div class="res"><div><span>Alquiler actual</span><b>' + plata(c.alq) + '</b></div><div><span>Nuevo</span><b id="a-n">—</b></div></div>' +
       '<div class="campo"><span>Aumento (%)</span><input id="a-p" inputmode="decimal" placeholder="Ej.: 18,4"><small>' + (link ? 'Sacalo de la variación del índice en el período (<a href="' + link + '" target="_blank" rel="noopener" style="text-decoration:underline">ver ' + esc(c.ajuste) + '</a>). ' : '') + 'Se redondea a los $100.</small></div>' +
-      '<button class="btn full" id="a-ok">Aplicar ajuste</button><div class="err" id="a-err"></div>');
+      '<button class="btn full" id="a-ok">Aplicar ajuste</button><div class="err" id="a-err"></div>' +
+      '<button class="btn full sec" style="margin-top:8px" id="a-mano">Acordamos otro monto: ponerlo a mano</button>');
+    $('#a-mano').onclick = function () { var p = parseFloat(($('#a-p').value || '').replace(',', '.')); precio(id, p ? Math.round(c.alq * (1 + p / 100) / 100) * 100 : 0, true); };
     $('#a-p').oninput = function () { var p = parseFloat(this.value.replace(',', '.')); $('#a-n').textContent = p ? plata(Math.round(c.alq * (1 + p / 100) / 100) * 100) : '—'; };
     if (/icl|ipc/i.test(c.ajuste)) {
       $('#a-p').placeholder = 'Calculando con el ' + c.ajuste + '…';
@@ -888,6 +922,36 @@ function aqPanelJs_() {
       var t = 'Hola ' + c.inq.split(' ')[0] + ', te escribo de ' + R.cfg.nombre + '. Según el contrato, desde el ' + c.prox + ' el alquiler de ' + c.dir + ' se ajusta por ' + c.ajuste + ' y pasa a ' + plata(x.nuevo) + '. Cualquier duda, escribinos.';
       hoja('<h3>Ajuste aplicado</h3><div class="sub">Nuevo alquiler: ' + plata(x.nuevo) + '. Quedó anotado en el contrato.</div>' + (c.wa ? '<a class="btn full" target="_blank" rel="noopener" href="' + wa(c.wa, t) + '">Avisar al inquilino por WhatsApp</a>' : '') + '<button class="btn full sec" style="margin-top:8px" data-cerrar>Listo</button>');
       cargar(); }); };
+  }
+  // Cambiar el alquiler a mano: arreglo de palabra, otro monto que el del índice, expensas o cómo se ajusta.
+  function precio(id, sugerido, comoAjuste) {
+    var c = R.contratos.filter(function (x) { return x.id === id; })[0]; if (!c) return;
+    var MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+    var h = String(R.hoy || '').split('/'), y = +h[2], m = +h[1], meses = [];
+    for (var i = 0; i < 4; i++) { var mm = m + i, yy = y + Math.floor((mm - 1) / 12); mm = (mm - 1) % 12 + 1; meses.push([yy + '-' + ('0' + mm).slice(-2), (i === 0 ? 'Este mes (' : i === 1 ? 'El mes que viene (' : '') + MESES[mm - 1] + (i < 2 ? ')' : ' ' + yy)]); }
+    // Si el ajuste es en el mes que viene, por defecto rige desde ahí.
+    var pi = c.proxIso && c.ajusteYa ? c.proxIso.slice(0, 7) : meses[0][0];
+    hoja('<h3>Cambiar alquiler</h3><div class="sub">' + esc(c.dir) + ' · ' + esc(c.inq) + '. Para un arreglo de palabra o si acordaron un monto distinto al del índice.</div>' +
+      '<div class="res"><div><span>Alquiler actual</span><b>' + plata(c.alq) + (c.exp ? ' + ' + plata(c.exp) + ' exp.' : '') + '</b></div></div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div class="campo"><span>Nuevo alquiler</span><input id="pr-a" inputmode="numeric" placeholder="$" value="' + (sugerido || c.alq) + '"></div><div class="campo"><span>Expensas</span><input id="pr-x" inputmode="numeric" placeholder="$ (opcional)" value="' + (c.exp || '') + '"></div></div>' +
+      '<div class="campo"><span>Desde</span><select id="pr-d">' + meses.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === pi ? ' selected' : '') + '>' + esc(x[1]) + '</option>'; }).join('') + '</select><small>Los cobros de ese mes en adelante que no estén pagos pasan al monto nuevo. Los anteriores quedan como estaban.</small></div>' +
+      (c.prox ? '<label style="display:flex;gap:8px;align-items:center;font-size:13.5px;margin-bottom:14px"><input type="checkbox" id="pr-cu" style="width:18px;height:18px"' + (comoAjuste || c.ajusteYa ? ' checked' : '') + '> Cuenta como el ajuste del ' + esc(c.prox) + ' (el próximo se calcula desde ahí)</label>' : '') +
+      '<details style="margin-bottom:12px"><summary style="cursor:pointer;font-size:13.5px;color:var(--mut)">Cambiar cómo se ajusta</summary><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px"><div class="campo"><span>Ajuste</span><select id="pr-aj">' + D.ajustes.map(function (a) { return '<option' + (a === c.ajuste ? ' selected' : '') + '>' + esc(a) + '</option>'; }).join('') + '</select></div><div class="campo"><span>Cada (meses)</span><input id="pr-c" inputmode="numeric" value="' + (c.cada || 3) + '"></div></div></details>' +
+      '<div class="campo"><span>Motivo <i style="font-style:normal;color:var(--mut);font-weight:400">opcional, queda anotado en el contrato</i></span><input id="pr-m" maxlength="120" placeholder="Ej.: arreglo de palabra con el inquilino"></div>' +
+      '<button class="btn full" id="pr-ok">Guardar alquiler</button><div class="err" id="pr-err"></div>');
+    $('#pr-aj').onchange = function () { $('#pr-c').disabled = this.value === 'Sin ajuste'; }; $('#pr-aj').onchange();
+    $('#pr-ok').onclick = function () {
+      var b = this; b.disabled = true; $('#pr-err').textContent = '';
+      var q = { accion: 'panel_aq_precio', id: id, alq: $('#pr-a').value, exp: $('#pr-x').value, desde: $('#pr-d').value, motivo: $('#pr-m').value, cuenta: !!($('#pr-cu') && $('#pr-cu').checked) };
+      if ($('#pr-aj').value !== c.ajuste || (+$('#pr-c').value || 0) !== (c.cada || 0)) { q.ajuste = $('#pr-aj').value; q.cada = $('#pr-c').value; }
+      api(q).then(function (x) {
+        b.disabled = false; if (!x.ok) { $('#pr-err').textContent = x.error; return; }
+        var t = 'Hola ' + c.inq.split(' ')[0] + ', te escribo de ' + R.cfg.nombre + '. Como quedamos, desde ' + x.desdeTxt + ' el alquiler de ' + c.dir + ' pasa a ' + plata(x.alq) + (x.exp ? ' más ' + plata(x.exp) + ' de expensas' : '') + '. Cualquier duda, escribime.';
+        hoja('<h3>Alquiler actualizado</h3><div class="sub">Desde ' + esc(x.desdeTxt) + ': ' + plata(x.alq) + (x.exp ? ' + ' + plata(x.exp) + ' de expensas' : '') + '. Quedó anotado en el contrato' + (x.cobros ? ' y se actualizaron ' + x.cobros + (x.cobros === 1 ? ' cobro sin pagar' : ' cobros sin pagar') : '') + '.</div>' +
+          (c.wa ? '<a class="btn full" target="_blank" rel="noopener" href="' + wa(c.wa, t) + '">Avisar al inquilino por WhatsApp</a>' : '') + '<button class="btn full sec" style="margin-top:8px" data-cerrar>Listo</button>');
+        cargar(function () { if (AQX.refrescar) AQX.refrescar(mostrar); });
+      }).catch(function () { b.disabled = false; $('#pr-err').textContent = 'No pudimos guardarlo. Probá de nuevo.'; });
+    };
   }
   function props() {
     if (AQX.pintarFicha && AQX.pintarFicha()) return; // propietario con una propiedad abierta: se ve su ficha
@@ -1011,7 +1075,7 @@ function aqPanelJs_() {
   }
   var AQX = window.AQX = { tabs: {}, api: api, hoja: hoja, cerrar: cerrar, esc: esc, plata: plata, wa: wa, cargar: cargar,
     R: function () { return R; }, mes: function () { return mes; }, ir: function (t) { tab = t; mostrar(); }, mostrar: function () { mostrar(); },
-    pago: pago, recibo: recibo, ajuste: ajuste, acceso: acceso, reclamo: reclamo, nuevoContrato: nuevoContrato, gasto: gasto, comprobante: comprobante, tagEst: tagEst, tagR: tagR, tagS: tagS };
+    pago: pago, recibo: recibo, ajuste: ajuste, precio: precio, acceso: acceso, reclamo: reclamo, nuevoContrato: nuevoContrato, gasto: gasto, comprobante: comprobante, tagEst: tagEst, tagR: tagR, tagS: tagS };
   setTimeout(cargar, 0);
   setInterval(function () { if (!document.hidden && !$('#hoja').classList.contains('on')) cargar(); }, 120000);
 }

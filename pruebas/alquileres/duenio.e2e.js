@@ -105,6 +105,16 @@ assert(!/=>|\blet\b|\bconst\b|`/.test(ctx.dnPanelJs_.toString()), 'el código de
     await pg.click('#fi-tabs [data-ft="' + t + '"]'); await pg.waitForTimeout(150);
     assert.match(await pg.$eval('#fi-c', e => e.innerText), re, t); await foto(n);
   }
+  // Cambiar el alquiler a mano desde la ficha (arreglo de palabra).
+  await pg.click('#fi-tabs [data-ft="contrato"]'); await pg.click('#fi-pr'); await pg.waitForSelector('#pr-a');
+  await pg.fill('#pr-a', '640000'); await pg.fill('#pr-m', 'Arreglo de palabra'); await pg.click('#pr-aj >> xpath=ancestor::details >> summary');
+  await foto('16-cambiar-alquiler');
+  await pg.click('#pr-ok'); await pg.waitForSelector('#hoja-c >> text=Alquiler actualizado');
+  assert.match(await pg.$eval('#hoja-c', e => e.innerText), /\$\s?640\.000/); await foto('17-alquiler-actualizado');
+  await pg.click('#hoja [data-cerrar]'); await pg.waitForTimeout(600);
+  assert.match(await pg.$eval('#fi-c', e => e.innerText), /640\.000[\s\S]*cambio a mano/i, 'la ficha muestra el monto nuevo y el historial');
+  await foto('18-contrato-con-historial');
+  await pg.click('#fi-tabs [data-ft="resumen"]'); await pg.waitForSelector('#fi-c [data-pr]');
   // Registrar pago desde la ficha → recibo.
   await pg.click('#fi-tabs [data-ft="pagos"]'); await pg.click('[data-pg="A-C01-' + mes + '"]'); await pg.waitForSelector('#p-ok');
   await pg.click('#p-ok'); await pg.waitForSelector('#r-imp'); assert.match(await pg.$eval('#hoja-c', e => e.innerText), /Recibo R-00002/);
