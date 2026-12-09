@@ -6,7 +6,7 @@
 <title>Alta de tu negocio · Nodelico</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="alta.css?v=6">
+<link rel="stylesheet" href="alta.css?v=7">
 </head>
 <body>
 <header class="top">
@@ -16,11 +16,12 @@
 
 <main id="app">
   <section class="paso" data-paso="inicio">
-    <p class="eyebrow">Alta</p>
-    <h1>Armemos tu página y tu panel</h1>
+    <p class="eyebrow" id="inicioEyebrow">Alta</p>
+    <h1 id="inicioTitulo">Armemos tu página y tu panel</h1>
     <p class="lead" id="saludo">Te lleva unos 5 minutos. Al terminar te damos el link de tu página, el panel para atender y el QR para imprimir.</p>
     <div class="nota" id="estadoInv">Revisando tu invitación…</div>
     <div class="acciones"><button class="btn" id="empezar" disabled>Empezar</button></div>
+    <p class="otro-rubro" id="otroRubroCaja" hidden>¿Tu negocio es de otro rubro? <button type="button" class="link" id="otroRubro">Elegilo acá</button></p>
   </section>
 
   <section class="paso" data-paso="rubro" hidden>
@@ -188,5 +189,6 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="cartel.js?v=1"></script>
-<script src="alta.js?v=9"></script>
+<script src="rubros-alta.js?v=1"></script>
+<script src="alta.js?v=10"></script>
 </body></html>

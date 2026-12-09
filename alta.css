@@ -22,7 +22,7 @@ h2{margin:28px 0 6px;font-size:18px;font-weight:600}
 .campo small{display:block;margin-top:5px;font-size:12px;color:var(--suave)}
 input,select,textarea{width:100%;padding:12px 13px;border:1px solid var(--linea);border-radius:10px;background:var(--campo);color:var(--tinta);font:inherit;font-size:16px;outline:none;transition:border-color .15s,box-shadow .15s}
 textarea{resize:vertical;min-height:180px;line-height:1.5}
-input:focus,select:focus,textarea:focus{border-color:var(--acento);box-shadow:0 0 0 3px rgba(200,85,61,.14)}
+input:focus,select:focus,textarea:focus{border-color:var(--acento);box-shadow:0 0 0 3px var(--anillo,rgba(200,85,61,.14))}
 input.mal{border-color:var(--err)}
 .fila2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media (max-width:420px){.fila2{grid-template-columns:1fr}}
@@ -31,7 +31,7 @@ input.mal{border-color:var(--err)}
 .opcion b{display:block;font-size:16px;font-weight:600}
 .opcion span{display:block;margin-top:3px;font-size:13px;color:var(--suave)}
 .opcion:hover{border-color:#D9C9B7}
-.opcion.on{border-color:var(--acento);box-shadow:0 0 0 3px rgba(200,85,61,.14)}
+.opcion.on{border-color:var(--acento);box-shadow:0 0 0 3px var(--anillo,rgba(200,85,61,.14))}
 .acciones{display:flex;gap:10px;justify-content:space-between;margin-top:24px}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 20px;border:0;border-radius:10px;background:var(--acento);color:#fff;font:inherit;font-weight:600;text-decoration:none;cursor:pointer}
 .btn:hover{background:var(--acento2)}
@@ -128,3 +128,8 @@ a{color:var(--acento)}
 .estilo input:checked+span{border-color:var(--acento);box-shadow:0 0 0 1px var(--acento) inset}
 .estilo input:focus-visible+span{outline:2px solid var(--acento);outline-offset:2px}
 .kit-alta{border-color:var(--tinta);background:#F4ECE2}
+
+/* Link personalizado por rubro */
+.otro-rubro{margin:18px 0 0;font-size:13.5px;color:var(--suave)}
+.otro-rubro .link{font-size:inherit}
+@media (prefers-color-scheme:dark){.rubro-fijo .link,.rubro-fijo a:not(.btn),.rubro-fijo .eyebrow{color:var(--tinta)}}

@@ -72,7 +72,8 @@ function alAhora_() { return Utilities.formatDate(new Date(), AL_TZ, 'dd/MM/yyyy
 function alInvitar_(b) {
   const lc = SpreadsheetApp.openById(nlProp_('LOCALES_ID'));
   const cod = Utilities.getUuid().replace(/-/g, '').slice(0, 12);
-  const rubro = /turno|pelu|barber|est[eé]tica|u[ñn]as|spa/i.test(String(b.rubro || '')) ? String(b.rubro) : (b.rubro ? 'Restaurante' : '');
+  // Se guarda el rubro tal cual (Lavadero de autos, Vinoteca, Administración de alquileres…): alta.html arma el formulario para ese rubro.
+  const rubro = alTxt_(b.rubro, 40);
   nlActualizar_(lc, 'Invitaciones', 'Código', { 'Código': cod, Para: String(b.para || '').slice(0, 80), Rubro: rubro, Creada: alAhora_(), Usada: '', Slug: '', Notas: String(b.notas || '').slice(0, 200) }, true);
   const url = nlProp_('PUB_URL') + 'alta.html?inv=' + cod;
   return { ok: true, codigo: cod, link: url };
@@ -88,7 +89,7 @@ function alInvitacionVer_(cod) {
   const r = alBuscarInv_(cod);
   if (!r) return { ok: false, error: 'Este link de alta no existe. Pedile uno nuevo a Nodelico.' };
   if (r.Usada) return { ok: false, usada: true, error: 'Este link ya se usó para dar de alta ' + (r.Slug || 'un local') + '. Si necesitás otro, pedíselo a Nodelico.' };
-  return { ok: true, para: r.Para || '', rubro: r.Rubro || '' };
+  return { ok: true, para: r.Para || '', rubro: r.Rubro || '', plan: r.Plan || '' };
 }
 
 function alLista_() {
