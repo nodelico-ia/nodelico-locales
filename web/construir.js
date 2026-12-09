@@ -191,7 +191,7 @@ for (const t of idiomas) {
     const nav = [['rubros', (r || './') + '#rubros'], ['servicios', r + 'servicios/'], ['planes', r + 'planes/'], ['calculadora', r + 'calculadora/'], ['preguntas', r + 'planes/#preguntas']]
       .map(([k, h]) => `<a href="${h}"${k === actual ? ' aria-current="page"' : ''}>${esc(t.nav[k])}</a>`).join('');
     const esp = Object.assign({
-      '@base': BASE, '@raiz': rr, '@r': r, '@inicio': r || './', '@logo': logo, '@idiomas': listaIdiomas, '@demos': CONFIG.demos, '@version': version,
+      '@base': BASE, '@raiz': rr, '@r': r, '@inicio': r || './', '@logo': logo, '@idiomas': (idiomas.length > 1 || proximos.length) ? `<div>\n      <h4>${esc(t.pie.idioma)}</h4>\n      ${listaIdiomas}\n    </div>` : '', '@demos': CONFIG.demos, '@version': version,
       '@saltar': esc(t.saltar || 'Ir al contenido'), '@email': esc(CONFIG.email || ''), '@nav': nav,
       '@facu_foto': CONFIG.foto_facu ? `<img src="${rr}${CONFIG.foto_facu}" alt="" width="96" height="96">` : 'FL',
       '@config': JSON.stringify({ leadUrl: CONFIG.leadUrl || '', whatsapp: CONFIG.whatsapp || '', email: CONFIG.email || '', medir: CONFIG.medir && CONFIG.leadUrl ? CONFIG.leadUrl : '' }),
