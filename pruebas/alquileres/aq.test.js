@@ -148,5 +148,40 @@ t('servicios: panel, alta de servicio y liquidación', () => {
   const cv = run({ accion: 'panel_aq_comprobante', id: 'SV1', mes }).resp; assert(cv.ok); assert(/^data:image\/jpeg;base64,/.test(cv.datos));
   const l = run({ accion: 'panel_aq_liquidacion', mes, duenio: 'Marta Prueba' }).resp; assert.deepStrictEqual([...l.servicios.map(x => x.estado)], ['Con deuda', 'Pagado', 'Pendiente']);
 });
+t('propietario: página sin propiedades, alta de propiedad y contrato, acceso con usuario y contraseña', () => {
+  const cr = require('crypto');
+  Object.assign(ctx.Utilities, { DigestAlgorithm: { SHA_256: 'sha256' }, Charset: { UTF_8: 'utf8' }, computeDigest: (alg, s) => [...cr.createHash('sha256').update(String(s), 'utf8').digest()].map(x => x > 127 ? x - 256 : x) });
+  ctx.plDe_ = () => null;
+  // Inmobiliaria (sin modo ni plan): la página muestra la publicada.
+  let h = run({}, {}).html; assert(/Calle Falsa 789|Coghlan/.test(h)); assert(/"duenio":false/.test(h));
+  // Propietario por plan (aq0): ninguna propiedad ni dirección en el HTML.
+  ctx.plDe_ = () => ({ plan: 'aq0', servicios: [] });
+  h = run({}, {}).html; assert(!/Coghlan|Calle Falsa/.test(h), 'no se filtran propiedades'); assert(/"duenio":true/.test(h)); assert(/Portal del inquilino/.test(h));
+  // aq_modo manda sobre el plan.
+  D.cfg.aq_modo = 'Inmobiliaria'; assert(!ctx.aqEsDuenio_(D, 'x')); D.cfg.aq_modo = 'Propietario'; assert(ctx.aqEsDuenio_(D, 'x'));
+  // Panel: nueva propiedad (no se publica) y contrato con acceso.
+  let r = run({ accion: 'panel_aq_prop_nueva', dir: 'Av. Ficticia 100', uni: '4° C', tipo: 'Departamento', amb: '2', zona: 'Palermo', publicar: true }).resp; assert(r.ok, r.error);
+  const pid = r.id; const pn = ctx.aqProps_(ss).find(p => p.id === pid); assert(!pn.publicar); assert.strictEqual(pn.estado, 'Disponible');
+  assert(!run({ accion: 'panel_aq_prop_nueva', dir: 'Av. Ficticia 100', uni: '4° C' }).resp.ok, 'no duplica');
+  assert(!run({ accion: 'panel_aq_contrato_nuevo', prop: pid, inq: 'Ana Ficticia', alq: '400000', ini: '2026-12-01', fin: '2026-11-01' }).resp.ok, 'fin antes del inicio');
+  r = run({ accion: 'panel_aq_contrato_nuevo', prop: pid, inq: 'Ana Ficticia', wa: '11 0000 0631', alq: '400.000', ini: '2026-12-01', fin: '2029-12-01', ajuste: 'ICL', cada: '6', dia: '5' }).resp; assert(r.ok, r.error);
+  assert(/^ana/.test(r.usuario)); assert.strictEqual(r.clave.length, 8);
+  assert(!run({ accion: 'panel_aq_contrato_nuevo', prop: pid, inq: 'Otro', alq: '1', ini: '2026-12-01', fin: '2027-12-01' }).resp.ok, 'propiedad ya alquilada');
+  const fila = ctx.nlLeer_(ss, 'Contratos').find(x => x.ID === r.id); assert(fila['Clave portal'] && fila['Clave portal'].indexOf(r.clave) < 0, 'la clave se guarda con hash');
+  assert.strictEqual(ctx.aqProps_(ss).find(p => p.id === pid).estado, 'Alquilada');
+  // Entrar con usuario y contraseña.
+  assert(!run({ accion: 'aq_entrar', usuario: r.usuario, clave: 'mal12345' }).resp.ok);
+  let e = run({ accion: 'aq_entrar', usuario: r.usuario.toUpperCase(), clave: r.clave }).resp; assert(e.ok, e.error); assert.strictEqual(e.c, r.id); assert.strictEqual(e.inq, 'Ana');
+  // Nueva contraseña: la vieja deja de andar, el usuario sigue igual.
+  const n2 = run({ accion: 'panel_aq_acceso', id: r.id }).resp; assert(n2.ok); assert.strictEqual(n2.usuario, r.usuario);
+  assert(!run({ accion: 'aq_entrar', usuario: r.usuario, clave: r.clave }).resp.ok); assert(run({ accion: 'aq_entrar', usuario: r.usuario, clave: n2.clave }).resp.ok);
+  // Acceso para un contrato viejo (sin columnas de acceso) y panel sin el hash.
+  const a1 = run({ accion: 'panel_aq_acceso', id: 'C1' }).resp; assert(a1.ok); assert(/^lucia/.test(a1.usuario), a1.usuario);
+  const todo = run({ accion: 'panel_aq_todo', mes }).resp; assert(todo.cfg.duenio); const c1 = todo.contratos.find(c => c.id === 'C1'); assert(c1.acceso); assert(!('clave' in c1));
+  // Demasiados intentos: se bloquea.
+  for (let i = 0; i < 8; i++) run({ accion: 'aq_entrar', usuario: a1.usuario, clave: 'x' + i });
+  assert(/muchas veces/.test(run({ accion: 'aq_entrar', usuario: a1.usuario, clave: a1.clave }).resp.error));
+  delete D.cfg.aq_modo; ctx.plDe_ = () => null;
+});
 t('el código del navegador no usa sintaxis nueva', () => { [ctx.aqPaginaJs_, ctx.aqPanelJs_].forEach(f => { const s = f.toString(); assert(!/=>|\blet\b|\bconst\b|`/.test(s)); }); });
 console.log(n + ' pruebas OK');
