@@ -139,4 +139,17 @@ T1.getSheetByName = n0 => T1._h[n0] || null; r = ctx.gcSincronizar(); ok(!r.erro
 // 8. Interfaz: el JS del navegador se arma (sintaxis válida).
 new Function(ctx.gcUi_('turnos').replace(/^<script>|<\/script>$/g, '')); ok(true, 'JS del panel compila');
 ok(ctx.gcPanelResto_('<html><body></body></html>', { ok: true }, {}).indexOf("('resto')") > 0 || ctx.gcPanelResto_('<html><body></body></html>', { ok: true }, {}).indexOf('("resto")') > 0, 'resto: se inyecta la tarjeta');
+
+// 9. Velocidad: si la planilla no cambió (misma fecha de modificación, mismo día), no se abre.
+{
+  const sa = ctx.SpreadsheetApp.openById, abiertas = []; let mod = 1700000000000;
+  ctx.DriveApp = { getFileById: () => ({ getLastUpdated: () => new Date(mod) }) };
+  ctx.SpreadsheetApp.openById = id => { abiertas.push(id); return sa(id); };
+  ctx.gcSincronizar(); const n1 = abiertas.length;
+  abiertas.length = 0; r = ctx.gcSincronizar();
+  ok(abiertas.filter(x => x !== props.LOCALES_ID).length === 0 && !r.errores.length, 'sin cambios en la planilla: no la abre (' + abiertas.join(',') + ')');
+  mod += 60000; abiertas.length = 0; ctx.gcSincronizar();
+  ok(abiertas.filter(x => x !== props.LOCALES_ID).length === n1 - 1 || abiertas.length > 1, 'cambió la planilla: la vuelve a leer');
+  ctx.SpreadsheetApp.openById = sa;
+}
 console.log(n + ' pruebas OK');

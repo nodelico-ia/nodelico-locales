@@ -1,11 +1,20 @@
 // Kit del local: todos sus links en una página. Los datos viajan en el # del link (no llegan a ningún servidor).
-// Link: kit.html#<base64url de {"n":nombre,"r":rubro,"t":tipo,"p":página,"c":panel,"m":qr de mesas,"s":planilla,"e":mail}>
+// Link nuevo: kit.html?l=…&k=…&n=…&r=…&t=… (ver leer). Link viejo: kit.html#<base64url de {"n":nombre,"r":rubro,"t":tipo,"p":página,"c":panel,"m":qr de mesas,"s":planilla,"e":mail}>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var WA = '5491132991636';
   var GUIAS = 'https://local.nodelico.com/guia/';
 
   function leer() {
+    // Link corto: kit.html?l=local&k=código&n=Nombre&r=rubro&t=tipo[&a=clases][&m=1 mesas][&s=id de la planilla]
+    var q = new URLSearchParams(location.search), l = q.get('l'), k = q.get('k');
+    if (l && k && /^[a-z0-9-]{2,60}$/.test(l) && /^[A-Za-z0-9_-]{2,80}$/.test(k)) {
+      var a = q.get('a'), pan = 'https://local.nodelico.com/panel.html?l=' + l + '&k=' + encodeURIComponent(k), s = q.get('s');
+      return { n: q.get('n') || l.replace(/-/g, ' '), r: q.get('r') || '', t: q.get('t') || '',
+        p: 'https://' + l + '.nodelico.com/' + (a && /^[A-Za-z0-9_-]{1,80}$/.test(a) ? '?a=' + a : ''), c: pan,
+        m: q.get('m') ? pan + '&vista=qr' : '', s: s && /^[A-Za-z0-9_-]{20,}$/.test(s) ? 'https://docs.google.com/spreadsheets/d/' + s + '/edit' : '' };
+    }
+    // Formato viejo (links ya mandados): datos en base64 en el #.
     try {
       var b = location.hash.slice(1).replace(/-/g, '+').replace(/_/g, '/');
       var o = JSON.parse(decodeURIComponent(escape(atob(b))));
