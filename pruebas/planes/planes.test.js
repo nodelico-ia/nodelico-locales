@@ -105,7 +105,8 @@ t('puerta: usuarios del panel por plan', () => {
   assert.ok(/3 usuarios/.test(P({ accion: 'salon_equipo', op: 'agregar', slug: 'la-esquina' }).error));
   assert.ok(P({ accion: 'salon_equipo', op: 'activar', activo: true, slug: 'la-esquina' }).plan);
   assert.strictEqual(P({ accion: 'salon_equipo', op: 'ver', slug: 'la-esquina' }), null);
-  X('pl_guardar', { k: 'ADMIN', slug: 'la-esquina', plan: 'n2', servicios: [] });
-  assert.strictEqual(P({ accion: 'salon_equipo', op: 'agregar', slug: 'la-esquina' }), null);
+  X('pl_guardar', { k: 'ADMIN', slug: 'la-esquina', plan: 'n1', servicios: [] });
+  assert.strictEqual(P({ accion: 'salon_equipo', op: 'agregar', slug: 'la-esquina' }), null); // N1: 6
+  assert.strictEqual(ctx.PL_USUARIOS.n3, 15);
 });
 console.log(ok + ' pruebas OK');

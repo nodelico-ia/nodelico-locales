@@ -194,7 +194,7 @@ var PL_ACC = {
   facturacion: ['fe_anular', 'fe_cert', 'fe_clave', 'fe_cuenta', 'fe_emitir', 'fe_estado', 'fe_guardar', 'fe_probar', 'fe_ticket']
 };
 // Usuarios del panel por plan (contando al dueño), como dice nodelico.com/planes.
-var PL_USUARIOS = { pagina: 3, n1: 3, n2: 6, n3: 10 };
+var PL_USUARIOS = { pagina: 3, n1: 6, n2: 10, n3: 15 };
 function plNecesita_(acc, b, q) {
   if (!acc && ['cocina', 'qr'].indexOf(String(q.vista || '')) >= 0) return 'salon'; // pantalla de cocina e imprimir QR de mesas
   if (acc === 'panel_bot') return b.op ? 'bot' : 'asistente'; // turnos: con op son los controles del bot; sin op, el asistente
@@ -217,7 +217,7 @@ function plPuerta_(e, b) {
       err = (s ? s.n : 'Esto') + ' no está incluido en tu plan. Si lo querés sumar, escribinos.';
     } else if (equipo) {
       var tope = PL_USUARIOS[r.plan] || 3, n = plUsuarios_(slug);
-      if (n + 1 >= tope) err = 'Tu plan permite ' + tope + ' usuarios del panel (con vos incluido). Para sumar más, escribinos.';
+      if (n + 1 >= tope) err = 'Tu plan permite ' + tope + ' usuarios del panel (con vos incluido). Si necesitás más, escribinos y te los sumamos.';
     }
     if (!err) return null;
     if (!acc && q.vista) return HtmlService.createHtmlOutput('<meta name="viewport" content="width=device-width,initial-scale=1"><div style="font:16px system-ui;padding:40px 24px;text-align:center;color:#333"><p>' + err + '</p></div>').setTitle('Nodelico');
