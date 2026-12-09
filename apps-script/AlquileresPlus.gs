@@ -178,13 +178,13 @@ function apDiario() {
         body: 'Estos contratos terminan en los próximos ' + (resumen.length === 1 ? 'días' : 'meses') + ':\n\n' + resumen.join('\n') + '\n\nEn el panel (Contratos) tenés los botones para avisar por WhatsApp al dueño y al inquilino.' });
     } catch (e) { console.log('apDiario ' + r.Slug + ': ' + (e && e.stack || e)); }
   });
-  try { apFacturasMail(); } catch (e) { console.log('apDiario facturas: ' + e); }
+  if (typeof apFacturasMail === 'function') try { apFacturasMail(); } catch (e) { console.log('apDiario facturas: ' + e); }
 }
 // Correr una vez desde el editor: crea los disparadores (diario 8 h y facturas cada 3 h).
 function apInstalar() {
   const ya = ScriptApp.getProjectTriggers().map(t => t.getHandlerFunction());
   if (ya.indexOf('apDiario') < 0) ScriptApp.newTrigger('apDiario').timeBased().everyDays(1).atHour(8).inTimezone(NL_TZ).create();
-  if (ya.indexOf('apFacturasMail') < 0) ScriptApp.newTrigger('apFacturasMail').timeBased().everyHours(3).create();
+  if (typeof apFacturasMail === 'function' && ya.indexOf('apFacturasMail') < 0) ScriptApp.newTrigger('apFacturasMail').timeBased().everyHours(3).create();
   Logger.log('ok: ' + ScriptApp.getProjectTriggers().map(t => t.getHandlerFunction()).join(', '));
 }
 
@@ -326,7 +326,7 @@ function apPanel_(accion, b, T, ss, D, L) {
   if (accion === 'panel_ap_importar') { apPrepararUnaVez_(ss); return apImportar_(ss, D, b.filas, !!b.probar); }
   if (/^panel_ap_acta/.test(accion) || accion === 'panel_ap_foto') return apPanelActas_(accion, b, T, ss, D, L);
   if (accion === 'panel_ap_facturas') return apPanelFacturas_(ss, D, String(b.mes || '') || aqMes_(hoy));
-  if (accion === 'panel_ap_facturas_revisar') { try { const r = apFacturasMail(ss.getId()); return Object.assign({ ok: true }, r); } catch (e) { return { ok: false, error: /permiso|authoriz|gmail/i.test(String(e)) ? 'Falta habilitar la lectura del mail de facturas.' : String(e.message || e) }; } }
+  if (accion === 'panel_ap_facturas_revisar') { if (typeof apFacturasMail !== 'function') return { ok: false, error: 'La lectura automática del mail todavía no está activada.' }; try { const r = apFacturasMail(ss.getId()); return Object.assign({ ok: true }, r); } catch (e) { return { ok: false, error: /permiso|authoriz|gmail/i.test(String(e)) ? 'Falta habilitar la lectura del mail de facturas.' : String(e.message || e) }; } }
   return null;
 }
 function apPanelActas_(accion, b, T, ss, D, L) {
@@ -408,40 +408,6 @@ function apFacturaTexto_(t) {
   let vIso = ''; if (ven) { const p = ven.split(/[\/\-.]/); vIso = (p[2].length === 2 ? '20' + p[2] : p[2]) + '-' + ('0' + p[1]).slice(-2) + '-' + ('0' + p[0]).slice(-2); }
   return { vencimiento: vIso, total: apNumPlata_(total), deuda_anterior: deuda ? apNumPlata_(deuda) : (/no\s+registra\s+deuda|sin\s+deuda/i.test(t) ? 0 : null) };
 }
-// Índice número de cliente → servicio, de todas las administraciones (o de una sola planilla).
-function apIndiceServicios_(soloId) {
-  const out = [], lc = SpreadsheetApp.openById(nlProp_('LOCALES_ID'));
-  nlLeer_(lc, 'Locales').filter(r => aqEs_(r.Tipo) && r.Planilla && (!soloId || r.Planilla === soloId)).forEach(r => {
-    try { const ss = SpreadsheetApp.openById(r.Planilla); asServicios_(ss).forEach(s => { const d = apDigitos_(s.num); if (d.length >= 6) out.push({ slug: r.Slug, ss, s, d }); }); } catch (e) { console.log('ap índice ' + r.Slug + ': ' + e); }
-  });
-  return out;
-}
-function apEtiqueta_(n) { return GmailApp.getUserLabelByName(n) || GmailApp.createLabel(n); }
-// Disparador (cada 3 h) o botón del panel. Lee los mails de facturas de los últimos 40 días que no se procesaron.
-function apFacturasMail(soloId) {
-  const mail = apMailFacturas_(), hecho = apEtiqueta_('Nodelico/Facturas'), sin = apEtiqueta_('Nodelico/Facturas sin cruzar');
-  const q = '{to:' + mail + ' deliveredto:' + mail + ' ' + AP_REMITENTES.map(x => 'from:' + x).join(' ') + '} newer_than:40d -label:nodelico-facturas -label:nodelico-facturas-sin-cruzar';
-  const hilos = GmailApp.search(q, 0, 30); if (!hilos.length) return { leidas: 0, cruzadas: 0 };
-  const IX = apIndiceServicios_(soloId); let leidas = 0, cruzadas = 0;
-  hilos.forEach(h => {
-    let alguna = false;
-    h.getMessages().forEach(msg => {
-      leidas++;
-      const txt = msg.getSubject() + '\n' + msg.getPlainBody(), plano = apDigitos_(txt.replace(/[\s\-\/.]/g, '')), pdfs = msg.getAttachments().filter(a => /pdf/i.test(a.getContentType()) && a.getSize() < 8e6);
-      let datos = null, hits = IX.filter(x => plano.indexOf(x.d) >= 0);
-      if (apGeminiOk_() && pdfs.length) {
-        datos = apGemini_([{ inline_data: { mime_type: 'application/pdf', data: Utilities.base64Encode(pdfs[0].getBytes()) } }, { text: AP_PROMPT_FACTURA }]);
-        if (datos && datos.es_factura === false) datos = null;
-        const d = datos && apDigitos_(datos.numero_cliente); if (d && d.length >= 5) { const h2 = IX.filter(x => x.d === d || x.d.indexOf(d) >= 0 || d.indexOf(x.d) >= 0); if (h2.length) hits = h2; }
-      }
-      if (!datos) datos = apFacturaTexto_(txt);
-      hits.forEach(x => { apRegistrarFactura_(x.ss, x.s, datos, pdfs[0] || null, msg); cruzadas++; alguna = true; });
-    });
-    h.addLabel(alguna ? hecho : sin);
-  });
-  PropertiesService.getScriptProperties().setProperty('AP_FACTURAS_ULTIMA', apAhora_() + ' · ' + leidas + ' mails, ' + cruzadas + ' facturas cruzadas');
-  return { leidas, cruzadas };
-}
 function apRegistrarFactura_(ss, s, datos, pdf, msg) {
   apPrepararUnaVez_(ss);
   const ven = /^\d{4}-\d{2}-\d{2}$/.test(String(datos.vencimiento || '')) ? String(datos.vencimiento) : '';
@@ -483,12 +449,9 @@ function apPanelFacturas_(ss, D, mes) {
   const S = {}; asServicios_(ss).forEach(s => S[s.id] = s);
   const L = asPagos_(ss, mes).filter(p => S[p.serv]).map(p => ({ dir: P[p.prop] || p.prop, tipo: S[p.serv].tipo, empresa: S[p.serv].empresa, num: S[p.serv].num, estado: p.estado, monto: p.monto, notas: p.notas, origen: p.origen }));
   const ver = nlLeer_(ss, 'Pagos de servicios').filter(r => String(r.Mes).trim() === mes && String(r['Verificación'] || '')).map(r => ({ serv: String(r.Servicio), v: String(r['Verificación']) }));
-  const cods = [];
-  try {
-    const adm = String(D.cfg.aq_email || D.cfg.email_resumen || '').trim().toLowerCase();
-    if (adm) GmailApp.search('from:forwarding-noreply@google.com newer_than:7d', 0, 10).forEach(h => { const sj = h.getFirstMessageSubject(); const m = sj.match(/\(#(\d+)\)/); if (m && sj.toLowerCase().indexOf(adm) >= 0) cods.push(m[1]); });
-  } catch (e) {}
-  return { ok: true, mail: apMailFacturas_(), ia: apGeminiOk_(), ultima: nlProp_('AP_FACTURAS_ULTIMA') || '', lista: L, verificaciones: ver.map(x => ({ tipo: S[x.serv] ? S[x.serv].tipo : '', dir: S[x.serv] ? P[S[x.serv].prop] || '' : '', v: x.v })),
+  let cods = [];
+  try { if (typeof apCodigosReenvio_ === 'function') cods = apCodigosReenvio_(String(D.cfg.aq_email || D.cfg.email_resumen || '').trim().toLowerCase()); } catch (e) {}
+  return { ok: true, mail: apMailFacturas_(), ia: apGeminiOk_(), lectura: typeof apFacturasMail === 'function', ultima: nlProp_('AP_FACTURAS_ULTIMA') || '', lista: L, verificaciones: ver.map(x => ({ tipo: S[x.serv] ? S[x.serv].tipo : '', dir: S[x.serv] ? P[S[x.serv].prop] || '' : '', v: x.v })),
     codigos: cods, adm: String(D.cfg.aq_email || D.cfg.email_resumen || '') };
 }
 
@@ -624,9 +587,9 @@ function apPanelJs_() {
       el.innerHTML = '<div class="liq"><div class="doc" style="padding:18px"><h3 style="font-size:22px">Cómo llegan las facturas</h3><div class="sub">Adherí cada servicio a la factura digital con este mail, o reenviá las facturas que te llegan:</div>' +
         '<div class="alias" style="display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px dashed var(--line);border-radius:10px;padding:10px 12px"><b style="font-size:13.5px;word-break:break-all">' + esc(x.mail) + '</b><button class="btn chico sec" id="ap-cm">Copiar</button></div>' +
         '<div class="sub" style="margin-top:12px">Cada factura se cruza por el número de cliente cargado en Servicios. La factura nueva dice si la anterior quedó paga (deuda anterior), así el mes anterior se marca solo.</div>' +
-        '<div class="res"><div><span>Lectura con IA</span><b>' + (x.ia ? 'Activa' : 'Sin activar') + '</b></div><div><span>Última revisión</span><b style="text-align:right">' + esc(x.ultima || '—') + '</b></div></div>' +
+        '<div class="res"><div><span>Lectura del mail</span><b>' + (x.lectura ? 'Activa' : 'Sin activar') + '</b></div><div><span>Lectura de PDF con IA</span><b>' + (x.ia ? 'Activa' : 'Sin activar') + '</b></div><div><span>Última revisión</span><b style="text-align:right">' + esc(x.ultima || '—') + '</b></div></div>' +
         (x.codigos.length ? '<div class="aviso" style="display:block">Código para confirmar el reenvío de Gmail de ' + esc(x.adm) + ':<div class="ap-cod">' + x.codigos.map(esc).join(' · ') + '</div></div>' : '') +
-        '<button class="btn full sec" id="ap-rev">Revisar el mail ahora</button><div class="err" id="ap-re"></div></div>' +
+        (x.lectura ? '<button class="btn full sec" id="ap-rev">Revisar el mail ahora</button>' : '') + '<div class="err" id="ap-re"></div></div>' +
         '<div><div class="tabla">' + (mail.length ? mail.map(function (s) {
           return '<div class="f rcl"><div><b>' + esc(s.tipo) + (s.empresa ? ' · ' + esc(s.empresa) : '') + '</b><small>' + esc(s.dir) + ' · cliente ' + esc(s.num) + '</small></div><div>' + (s.monto ? plata(s.monto) : '') + '</div><div class="c3"><span class="tag ' + (s.estado === 'Pagado' ? 'ok' : s.estado === 'Con deuda' ? 'bad' : 'warn') + '">' + esc(s.estado) + '</span></div><div><small>' + esc(s.notas.split(' · ').slice(-1)[0]) + '</small></div></div>';
         }).join('') : '<div class="vacio">Todavía no llegaron facturas por mail de ' + esc(X.R().mesTxt) + '.</div>') + '</div>' +
@@ -634,7 +597,7 @@ function apPanelJs_() {
           return '<div class="f rcl"><div><b>' + esc(v.tipo) + '</b><small>' + esc(v.dir) + '</small></div><div class="c3" style="grid-column:span 3">' + (/revisar/.test(v.v) ? '<span class="tag bad">Revisar</span> ' : '<span class="tag ok">OK</span> ') + '<small>' + esc(v.v) + '</small></div></div>';
         }).join('') + '</div>' : '') + '</div></div>';
       $('#ap-cm').onclick = function () { try { navigator.clipboard.writeText(x.mail); this.textContent = 'Copiado'; } catch (e) {} };
-      $('#ap-rev').onclick = function () { var b = this; b.disabled = true; b.textContent = 'Revisando…';
+      if ($('#ap-rev')) $('#ap-rev').onclick = function () { var b = this; b.disabled = true; b.textContent = 'Revisando…';
         api({ accion: 'panel_ap_facturas_revisar' }).then(function (y) { b.disabled = false; b.textContent = 'Revisar el mail ahora'; if (!y.ok) { $('#ap-re').textContent = y.error; return; } X.tabs.facturas(); }); };
     });
   };

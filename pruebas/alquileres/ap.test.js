@@ -29,7 +29,7 @@ const L1 = libro('L1', {
 const ICL = [['2026-06-01', 33.27], ['2026-11-30', 37.5], ['2026-12-01', 37.6], [diasMas(-1), 38.07]];
 const IPC = [['2026-08-31', 1.7], ['2026-09-30', 1.9], ['2026-10-31', 2.2]];
 const props = {}, fetches = [];
-const ctx = crear([R('pruebas/horarios/stubs.js'), R('apps-script/Alquileres.gs'), R('apps-script/AlquileresPlus.gs')], { L1 }, props);
+const ctx = crear([R('pruebas/horarios/stubs.js'), R('apps-script/Alquileres.gs'), R('apps-script/AlquileresPlus.gs'), R('apps-script/AlquileresMail.gs')], { L1 }, props);
 const mpLlamadas = [];
 let pagoAprobado = null;
 Object.assign(ctx, {
