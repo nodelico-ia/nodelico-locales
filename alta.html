@@ -44,15 +44,22 @@
 
   <section class="paso" data-paso="negocio" hidden>
     <p class="eyebrow">Paso 2 de 6</p>
-    <h1>Tu negocio</h1>
-    <label class="campo"><span>Nombre del negocio</span><input id="nombre" maxlength="60" autocomplete="organization" placeholder="Como aparece en la puerta"></label>
-    <label class="campo"><span>Dirección</span><input id="direccion" maxlength="120" autocomplete="street-address" placeholder="Calle, número y barrio"></label>
-    <label class="campo"><span>Link de Google Maps <i>opcional</i></span><input id="link_maps" type="url" inputmode="url" placeholder="https://maps.app.goo.gl/…"></label>
-    <label class="campo"><span>Instagram <i>opcional</i></span><input id="instagram" maxlength="60" placeholder="@tunegocio"></label>
-    <label class="campo"><span>WhatsApp del negocio</span><input id="whatsapp_local" inputmode="tel" placeholder="11 2345-6789"><small>El que ven tus clientes en la página.</small></label>
+    <h1 id="negocioTitulo">Tu negocio</h1>
+    <div class="campo" id="campoQuien" hidden><span>¿Quién contrata?</span>
+      <div class="pagos" id="quien">
+        <label class="pago"><input type="radio" name="quien" value="propietario"><span>Soy propietario</span></label>
+        <label class="pago"><input type="radio" name="quien" value="admin"><span>Administración o inmobiliaria</span></label>
+      </div>
+      <small id="quienAyuda">Si alquilás tus propias propiedades, elegí «Soy propietario»: te pedimos menos datos.</small>
+    </div>
+    <label class="campo" id="campoNombre"><span id="nombreTxt">Nombre del negocio</span><input id="nombre" maxlength="60" autocomplete="organization" placeholder="Como aparece en la puerta"></label>
+    <label class="campo" id="campoDireccion"><span>Dirección</span><input id="direccion" maxlength="120" autocomplete="street-address" placeholder="Calle, número y barrio"></label>
+    <label class="campo" id="campoMaps"><span>Link de Google Maps <i>opcional</i></span><input id="link_maps" type="url" inputmode="url" placeholder="https://maps.app.goo.gl/…"></label>
+    <label class="campo" id="campoInstagram"><span>Instagram <i>opcional</i></span><input id="instagram" maxlength="60" placeholder="@tunegocio"></label>
+    <label class="campo"><span id="waTxt">WhatsApp del negocio</span><input id="whatsapp_local" inputmode="tel" placeholder="11 2345-6789"><small id="waAyuda">El que ven tus clientes en la página.</small></label>
     <div class="fila2">
       <label class="campo"><span>Tu nombre</span><input id="responsable" maxlength="60" autocomplete="name"></label>
-      <label class="campo"><span>Tu WhatsApp <i>si es otro</i></span><input id="telefono_encargado" inputmode="tel" placeholder="Para los avisos"></label>
+      <label class="campo" id="campoEncargado"><span>Tu WhatsApp <i>si es otro</i></span><input id="telefono_encargado" inputmode="tel" placeholder="Para los avisos"></label>
     </div>
     <label class="campo"><span>Tu mail <i>opcional</i></span><input id="email" type="email" autocomplete="email" placeholder="Para el resumen de cada noche"></label>
     <div class="acciones"><button class="btn sec" data-atras>Atrás</button><button class="btn" data-sig>Seguir</button></div>
@@ -60,7 +67,7 @@
 
   <section class="paso" data-paso="horario" hidden>
     <p class="eyebrow">Paso 3 de 6</p>
-    <h1>¿Cuándo abrís?</h1>
+    <h1 id="horarioTitulo">¿Cuándo abrís?</h1>
     <p class="lead" id="horarioAyuda">Marcá los días que abrís. Después lo podés cambiar cuando quieras.</p>
     <div class="horario" id="horario"></div>
     <button type="button" class="link" id="copiarHorario">Copiar el primer día abierto a los demás</button>
@@ -71,7 +78,7 @@
     <p class="eyebrow">Paso 4 de 6</p>
     <h1 id="listaTitulo">Tu carta</h1>
     <p class="lead" id="listaAyuda"></p>
-    <div class="subir"><label class="btn sec chico" for="cartaArchivos" id="cartaBoton">Subir fotos o PDF</label><input type="file" id="cartaArchivos" accept="image/jpeg,image/png,image/webp,application/pdf" multiple hidden><small id="cartaEstado">¿Ya la tenés armada? Subí hasta 6 fotos o un PDF y la pasamos a texto. Después la revisás.</small></div>
+    <div class="subir" id="bloqueSubir"><label class="btn sec chico" for="cartaArchivos" id="cartaBoton">Subir fotos o PDF</label><input type="file" id="cartaArchivos" accept="image/jpeg,image/png,image/webp,application/pdf" multiple hidden><small id="cartaEstado">¿Ya la tenés armada? Subí hasta 6 fotos o un PDF y la pasamos a texto. Después la revisás.</small></div>
     <label class="campo"><textarea id="lista" rows="10" spellcheck="true"></textarea></label>
     <div class="vista" id="vistaLista" aria-live="polite"></div>
     <div id="bloqueClases" hidden>
@@ -112,7 +119,7 @@
       <label class="campo" id="campoMesas" hidden><span>¿Cuántas mesas tenés?</span><input id="mesas" inputmode="numeric" value="10"></label>
       <label class="campo"><span>Alias para transferencias <i>opcional</i></span><input id="alias_pago" maxlength="60"></label>
     </div>
-    <div class="campo"><span>Medios de pago</span>
+    <div class="campo"><span id="mediosTxt">Medios de pago</span>
       <div class="pagos" id="pagos">
         <label class="pago"><input type="checkbox" value="Efectivo" checked><span>Efectivo</span></label>
         <label class="pago"><input type="checkbox" value="Débito"><span>Débito</span></label>
@@ -130,7 +137,7 @@
         <label class="campo"><span>Premio</span><input id="fidelizacion_premio" maxlength="100" placeholder="Ej.: un postre de regalo"></label>
       </div>
     </div>
-    <div class="campo" id="bloqueEstilo" hidden><span>Estilo de tu página</span><small style="margin:0 0 8px">Colores y letra de tu página de turnos y de tu panel. Después lo cambiás cuando quieras desde el panel, botón «Estilo».</small>
+    <div class="campo" id="bloqueEstilo" hidden><span>Estilo de tu página</span><small style="margin:0 0 8px" id="estiloAyuda">Colores y letra de tu página de turnos y de tu panel. Después lo cambiás cuando quieras desde el panel, botón «Estilo».</small>
       <div class="estilos" id="estilos">
         <label class="estilo"><input type="radio" name="tema" value="" checked><span><i style="background:linear-gradient(135deg,#2B2622 50%,#8E5A6B 50%)"></i><b>Según el rubro</b></span></label>
         <label class="estilo"><input type="radio" name="tema" value="rosa"><span><i style="background:linear-gradient(135deg,#F1D6D6 50%,#A35B6B 50%)"></i><b>Rosa nude</b></span></label>
@@ -143,7 +150,7 @@
       </div>
       <input type="hidden" id="tema" value="">
     </div>
-    <label class="campo"><span>Link para dejar reseña en Google <i>opcional</i></span><input id="link_resena" type="url" inputmode="url" placeholder="https://g.page/r/…"><small>Se ofrece a todos por igual, sin premios: así lo pide Google.</small></label>
+    <label class="campo" id="campoResena"><span>Link para dejar reseña en Google <i>opcional</i></span><input id="link_resena" type="url" inputmode="url" placeholder="https://g.page/r/…"><small>Se ofrece a todos por igual, sin premios: así lo pide Google.</small></label>
     <div class="acciones"><button class="btn sec" data-atras>Atrás</button><button class="btn" data-sig>Seguir</button></div>
   </section>
 
@@ -169,7 +176,7 @@
         <div class="mini"><a class="btn chico" id="lnkKit" target="_blank" rel="noopener">Abrir mi kit</a><a class="btn chico sec" id="kitWa" target="_blank" rel="noopener">Mandármelo por WhatsApp</a><button class="btn chico sec" data-copiar="lnkKit">Copiar link</button></div></div>
     </div>
     <div class="tarjeta">
-      <div class="tarjeta-txt"><b>Tu página</b><small>La que abren tus clientes con el QR.</small><a id="lnkPagina" target="_blank" rel="noopener"></a>
+      <div class="tarjeta-txt"><b>Tu página</b><small id="paginaTxt">La que abren tus clientes con el QR.</small><a id="lnkPagina" target="_blank" rel="noopener"></a>
         <div class="mini"><button class="btn chico" data-copiar="lnkPagina">Copiar link</button><button class="btn chico sec" id="bajarQr">Bajar QR</button><button class="btn chico sec" id="bajarCartel">Bajar cartel para imprimir</button></div></div>
       <div class="qr" id="qr" aria-label="Código QR de tu página"></div>
     </div>
@@ -190,5 +197,5 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="cartel.js?v=1"></script>
 <script src="rubros-alta.js?v=1"></script>
-<script src="alta.js?v=10"></script>
+<script src="alta.js?v=11"></script>
 </body></html>

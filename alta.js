@@ -17,6 +17,9 @@
   var esCancha = function () { return S.tipo === 'Cancha / complejo'; };
   var esLavadero = function () { return S.tipo === 'Lavadero de autos'; };
   var esAlquileres = function () { return S.tipo === 'Administración de alquileres'; };
+  // Alquileres contratado por el propio dueño (plan Propietario): sin dirección, redes, horarios ni servicios.
+  var esProp = function () { return esAlquileres() && S.quien === 'propietario'; };
+  var VISITA = 'Visita a una propiedad - 30 min - $0';
   // Solo opiniones y tarjeta: cualquier comercio, sin carta ni servicios (se saltea el paso de la lista).
   var solo = function () { return S.tipo === 'Opiniones y tarjeta'; };
   var q = new URLSearchParams(location.search);
@@ -25,7 +28,7 @@
   // Link personalizado por rubro (?r=lavadero): el formulario ya viene armado para ese rubro y se saltea el paso 1.
   var RUBROS = window.NL_RUBROS || { buscar: function () { return null; } };
   var FIJO = null;
-  var S = { rubro: '', tipo: '', horario: {}, profes: [{ nombre: '', especialidad: '' }], clases: [{ clase: '', dias: '', hora: '', dur: '60', profe: '', cupo: '10' }] };
+  var S = { rubro: '', tipo: '', quien: '', planInv: '', horario: {}, profes: [{ nombre: '', especialidad: '' }], clases: [{ clase: '', dias: '', hora: '', dur: '60', profe: '', cupo: '10' }] };
   var $ = function (id) { return document.getElementById(id); };
   var pasos = [].slice.call(document.querySelectorAll('.paso'));
   var orden = ['inicio', 'rubro', 'negocio', 'horario', 'lista', 'funciones', 'revisar'];
@@ -33,7 +36,7 @@
 
   // ── Navegación ──
   // Pasos que ve este negocio: sin el de rubro si vino en el link, sin la lista si es solo opiniones.
-  function visibles() { return orden.filter(function (p) { return !(p === 'rubro' && FIJO) && !(p === 'lista' && solo()); }); }
+  function visibles() { return orden.filter(function (p) { return !(p === 'rubro' && FIJO) && !(p === 'lista' && (solo() || esProp())) && !(p === 'horario' && esProp()); }); }
   function ir(nombre) {
     pasos.forEach(function (p) { p.hidden = p.getAttribute('data-paso') !== nombre; });
     actual = nombre;
@@ -70,6 +73,8 @@
       $('estadoInv').textContent = o.para ? 'Invitación para ' + o.para + '. ¡Bienvenido!' : 'Tu invitación está lista.';
       if (o.para && !$('nombre').value) $('nombre').value = o.para;
       if (o.plan && PLAN_N[o.plan]) $('estadoInv').textContent += ' Tu plan: ' + PLAN_N[o.plan] + '.';
+      // El plan de la invitación dice si contrata un propietario o una administración: no se pregunta.
+      if (/^aq\d$/.test(o.plan || '')) { S.planInv = o.plan; S.quien = o.plan === 'aq0' ? 'propietario' : 'admin'; prepararAlquileres(); }
       // El rubro del link manda; si no vino, el de la invitación (si es uno conocido, el formulario queda armado para ese rubro).
       var ri = !FIJO && RUBROS.buscar(o.rubro);
       if (ri && !/^restaurante$/i.test(o.rubro) || ri && !S.rubro) fijar(ri);
@@ -150,7 +155,9 @@
     $('clasesAyuda').textContent = S.tipo === 'Masajes / terapias' ? 'Opcional: si además das clases grupales (yoga, meditación…), cargalas acá con su cupo.' : 'Una fila por clase de la semana, con su cupo. Si la misma clase se da en dos horarios, cargala dos veces.';
     pintarClases();
     var vino = S.tipo === 'Vinoteca';
-    $('listaTitulo').textContent = vino ? 'Tu catálogo' : rest ? 'Tu carta' : S.tipo === 'Clases / estudio' ? 'Tus clases' : 'Tus servicios';
+    $('listaTitulo').textContent = vino ? 'Tu catálogo' : rest ? 'Tu carta' : S.tipo === 'Clases / estudio' ? 'Tus clases' : esAlquileres() ? 'Visitas a propiedades' : 'Tus servicios';
+    $('bloqueSubir').hidden = esAlquileres();
+    if (esAlquileres() && !$('lista').value.trim()) $('lista').value = VISITA;
     $('cartaBoton').textContent = 'Subir fotos o PDF';
     $('cartaEstado').className = '';
     $('cartaEstado').textContent = (vino ? '¿Ya tenés el catálogo armado?' : rest ? '¿Ya tenés la carta armada?' : '¿Ya tenés la lista de precios?') + ' Subí hasta 6 fotos o un PDF y la pasamos a texto. Después la revisás.';
@@ -158,6 +165,8 @@
       ? 'Pegalo como lo tengas: un producto por línea con su precio. Los títulos (Tintos, Blancos, Espumantes…) arman las secciones.'
       : rest
       ? 'Pegala como la tengas: un plato por línea con su precio. Los títulos (Entradas, Postres…) arman las secciones.'
+      : esAlquileres()
+      ? 'Los tipos de visita que pueden pedir los interesados, uno por línea con su duración. Las propiedades, contratos e inquilinos se cargan después desde el panel.'
       : S.tipo === 'Clases / estudio'
       ? 'Cargá tus clases grupales con su cupo. Más abajo, si das sesiones individuales (masajes, clases particulares), ponelas una por línea con duración y precio.'
       : 'Uno por línea, con duración y precio. Los títulos arman las secciones. Si el precio varía, poné "desde".';
@@ -177,14 +186,42 @@
         ? 'Corte - 40 min - $15.000\nCorte y barba - 1 h - $21.000\nBarba - 30 min - $9.000\nColor o platinado - 90 min - desde $30.000'
         : 'Corte\nCorte de mujer - 45 min - $18.000\nBrushing - 30 min - $9.000\n\nColor\nColor raíz - 90 min - desde $28.000\nMechas - 2 h - desde $45.000');
     $('profesTitulo').textContent = esAlquileres() ? '¿Quién muestra las propiedades?' : esLavadero() ? '¿Cuántos boxes o puestos de lavado tenés?' : esCancha() ? '¿Qué canchas tenés?' : S.tipo === 'Clases / estudio' ? '¿Quién atiende las sesiones?' : '¿Quiénes atienden?';
-    $('profesAyuda').textContent = esAlquileres() ? 'Cada persona tiene su agenda de visitas. Las propiedades, contratos e inquilinos se cargan después en la planilla o desde el panel.' : esLavadero() ? 'Cada box tiene su agenda y el cliente no lo elige: le toca el primero libre. Los precios para SUV, camioneta y moto los cargás después desde el panel.' : esCancha() ? 'Cada cancha tiene su agenda. Elegí el deporte: al reservar, cada cliente ve solo las canchas de su deporte.' : S.tipo === 'Clases / estudio' ? 'Solo si cargaste sesiones individuales. Cada persona tiene su agenda.' : (/barber/i.test(S.tipo || '') ? 'Cada persona tiene su agenda. Si atendés solo vos, poné tu nombre.' : 'Cada persona tiene su agenda. En especialidad poné qué hace (ej: uñas, pestañas, cosmetología): al reservar, cada cliente ve solo a quien hace ese servicio. Si atendés solo vos, poné tu nombre.');
+    $('profesAyuda').textContent = esAlquileres() ? 'Cada persona tiene su agenda de visitas. Si las mostrás vos, poné tu nombre.' : esLavadero() ? 'Cada box tiene su agenda y el cliente no lo elige: le toca el primero libre. Los precios para SUV, camioneta y moto los cargás después desde el panel.' : esCancha() ? 'Cada cancha tiene su agenda. Elegí el deporte: al reservar, cada cliente ve solo las canchas de su deporte.' : S.tipo === 'Clases / estudio' ? 'Solo si cargaste sesiones individuales. Cada persona tiene su agenda.' : (/barber/i.test(S.tipo || '') ? 'Cada persona tiene su agenda. Si atendés solo vos, poné tu nombre.' : 'Cada persona tiene su agenda. En especialidad poné qué hace (ej: uñas, pestañas, cosmetología): al reservar, cada cliente ve solo a quien hace ese servicio. Si atendés solo vos, poné tu nombre.');
     $('masProfe').textContent = esLavadero() ? 'Sumar otro box' : esCancha() ? 'Sumar otra cancha' : 'Sumar otra persona';
     pintarProfes();
     $('horarioAyuda').textContent = rest
       ? 'Marcá los días que abrís. Si cortás a la tarde, sumá el turno noche.'
+      : esAlquileres() ? 'Es el horario de atención de la oficina y de las visitas. Después cada persona puede tener el suyo en la planilla.'
       : 'Es el horario del local. Después cada persona puede tener el suyo en la planilla.';
+    $('horarioTitulo').textContent = esAlquileres() ? '¿En qué horario atendés?' : '¿Cuándo abrís?';
+    prepararAlquileres();
     pintarHorario();
     pintarLista();
+  }
+
+  // Alquileres: quién contrata (propietario o administración) cambia qué datos se piden.
+  function prepararAlquileres() {
+    var alq = esAlquileres(), prop = esProp();
+    $('campoQuien').hidden = !alq || !!S.planInv;
+    [].forEach.call(document.querySelectorAll('#quien input'), function (i) { i.checked = i.value === S.quien; });
+    ['campoDireccion', 'campoMaps', 'campoInstagram', 'campoEncargado'].forEach(function (id) { $(id).hidden = prop; });
+    $('negocioTitulo').textContent = prop ? 'Tus datos' : 'Tu negocio';
+    $('nombreTxt').textContent = prop ? 'Nombre que ven tus inquilinos' : alq ? 'Nombre de la administración o inmobiliaria' : 'Nombre del negocio';
+    $('nombre').placeholder = prop ? 'Ej.: Alquileres Pérez' : FIJO ? FIJO.ph : 'Como aparece en la puerta';
+    $('waTxt').textContent = prop ? 'Tu WhatsApp' : 'WhatsApp del negocio';
+    $('waAyuda').textContent = alq ? 'El que ven tus inquilinos y los interesados en la página.' : 'El que ven tus clientes en la página.';
+    $('mediosTxt').textContent = alq ? '¿Cómo te pagan el alquiler?' : 'Medios de pago';
+    $('estiloAyuda').textContent = alq ? 'Colores y letra de tu página y de tu panel. Después lo cambiás cuando quieras desde el panel, botón «Estilo».' : 'Colores y letra de tu página de turnos y de tu panel. Después lo cambiás cuando quieras desde el panel, botón «Estilo».';
+    $('campoResena').hidden = alq;
+    $('fidelizacion').closest('.tilde').hidden = alq;
+    if (alq) { $('fidelizacion').checked = false; sync(); }
+  }
+  [].forEach.call(document.querySelectorAll('#quien input'), function (i) {
+    i.onchange = function () { S.quien = i.value; prepararAlquileres(); guardarBorrador(); };
+  });
+  // Propietario: sin horario de atención; las visitas se ofrecen de lunes a viernes de 10 a 18 y se cambian después en la planilla.
+  function horarioProp() {
+    var h = {}; DIAS.forEach(function (d, i) { h[d] = { abre: i < 5, d1: '10:00', h1: '18:00', d2: '', h2: '' }; }); return h;
   }
 
   // ── Horario ──
@@ -258,7 +295,7 @@
     var items = parsear($('lista').value, S.rubro === 'turnos');
     if (!items.length) { $('vistaLista').innerHTML = ''; return; }
     var rest = S.rubro !== 'turnos';
-    var h = '<b>' + items.length + (S.tipo === 'Vinoteca' ? ' productos' : rest ? ' platos' : ' servicios') + '</b>, así se van a ver.' + (rest ? ' Si querés, tocá «+ Foto» para sumar la foto de ' + (S.tipo === 'Vinoteca' ? 'un producto.' : 'un plato.') : '') + '<table>', c = null;
+    var h = '<b>' + items.length + (S.tipo === 'Vinoteca' ? ' productos' : rest ? ' platos' : esAlquileres() ? (items.length === 1 ? ' tipo de visita' : ' tipos de visita') : ' servicios') + '</b>, así se van a ver.' + (rest ? ' Si querés, tocá «+ Foto» para sumar la foto de ' + (S.tipo === 'Vinoteca' ? 'un producto.' : 'un plato.') : '') + '<table>', c = null;
     items.slice(0, 60).forEach(function (it) {
       if (it.cat !== c) { c = it.cat; if (c) h += '<tr class="cat"><td colspan="' + (rest ? 3 : 2) + '">' + esc(c) + '</td></tr>'; }
       var f = rest ? FOTOS[it.nombre.toLowerCase()] : '';
@@ -348,7 +385,7 @@
   function pintarProfes() {
     $('profes').innerHTML = S.profes.map(function (p, i) {
       var deporte = esCancha() ? '<select data-k="deporte" aria-label="Deporte"><option value="">Deporte</option>' + DEPORTES.map(function (d) { return '<option' + (d === p.deporte ? ' selected' : '') + '>' + d + '</option>'; }).join('') + '</select>' : '';
-      return '<div class="profe" data-i="' + i + '"><input data-k="nombre" placeholder="' + (esCancha() ? 'Cancha ' + (i + 1) : esLavadero() ? 'Box ' + (i + 1) : 'Nombre') + '" maxlength="40" value="' + esc(p.nombre) + '">' + deporte + '<input data-k="' + (esCancha() ? 'detalle' : 'especialidad') + '" placeholder="' + (esCancha() ? 'Detalle (techada, césped…)' : esLavadero() ? 'Qué se hace (ej: lavado, detailing)' : 'Qué hace (ej: uñas y pies)') + '" maxlength="60" value="' + esc(esCancha() ? (p.detalle || '') : p.especialidad) + '">' +
+      return '<div class="profe" data-i="' + i + '"><input data-k="nombre" placeholder="' + (esCancha() ? 'Cancha ' + (i + 1) : esLavadero() ? 'Box ' + (i + 1) : 'Nombre') + '" maxlength="40" value="' + esc(p.nombre) + '">' + deporte + '<input data-k="' + (esCancha() ? 'detalle' : 'especialidad') + '" placeholder="' + (esCancha() ? 'Detalle (techada, césped…)' : esLavadero() ? 'Qué se hace (ej: lavado, detailing)' : esAlquileres() ? 'Ej: visitas, tasaciones' : 'Qué hace (ej: uñas y pies)') + '" maxlength="60" value="' + esc(esCancha() ? (p.detalle || '') : p.especialidad) + '">' +
         '<button type="button" aria-label="Quitar"' + (S.profes.length < 2 ? ' hidden' : '') + '>×</button></div>';
     }).join('');
   }
@@ -414,8 +451,10 @@
   function validar(p) {
     if (p === 'rubro' && !S.rubro) return 'Elegí el tipo de negocio.';
     if (p === 'negocio') {
+      if (esAlquileres() && !S.quien) return 'Elegí si sos propietario o una administración.';
+      if (esProp() && $('responsable').value.trim().length < 2) { $('responsable').focus(); return 'Poné tu nombre.'; }
       if ($('nombre').value.trim().length < 2) { $('nombre').focus(); return 'Falta el nombre del negocio.'; }
-      if (!tel($('whatsapp_local').value)) { $('whatsapp_local').focus(); return 'Revisá el WhatsApp del negocio (con código de área).'; }
+      if (!tel($('whatsapp_local').value)) { $('whatsapp_local').focus(); return esProp() ? 'Revisá tu WhatsApp (con código de área).' : 'Revisá el WhatsApp del negocio (con código de área).'; }
       if ($('telefono_encargado').value && !tel($('telefono_encargado').value)) { $('telefono_encargado').focus(); return 'Revisá tu WhatsApp.'; }
       if ($('email').value && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test($('email').value.trim())) { $('email').focus(); return 'Revisá el mail.'; }
       if ($('link_maps').value && !/^https:\/\//.test($('link_maps').value.trim())) { $('link_maps').focus(); return 'El link de Maps tiene que empezar con https://'; }
@@ -425,7 +464,7 @@
       var nServ = parsear($('lista').value, S.rubro === 'turnos').length, cls = clasesOk();
       if (esClases() && cls.mal) return cls.mal;
       if (S.tipo === 'Clases / estudio' && !nServ && !cls.n) return 'Cargá al menos una clase.';
-      if (!nServ && S.tipo !== 'Clases / estudio') return S.rubro === 'turnos' ? 'Cargá al menos un servicio.' : 'Cargá al menos un plato.';
+      if (!nServ && S.tipo !== 'Clases / estudio') return esAlquileres() ? 'Cargá al menos un tipo de visita.' : S.rubro === 'turnos' ? 'Cargá al menos un servicio.' : 'Cargá al menos un plato.';
       if (S.rubro === 'turnos' && nServ && !S.profes.some(function (x) { return x.nombre.trim(); })) return esCancha() ? 'Poné al menos una cancha.' : esLavadero() ? 'Poné al menos un box.' : esAlquileres() ? 'Poné al menos una persona que muestre las propiedades.' : 'Poné al menos una persona que atienda.';
     }
     if (p === 'funciones') {
@@ -449,6 +488,13 @@
     d.clases = esClases() ? S.clases.filter(function (c) { return c.clase.trim(); }) : [];
     if (!esClases()) d.clases_codigo_si = d.clases_pack = false;
     if (S.rubro !== 'turnos') d.tema = '';
+    if (esAlquileres()) { d.quien = S.quien; d.link_resena = ''; d.fidelizacion = false; }
+    if (esProp()) {
+      // El propietario no carga dirección, redes, horarios ni servicios: van valores fijos y él muestra sus propiedades.
+      d.propietario = true; d.direccion = d.link_maps = d.instagram = d.telefono_encargado = '';
+      d.lista = VISITA; d.horario = horarioProp();
+      d.profesionales = [{ nombre: (d.responsable.split(' ')[0] || d.nombre).slice(0, 40), especialidad: 'Visitas' }];
+    }
     return d;
   }
   function pintarResumen() {
@@ -457,20 +503,25 @@
     var fun = solo() ? ['opiniones', d.fidelizacion && 'tarjeta de visitas'].filter(Boolean).join(' y ')
       : S.rubro === 'restaurante'
       ? [d.reservas && 'reservas', d.delivery && 'delivery', d.retiro && 'retiro', d.pedido_mesa && ('pedidos desde ' + d.mesas + ' mesas')].filter(Boolean).join(', ') || 'solo la carta'
+      : esAlquileres() ? 'cobros, contratos, ajustes, reclamos y visitas'
       : 'turnos online cada ' + d.intervalo + ' min';
-    var filas = [['Negocio', d.nombre + ' · ' + S.tipo], ['Dirección', d.direccion || '—'], ['WhatsApp', d.whatsapp_local], ['Abre', abiertos.length + ' días (' + abiertos.map(function (x) { return x.slice(0, 3); }).join(', ') + ')']];
-    if (!solo()) filas.push([S.rubro === 'turnos' ? 'Servicios' : 'Carta', items.length + (S.rubro === 'turnos' ? ' servicios' : ' platos')]);
-    if (S.rubro === 'turnos' && (items.length || !esClases())) filas.push(['Equipo', d.profesionales.map(function (p) { return p.nombre; }).join(', ')]);
+    var dias = abiertos.length + ' días (' + abiertos.map(function (x) { return x.slice(0, 3); }).join(', ') + ')';
+    var filas = esProp()
+      ? [['Nombre', d.nombre + ' · Propietario'], ['Vos', d.responsable], ['WhatsApp', d.whatsapp_local]]
+      : [['Negocio', d.nombre + ' · ' + S.tipo + (esAlquileres() ? ' · Administración' : '')], ['Dirección', d.direccion || '—'], ['WhatsApp', d.whatsapp_local], [esAlquileres() ? 'Atiende' : 'Abre', dias]];
+    if (!solo() && !esProp()) filas.push([esAlquileres() ? 'Visitas' : S.rubro === 'turnos' ? 'Servicios' : 'Carta', items.length + (esAlquileres() ? (items.length === 1 ? ' tipo de visita' : ' tipos de visita') : S.rubro === 'turnos' ? ' servicios' : ' platos')]);
+    if (S.rubro === 'turnos' && !esProp() && (items.length || !esClases())) filas.push([esAlquileres() ? 'Muestran' : 'Equipo', d.profesionales.map(function (p) { return p.nombre; }).join(', ')]);
     if (esClases() && d.clases.length) filas.push(['Clases', d.clases.length + (d.clases.length === 1 ? ' clase por semana' : ' clases por semana') + (d.clases_codigo_si ? ' · solo con código' : '') + (d.clases_pack ? ' · con packs' : '')]);
     filas.push(['Funciones', fun]);
     if (S.rubro === 'turnos' && d.tema) { var et = document.querySelector('#estilos input:checked'); filas.push(['Estilo', et ? et.parentNode.textContent.trim() : d.tema]); }
+    if (d.medios_pago && esAlquileres()) filas.push(['Cobro', d.medios_pago]);
     if (d.fidelizacion) filas.push(['Tarjeta', d.fidelizacion_meta + ' visitas' + (d.fidelizacion_premio ? ' · ' + d.fidelizacion_premio : '')]);
     $('resumen').innerHTML = filas.map(function (f) { return '<dt>' + esc(f[0]) + '</dt><dd>' + esc(f[1]) + '</dd>'; }).join('');
   }
 
   // ── Borrador en este equipo (por si se corta) ──
   function guardarBorrador() {
-    try { var d = datos(); delete d.acepta; localStorage.setItem(BORRADOR, JSON.stringify({ d: d, profes: S.profes, clases: S.clases, paso: actual })); } catch (e) {}
+    try { var d = datos(); delete d.acepta; localStorage.setItem(BORRADOR, JSON.stringify({ d: d, profes: S.profes, clases: S.clases, quien: S.quien, paso: actual })); } catch (e) {}
   }
   function cargarBorrador() {
     try {
@@ -480,6 +531,7 @@
       if (d.horario) S.horario = d.horario;
       if (b.profes && b.profes.length) S.profes = b.profes;
       if (b.clases && b.clases.length) S.clases = b.clases;
+      if (b.quien && !S.planInv) S.quien = b.quien;
       if (d.rubro) elegirRubro(d.rubro, d.tipo);
       if (d.medios_pago) marcarMedios(d.medios_pago);
       if (d.tema) [].forEach.call(document.querySelectorAll('#estilos input'), function (r) { r.checked = r.value === d.tema; });
@@ -529,7 +581,10 @@
     $('lnkPanel').href = o.panel; $('lnkPanel').textContent = o.panel.replace(/^https:\/\//, '');
     $('abrirPanel').href = o.panel;
     var esSolo = o.tipo === 'Opiniones y tarjeta';
+    var alq = o.tipo === 'Administración de alquileres';
+    $('paginaTxt').textContent = alq ? 'Tus propiedades disponibles y el acceso de tus inquilinos.' : 'La que abren tus clientes con el QR.';
     $('panelTxt').textContent = esSolo ? 'Las opiniones de tus clientes y las visitas de la tarjeta. Abrilo en el celu y agregalo a la pantalla de inicio.'
+      : alq ? 'Cobros, contratos, reclamos y liquidaciones. Abrilo en el celu o la compu y agregalo a la pantalla de inicio.'
       : o.rubro === 'turnos'
       ? 'Tu agenda, tus clientes y tus números. Abrilo en el celu o la compu y agregalo a la pantalla de inicio.'
       : 'Pedidos, reservas, opiniones y stock. Abrilo en la tablet o la compu del local y agregalo a la pantalla de inicio.';
@@ -538,7 +593,11 @@
     $('kitWa').href = 'https://wa.me/?text=' + encodeURIComponent('Mi kit de Nodelico (' + o.nombre + '): página, panel, guía y ayuda en un solo link.\n' + kit);
     $('qr').innerHTML = '';
     if (window.QRCode) new QRCode($('qr'), { text: o.pagina, width: 512, height: 512, colorDark: '#2B2622', colorLight: '#FFFFFF', correctLevel: QRCode.CorrectLevel.M });
-    var sig = esSolo ? [
+    var sig = alq ? [
+      'Cargá tus propiedades, contratos e inquilinos desde el panel (o importalos desde un Excel).',
+      'Compartí el link de tu página con los interesados: ahí ven las propiedades disponibles y piden visita.',
+      'Nodelico te va a escribir para compartirte la planilla y activar el asistente de WhatsApp.'
+    ] : esSolo ? [
       'Imprimí el QR y ponelo en el mostrador o la vidriera.',
       'Nodelico te deja un sticker NFC en la caja: es el que suma las visitas a la tarjeta.',
       'El premio, las visitas y el link de reseñas se cambian desde tu planilla.'
