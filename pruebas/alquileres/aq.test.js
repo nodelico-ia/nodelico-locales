@@ -96,6 +96,25 @@ t('ajuste: redondea, anota y actualiza el cobro sin pagar', () => {
   const c = ctx.aqContratos_(ss, D).find(x => x.id === 'C2'); assert.strictEqual(c.alq, 965700); assert.strictEqual(c.ult, mesMas(1) + '-01'); assert(/IPC 7,3%/.test(c.notas)); assert.strictEqual(c.prox, mesMas(4) + '-01');
   assert.strictEqual(ctx.aqCobros_(ss).find(x => x.id === 'A-C2-' + mesMas(1)).total, 965700);
 });
+t('cambiar alquiler a mano: desde un mes, anota y respeta lo cobrado', () => {
+  assert(!run({ accion: 'panel_aq_precio', id: 'C1', alq: '' }).resp.ok);
+  assert(!run({ accion: 'panel_aq_precio', id: 'C1', alq: '500000', exp: '80000' }).resp.ok, 'sin cambios');
+  assert(!run({ accion: 'panel_aq_precio', id: 'C1', alq: '550000', desde: mesMas(-1) }).resp.ok, 'mes pasado');
+  const antes = ctx.aqCobros_(ss).find(x => x.id === 'A-C1-' + mes);
+  let r = run({ accion: 'panel_aq_precio', id: 'C1', alq: '$ 550.000', desde: mesMas(1), cuenta: true, motivo: '=arreglo de palabra' }).resp;
+  assert(r.ok, r.error); assert.strictEqual(r.alq, 550000); assert(r.cobros >= 1);
+  let c = ctx.aqContratos_(ss, D).find(x => x.id === 'C1');
+  assert.strictEqual(c.alq, 550000); assert.strictEqual(c.exp, 80000); assert.strictEqual(c.ult, mes + '-01'); assert.strictEqual(c.prox, mesMas(6) + '-01');
+  assert(/cambio a mano · alquiler \$500\.000 → \$550\.000 desde .* \(cuenta como el ajuste/.test(c.notas), c.notas); assert(/ · arreglo de palabra$/.test(c.notas));
+  const ahora = ctx.aqCobros_(ss).find(x => x.id === 'A-C1-' + mes); assert.strictEqual(ahora.total, antes.total, 'el mes en curso no cambia');
+  assert.strictEqual(ctx.aqCobros_(ss).find(x => x.id === 'A-C1-' + mesMas(1)).total, 630000);
+  // Rige más adelante: los meses del medio se generan con el monto de antes.
+  r = run({ accion: 'panel_aq_precio', id: 'C1', alq: '600000', exp: '90000', desde: mesMas(3), ajuste: 'Sin ajuste' }).resp; assert(r.ok, r.error);
+  assert.strictEqual(ctx.aqCobros_(ss).find(x => x.id === 'A-C1-' + mesMas(2)).total, 630000);
+  c = ctx.aqContratos_(ss, D).find(x => x.id === 'C1'); assert.strictEqual(c.alq, 600000); assert.strictEqual(c.exp, 90000); assert.strictEqual(c.ajuste, 'Sin ajuste'); assert.strictEqual(c.prox, '');
+  run({ accion: 'panel_aq_precio', id: 'C1', alq: '550000', exp: '80000', desde: mesMas(3), ajuste: 'ICL', cada: '6' });
+  assert.strictEqual(ctx.aqContratos_(ss, D).find(x => x.id === 'C1').cada, 6);
+});
 t('reclamo resuelto a cargo del dueño pasa a gastos', () => {
   const id = ctx.aqReclamos_(ss)[0].id;
   assert(!run({ accion: 'panel_aq_reclamo', id, estado: 'Cualquiera' }).resp.ok);
