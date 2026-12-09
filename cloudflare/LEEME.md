@@ -11,3 +11,5 @@ Copia del código que corre en Cloudflare (Workers & Pages → nodelico-subdomin
 - `rapido.nodelico.com` es el mismo Worker; lo usa `local.nodelico.com` (que no pasa por Cloudflare).
 
 Límites del plan gratis a tener en cuenta: 20 páginas por pasada del cron (si hay más se reparten en tandas), 100.000 lecturas y 1.000 escrituras de KV por día.
+
+- `nombre.nodelico.com/` (inicio del local): si la página ya está guardada en KV, el Worker le suma al `index.html` el título, una descripción (rubro, dirección y acciones), `og:*` y `noindex` si es demo. Así WhatsApp, Instagram y Google ven los datos del local sin correr JavaScript. `cargar.js` pasa esas etiquetas (`meta[data-nl]`) a la página cuando la muestra. Prueba: `node pruebas/worker/meta.test.mjs`.

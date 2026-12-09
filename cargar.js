@@ -44,6 +44,14 @@
     if (!esDemo || /name=["']robots["']/i.test(html)) return html;
     return html.replace(/<head([^>]*)>/i, '<head$1><meta name="robots" content="noindex">');
   }
+  // El Worker le suma al index.html título, descripción y vista previa (data-nl). Se pasan a la página del local
+  // para que sigan estando después de mostrarla (Google lee la página ya armada).
+  function conMetas(html) {
+    var metas = Array.prototype.map.call(document.querySelectorAll('meta[data-nl]'), function (m) { return m.outerHTML; }).join('');
+    if (!metas || /name=["']description["']/i.test(html)) return html;
+    if (/name=["']robots["']/i.test(html)) metas = metas.replace(/<meta data-nl="" name="robots"[^>]*>/, '');
+    return html.replace(/<head([^>]*)>/i, '<head$1>' + metas);
+  }
   window.nlCargar = function (params, alListo, opc) {
     var qs = limpiar(params), aviso = document.getElementById('nl-cargando');
     var t = setTimeout(function () { if (aviso) aviso.querySelector('small').textContent = 'Está tardando un poco más de lo normal…'; }, 6000);
@@ -51,6 +59,7 @@
       clearTimeout(t);
       if (alListo) html = alListo(html);
       html = sinIndexarDemo(qs.get('l'), html);
+      html = conMetas(html);
       document.open(); document.write(html); document.close();
     };
     var falla = function () {
