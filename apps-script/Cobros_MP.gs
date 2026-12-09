@@ -238,6 +238,7 @@ function mpRevisar_(ss, slug, cid, hint) {
   }
   if (pago) {
     const k = String(pago.external_reference || '').split('|');
+    if (k[0] === slug && k[1] === 'aq' && typeof apMpPago_ === 'function') return apMpPago_(ss, slug, k.slice(2).join('|'), pago);
     if (k[0] === slug && k[1]) cid = k[1];
     else if (!cid) return { ok: true, ignorado: true };
   }
