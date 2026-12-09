@@ -36,8 +36,8 @@ const pedidos = [];
   const links = await pg.$$eval('[data-links] .lk b', x => x.map(e => e.textContent));
   for (const t of ['Página', 'Panel del dueño', 'QR de mesas', 'Planilla', 'Carpeta en Drive', 'Kit del local', 'Planilla al dueño']) if (links.indexOf(t) < 0) throw new Error('falta link ' + t + ': ' + links);
   const kit = await pg.getAttribute('[data-links] .lk:has(b:text("Kit del local")) a', 'href');
-  const dk = JSON.parse(Buffer.from(kit.split('#')[1].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString());
-  if (dk.r !== 'restaurante' || !/k=K1/.test(dk.c) || dk.n !== 'Pizzería Don Ficticio') throw new Error('kit ' + JSON.stringify(dk));
+  const dk = Object.fromEntries(new URL(kit).searchParams); // link corto y legible (sin base64)
+  if (kit.includes('#') || dk.r !== 'restaurante' || dk.k !== 'K1' || dk.l !== 'pizzeria-ficticia-real' || dk.n !== 'Pizzería Don Ficticio' || dk.m !== '1') throw new Error('kit ' + kit);
   await pg.screenshot({ path: out + '/2-gestionar.png', fullPage: true });
   // Notas
   await pg.fill('[data-notas]', 'Llamar el lunes'); await pg.click('[data-gnotas]');

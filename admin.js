@@ -139,11 +139,14 @@
       else { if (w) w.close(); aviso(d.error || 'Este local no tiene código de panel.'); }
     }).catch(function () { if (w) w.close(); aviso('Se cortó la conexión.'); });
   }
+  // Link corto y legible al kit (ver kitLink en alta.js).
   function kit(l, d) {
-    var o = { n: l.nombre.replace(/\s*\(demo\)\s*$/i, ''), r: rubroKit(l), t: l.tipo, p: d.pagina || l.pagina, c: d.panel };
-    if (d.qr_mesas) o.m = d.qr_mesas; if (l.planilla) o.s = l.planilla; if (l.email) o.e = l.email;
-    var b = btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-    return new URL('kit.html', location.href).href.split('#')[0] + '#' + b;
+    var q = new URLSearchParams(), k = (String(d.panel || '').match(/[?&]k=([^&]+)/) || [])[1];
+    q.set('l', l.slug); q.set('k', decodeURIComponent(k || '')); q.set('n', l.nombre.replace(/\s*\(demo\)\s*$/i, '')); q.set('r', rubroKit(l)); q.set('t', l.tipo || '');
+    var a = (String(d.pagina || '').match(/[?&]a=([^&]+)/) || [])[1]; if (a) q.set('a', decodeURIComponent(a));
+    if (d.qr_mesas) q.set('m', '1');
+    var s = (String(l.planilla || '').match(/\/d\/([A-Za-z0-9_-]{20,})/) || [])[1]; if (s) q.set('s', s);
+    return new URL('kit.html', location.href).href.split(/[?#]/)[0] + '?' + q.toString();
   }
 
   function abrir(li, l, sinToggle) {

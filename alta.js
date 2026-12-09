@@ -566,18 +566,26 @@
       });
   };
 
-  // Link al kit del local (kit.html): los datos van en el # y no llegan a ningún servidor.
+  // Link al kit del local (kit.html), corto y legible: kit.html?l=local&k=código&n=Nombre…
+  // (el formato viejo con todo codificado en el # parecía phishing para el detector de Chrome).
   function kitLink(o) {
-    var d = { n: o.nombre, r: o.rubro, t: o.tipo, p: o.pagina, c: o.panel };
-    if (o.qr_mesas) d.m = o.qr_mesas;
-    if (o.planilla) d.s = o.planilla;
-    var e = o.email || ($('email') && $('email').value.trim()); if (e) d.e = e;
-    var b = btoa(unescape(encodeURIComponent(JSON.stringify(d)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-    return new URL('kit.html', location.href).href.split('#')[0] + '#' + b;
+    var q = new URLSearchParams(), sl = (String(o.panel).match(/[?&]l=([^&]+)/) || [])[1], k = (String(o.panel).match(/[?&]k=([^&]+)/) || [])[1];
+    q.set('l', decodeURIComponent(sl || '')); q.set('k', decodeURIComponent(k || '')); q.set('n', o.nombre); q.set('r', o.rubro); q.set('t', o.tipo);
+    var a = (String(o.pagina).match(/[?&]a=([^&]+)/) || [])[1]; if (a) q.set('a', decodeURIComponent(a));
+    if (o.qr_mesas) q.set('m', '1');
+    var s = (String(o.planilla || '').match(/\/d\/([A-Za-z0-9_-]{20,})/) || [])[1]; if (s) q.set('s', s);
+    return new URL('kit.html', location.href).href.split(/[?#]/)[0] + '?' + q.toString();
   }
 
   function mostrarListo(o) {
     ULTIMO = o;
+    // Deja lista en Cloudflare la pantalla del panel y la página: así abren al instante también la primera vez
+    // (armarlas en Google tarda de 10 a 30 segundos en un local recién creado).
+    try {
+      var sl = (String(o.panel).match(/[?&]l=([^&]+)/) || [])[1], kp = (String(o.panel).match(/[?&]k=([^&]+)/) || [])[1];
+      if (sl && kp) fetch('https://rapido.nodelico.com/_n/panel?l=' + sl + '&k=' + kp + '&vista=salon').catch(function () {});
+      if (sl) fetch('https://rapido.nodelico.com/_n/pagina?l=' + sl).catch(function () {});
+    } catch (e) {}
     pasos.forEach(function (p) { p.hidden = p.getAttribute('data-paso') !== 'listo'; });
     $('pasos').innerHTML = '';
     $('listoTitulo').textContent = o.nombre + ' ya tiene su página';
