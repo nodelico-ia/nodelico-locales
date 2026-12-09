@@ -120,6 +120,8 @@ function plAplicar_(slug, r, loc) {
         cfg.mod_recordatorio = tiene('crm') ? 'Sí' : 'No';
         cfg.aviso_pedido = tiene('crm') ? 'Sí' : 'No';
       }
+      // Alquileres: el plan Propietario usa el panel simple; los otros, el de inmobiliaria (AlquileresDuenio.gs).
+      if (/^aq\d$/.test(r.plan)) cfg.aq_modo = r.plan === 'aq0' ? 'Propietario' : 'Inmobiliaria';
       plConfig_(ss, cfg);
     } catch (e) { console.log('plAplicar_ planilla: ' + e); }
     try { plCrm_(loc.Planilla, r); } catch (e) { console.log('plAplicar_ CRM: ' + e); }

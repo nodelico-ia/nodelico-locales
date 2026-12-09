@@ -15,11 +15,16 @@
   var vaAgregado = function (x, r) { return x.solo === 'resto' ? esResto(r) : x.solo === 'alq' ? esAlq(r) : true; };
   function selector(el, CAT, ini, rubro, alElegir) {
     var plan = ini && ini.plan || '', marc = {};
+    var quien = ''; // alquileres: 'prop' (propietario) o 'inmo' (inmobiliaria o administración)
     (ini && ini.servicios || []).forEach(function (k) { marc[k] = 1; });
     var rub = function () { return typeof rubro === 'function' ? rubro() : rubro; };
     function pinta() {
       var rb = rub(), lista = planesDe(CAT, rb);
       if (plan && !lista.some(function (x) { return x.k === plan; })) plan = '';
+      // Alquileres: primero se elige quién contrata. Propietario = plan Propietario; inmobiliaria = los otros planes.
+      var esQ = lista.some(function (x) { return x.k === 'aq0'; });
+      if (esQ && !quien && plan) quien = plan === 'aq0' ? 'prop' : 'inmo';
+      if (esQ) lista = lista.filter(function (x) { return quien === 'prop' ? x.k === 'aq0' : quien === 'inmo' ? x.k !== 'aq0' : false; });
       var incl = CAT.servicios.filter(function (x) { return !x.agregado; }), agr = CAT.servicios.filter(function (x) { return x.agregado && vaAgregado(x, rb); });
       var fila = function (x) {
         var precio = x.agregado ? '+ ' + pesos(x.precio) + (x.unico ? ' único' : '/mes') : '';
@@ -28,7 +33,11 @@
       var tot = 0, unico = 0, p = CAT.planes.filter(function (x) { return x.k === plan; })[0];
       if (p) tot = p.precio;
       agr.forEach(function (x) { if (marc[x.k]) { if (x.unico) unico += x.precio; else tot += x.precio; } });
-      el.innerHTML = '<div class="planes">' + lista.map(function (x) {
+      el.innerHTML = (esQ ? '<div class="quien"><span>¿Quién contrata?</span><div class="planes q2">' +
+        [['prop', 'Propietario', 'Alquila sus propias propiedades'], ['inmo', 'Inmobiliaria', 'O administración: propiedades de terceros']].map(function (q) {
+          return '<button type="button" data-q="' + q[0] + '"' + (quien === q[0] ? ' class="on"' : '') + '>' + q[1] + '<small>' + q[2] + '</small></button>'; }).join('') + '</div></div>' +
+        (quien ? '' : '<p class="nota">Propietario recibe el panel simple (Propiedades, Cobros, Contratos y Reclamos). Inmobiliaria, el panel completo.</p>') : '') +
+        '<div class="planes">' + lista.map(function (x) {
         return '<button type="button" data-p="' + x.k + '"' + (x.k === plan ? ' class="on"' : '') + '>' + esc(corto(x.k)) + '<small>' + pesos(x.precio) + '</small></button>';
       }).join('') + '</div><div class="servs"><div class="grupo">Funciones del panel</div>' + incl.map(fila).join('') +
         (agr.length ? '<div class="grupo">Agregados</div>' + agr.map(fila).join('') : '') + '</div>' +
@@ -39,6 +48,14 @@
           var def = CAT.planes.filter(function (x) { return x.k === plan; })[0].servicios;
           CAT.servicios.forEach(function (x) { if (!x.agregado) marc[x.k] = def.indexOf(x.k) >= 0 ? 1 : 0; });
           if (alElegir) alElegir(plan);
+          pinta();
+        };
+      });
+      el.querySelectorAll('[data-q]').forEach(function (bt) {
+        bt.onclick = function () {
+          quien = bt.getAttribute('data-q');
+          if (quien === 'prop') { plan = ''; pinta(); var b0 = el.querySelector('[data-p="aq0"]'); if (b0) b0.click(); return; }
+          if (plan === 'aq0') plan = '';
           pinta();
         };
       });

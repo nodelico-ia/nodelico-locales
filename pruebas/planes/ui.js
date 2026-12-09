@@ -32,7 +32,13 @@ const pedidos = [];
   if (await pg.$('#planNuevo [data-p="aq1"]') || await pg.$('#planNuevo [data-s="contratos50"]')) throw new Error('alquileres en peluquería');
   // Alquileres: solo sus 4 planes, con contratos extra.
   await pg.selectOption('#rubro', 'Administración de alquileres');
-  const ks = await pg.$$eval('#planNuevo [data-p]', bs => bs.map(x => x.dataset.p).join()); if (ks !== 'aq0,aq1,aq2,aq3') throw new Error('planes alq ' + ks);
+  // Primero ¿Quién contrata?: Propietario elige solo el plan Propietario; Inmobiliaria muestra los otros 3.
+  if (await pg.$('#planNuevo [data-p]')) throw new Error('planes antes de elegir quién contrata');
+  await pg.click('#planNuevo [data-q="prop"]');
+  if (await pg.$$eval('#planNuevo [data-p]', bs => bs.map(x => x.dataset.p + (x.classList.contains('on') ? '*' : '')).join()) !== 'aq0*') throw new Error('propietario');
+  await pg.screenshot({ path: out + '/3a-invitar-propietario.png', fullPage: true });
+  await pg.click('#planNuevo [data-q="inmo"]');
+  const ks = await pg.$$eval('#planNuevo [data-p]', bs => bs.map(x => x.dataset.p).join()); if (ks !== 'aq1,aq2,aq3') throw new Error('planes alq ' + ks);
   await pg.click('#planNuevo [data-p="aq2"]'); await pg.check('#planNuevo [data-s="contratos50"]');
   const tq = await pg.textContent('#planNuevo .total'); if (!/135\.000/.test(tq)) throw new Error('total alq ' + tq);
   await pg.screenshot({ path: out + '/3-invitar-alquileres.png', fullPage: true });

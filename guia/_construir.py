@@ -528,6 +528,21 @@ pagina('clases.html', 'Guía del panel · Clases y masajes',
 
 # ═══════════════════════════════ ALQUILERES ═══════════════════════════════
 alquileres = [
+    parte('Si sos propietario', 'Panel simple: tus propiedades', [
+        func('duenio-ficha', 'Cada propiedad con su ficha', 'Pestaña <b>Propiedades</b> · botón Abrir',
+            ['Si contrataste el plan Propietario, el panel tiene solo cuatro pestañas: Propiedades, Cobros, Contratos y Reclamos. '
+             'Tocá una propiedad y se abre su ficha con todo lo de esa propiedad.'],
+            ['<b>Resumen:</b> inquilino, alquiler, lo que falta cobrar, servicios y reclamos abiertos.',
+             '<b>Contrato:</b> fechas, ajuste, depósito y el acceso del inquilino a la página. Desde acá ajustás el alquiler.',
+             '<b>Pagos</b>, <b>Servicios</b>, <b>Reclamos</b> y <b>Gastos</b> de esa propiedad, con los mismos botones de siempre.'],
+            None, pc('alq-duenio-ficha', 'La ficha de una propiedad, con sus pestañas.'), clase='ancha'),
+        func('duenio-fotos', 'Fotos y videos de la entrega', 'Ficha de la propiedad · pestaña <b>Fotos y videos</b>',
+            ['Al cargar un contrato aparece el botón ' + b('Subir fotos y videos de la entrega') + '. Sacá fotos y videos de cada ambiente: si después pasa algo, tenés la evidencia con fecha.'],
+            [b('+ Fotos') + ' y ' + b('+ Videos') + ' desde el celular o la compu. Se pueden elegir varios a la vez.',
+             'Quedan en tu Drive, en una carpeta privada por propiedad, y anotados en la planilla con fecha y contrato.',
+             'Los videos pueden pesar hasta 300 MB cada uno. Mientras sube, no cierres la pantalla.'],
+            None, pc('alq-duenio-fotos', 'Fotos y videos guardados como evidencia del estado.'), clase='ancha'),
+    ]),
     parte('El mes', 'Cobros, recibos y ajustes', [
         func('cobros', 'Cobros del mes', 'Pestaña <b>Cobros</b>',
             ['Todos los alquileres del mes con su estado: pendiente, vencido (con el recargo por día de atraso ya calculado), avisó que pagó o pagado. '
@@ -594,14 +609,14 @@ alquileres = [
 pagina('alquileres.html', 'Guía del panel · Administración de alquileres',
        'Cómo usar el panel de Nodelico para administrar alquileres: cobros, ajustes por ICL, liquidaciones, portal del propietario y del inquilino.',
        'Guía del panel · Alquileres', 'Administración de alquileres',
-       'Cobros, ajustes, liquidaciones, servicios y actas, explicados paso por paso para la administración.',
+       'Cobros, ajustes, liquidaciones, servicios y actas, explicados paso por paso. Si sos propietario, empezá por tu panel simple.',
        ['Inmobiliarias', 'Administradores', 'Dueños con varias propiedades'],
        '<b>Propiedades, contratos y propietarios</b> se cargan en la planilla o de una vez desde un Excel.',
-       [('cobros', 'Cobros', 0), ('ajustes', 'Ajustes ICL e IPC', 1), ('fin', 'Fin de contrato', 1), ('liquidaciones', 'Liquidaciones', 0),
+       [('duenio-ficha', 'Propietario: ficha', 1), ('duenio-fotos', 'Fotos y videos', 1), ('cobros', 'Cobros', 0), ('ajustes', 'Ajustes ICL e IPC', 1), ('fin', 'Fin de contrato', 0), ('liquidaciones', 'Liquidaciones', 0),
         ('portal-duenio', 'Portal del propietario', 1), ('portal', 'Portal del inquilino', 0), ('servicios', 'Servicios', 0), ('facturas-mail', 'Facturas por mail', 1),
         ('actas', 'Actas con fotos', 1), ('importar', 'Importar Excel', 1)],
        alquileres,
-       [('¿El inquilino tiene que bajarse una app?', 'No. Entra a tu página con su WhatsApp y el código del contrato. Si quiere, la guarda en la pantalla de inicio.'),
+       [('¿El inquilino tiene que bajarse una app?', 'No. Entra a tu página con su WhatsApp y el código del contrato (o, si sos propietario, con el usuario y la contraseña que le das desde Contratos). Si quiere, la guarda en la pantalla de inicio.'),
         ('¿Puedo consultar la deuda de AySA o Edesur con el número de cliente?', 'Las empresas no dan una forma pública de consultarla. Por eso el control es con las facturas por mail y los comprobantes del inquilino.'),
         ('¿El cobro con Mercado Pago tiene costo?', 'Mercado Pago cobra su comisión de siempre a tu cuenta. La plata va directo a vos: nosotros no la tocamos.'),
         ('¿El propietario puede cambiar algo?', 'No. Su portal es solo para mirar. Si quiere cambiar algo, te escribe.')])
