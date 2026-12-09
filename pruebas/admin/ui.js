@@ -21,7 +21,7 @@ const pedidos = [];
     if (q.k !== 'ADMIN') o = { ok: false, error: 'Código de administrador incorrecto' };
     else if (q.accion === 'ad_lista') o = { ok: true, catalogo: CAT, pub: 'https://local.nodelico.com/', locales: LOCS, resumen: { clientes: 3, activos: 2, pausados: 1, demos: 1, sin_plan: 1, abono: 205000, bot_real: 1, invitaciones_sin_usar: 2, por_plan: { n2: 1 } } };
     else if (q.accion === 'ad_detalle') o = { ok: true, pagina: 'https://' + q.slug + '.nodelico.com/', panel: 'https://local.nodelico.com/panel.html?l=' + q.slug + '&k=K1', qr_mesas: q.slug.indexOf('pizz') >= 0 ? 'https://local.nodelico.com/panel.html?l=' + q.slug + '&k=K1&vista=qr' : undefined, carpeta: 'https://drive.google.com/drive/folders/C', compartir: q.slug.indexOf('pizz') >= 0 ? 'https://script.google.com/x?alta=alta_compartir' : undefined };
-    else if (q.accion === 'ad_guardar') { const l = LOCS.find(x => x.slug === q.slug); ['activo', 'bot', 'notas', 'cobro'].forEach(k => { if (q[k] !== undefined) l[k] = q[k]; }); o = { ok: true, local: l }; }
+    else if (q.accion === 'ad_guardar') { const l = LOCS.find(x => x.slug === q.slug); if (q.archivado) { l.activo = false; l.bot = false; } ['activo', 'bot', 'notas', 'cobro', 'archivado'].forEach(k => { if (q[k] !== undefined) l[k] = q[k]; }); o = { ok: true, local: l }; }
     else if (q.accion === 'pl_guardar') { const l = LOCS.find(x => x.slug === q.slug); l.plan = q.plan; l.servicios = q.servicios; l.abono = 45000; o = { ok: true, plan: q.plan, servicios: q.servicios }; }
     await r.fulfill({ contentType: 'application/json', body: JSON.stringify(o), headers: { 'access-control-allow-origin': '*' } });
   });
@@ -57,6 +57,25 @@ const pedidos = [];
   // Buscar y demos
   await pg.click('#filtros [data-f="todos"]'); await pg.fill('#buscar', 'esquina');
   const bq = await pg.$$eval('.loc h3', x => x.map(e => e.textContent)); if (bq.join() !== 'Cantina La Esquina (demo)') throw new Error('buscar ' + bq);
+  // Pausar/activar desde la tarjeta
+  await pg.fill('#buscar', ''); await pg.click('#filtros [data-f="clientes"]');
+  await pg.click('[data-slug="estetica-luz"] [data-pausa]');
+  await pg.waitForFunction(() => document.querySelector('[data-slug="estetica-luz"] [data-pausa]').textContent === 'Pausar');
+  // Eliminar (archivar) y recuperar
+  await pg.click('[data-slug="pelu-norte"] .gestionar').catch(() => {});
+  if (!await pg.$('[data-slug="pelu-norte"] .detalle')) await pg.click('[data-slug="pelu-norte"] .gestionar');
+  await pg.click('[data-slug="pelu-norte"] [data-archivar="1"]');
+  await pg.waitForFunction(() => !document.querySelector('[data-slug="pelu-norte"]'));
+  await pg.click('#filtros [data-f="archivados"]'); await pg.waitForSelector('[data-slug="pelu-norte"] [data-recuperar]');
+  await pg.screenshot({ path: out + '/4-eliminados.png', fullPage: true });
+  await pg.click('[data-slug="pelu-norte"] [data-recuperar]');
+  await pg.waitForFunction(() => !document.querySelector('[data-slug="pelu-norte"]'));
+  await pg.click('#filtros [data-f="clientes"]');
+  // Modo oscuro
+  await pg.emulateMedia({ colorScheme: 'dark' });
+  await pg.click('[data-slug="pizzeria-ficticia-real"] .gestionar').catch(() => {});
+  await pg.screenshot({ path: out + '/5-oscuro.png', fullPage: true });
+  await pg.emulateMedia({ colorScheme: 'light' });
   // Celular
   await pg.setViewportSize({ width: 390, height: 900 }); await pg.fill('#buscar', ''); await pg.click('#filtros [data-f="clientes"]');
   await pg.screenshot({ path: out + '/3-celular.png', fullPage: true });
