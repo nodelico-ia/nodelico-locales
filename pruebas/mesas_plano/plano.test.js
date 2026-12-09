@@ -61,4 +61,16 @@ v = A({ op: 'guardar', plano: { sectores: ['Salón'], items: [plano.items[0]] } 
 ok(v.plano.items.length === 1 && v.plano.sectores.join() === 'Salón' && v.nuevas.length === 0, 'volver a guardar pisa el plano anterior');
 ok(ctx.ppLeer_(S, 'Plano de mesas').length === 2, 'la hoja queda solo con lo nuevo (sector + mesa)');
 ok(ctx.mplQue_({ accion: 'salon_plano', plano }, { nuevas: [9] })[1].indexOf('3 mesas') > 0, 'historial');
+// Puertas y paredes (9/12)
+v = A({ op: 'guardar', plano: { sectores: ['Salón'], items: [plano.items[0],
+  { tipo: 'Puerta', sector: 'Salón', x: 0, y: 200, w: 80, h: 80, forma: 'Doble', giro: 270, texto: 'Entrada' },
+  { tipo: 'Puerta', sector: 'Salón', x: 300, y: 0, w: 70, h: 70, forma: 'Giratoria', giro: 45, lugares: 5 },
+  { tipo: 'Pared', sector: 'Salón', x: 0, y: 0, w: 400, h: 12, forma: 'Redonda', lugares: 3 }] } });
+ok(v.ok && v.plano.items.length === 4, 'guarda puertas y paredes');
+const pu = v.plano.items.filter(x => x.tipo === 'Puerta'), pa = v.plano.items.find(x => x.tipo === 'Pared');
+ok(pu[0].forma === 'Doble' && pu[0].giro === 270 && pu[0].texto === 'Entrada', 'puerta doble girada, con nombre');
+ok(pu[1].forma === 'Simple' && pu[1].giro === 90 && pu[1].lugares === 0, 'forma desconocida pasa a Simple y el giro se redondea a 90');
+ok(pa.h === 12 && pa.forma === '' && pa.lugares === 0, 'pared fina, sin forma ni lugares');
+ok(ctx.ppLeer_(S, 'Plano de mesas').some(r => r.Tipo === 'Puerta' && r.Giro === '270'), 'el giro queda en la columna Giro');
+ok(v.plano.items.find(x => x.tipo === 'Mesa').giro === 0, 'las mesas no tienen giro');
 console.log('Mesas_Plano: ' + n + ' pruebas OK');
