@@ -304,7 +304,7 @@ details p { padding: 0 40px 24px 0; color: var(--tinta-2); max-width: 62ch; }
 /* Pie */
 .pie { background: var(--noche); color: #AEB3B8; padding-block: 0 56px; }
 .pie { border-top: 1px solid #2E3237; }
-.pie-in { display: grid; grid-template-columns: 1.6fr 1fr 1fr 1fr; gap: 40px; padding-top: 48px; font-size: 15px; }
+.pie-in { display: grid; grid-template-columns: 1.6fr; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 40px; padding-top: 48px; font-size: 15px; }
 .logo-pie { color: #fff; width: 120px; margin-bottom: 16px; }
 .pie-marca p { max-width: 32ch; }
 .pie-ciudad { margin-top: 12px; font-size: 13px; color: #7E848A; }
@@ -329,7 +329,7 @@ details p { padding: 0 40px 24px 0; color: var(--tinta-2); max-width: 62ch; }
   .carta-col + .carta-col { margin-top: 40px; }
   .rubros-grilla { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .confianza-lista { grid-template-columns: minmax(0, 1fr); gap: 32px; }
-  .pie-in { grid-template-columns: 1fr 1fr; }
+  .pie-in { grid-template-columns: 1fr 1fr; grid-auto-flow: row; }
 }
 @media (max-width: 640px) {
   body { font-size: 16px; }
@@ -362,7 +362,7 @@ details p { padding: 0 40px 24px 0; color: var(--tinta-2); max-width: 62ch; }
   .beneficios li { grid-template-columns: minmax(0, 1fr); gap: 6px; }
   .campos { grid-template-columns: minmax(0, 1fr); }
   .form { padding: 24px 20px; }
-  .pie-in { grid-template-columns: minmax(0, 1fr); }
+  .pie-in { grid-template-columns: minmax(0, 1fr); grid-auto-flow: row; }
   .tira-in { gap: 12px; }
 }
 

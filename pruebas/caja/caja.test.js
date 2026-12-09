@@ -20,7 +20,7 @@ function nuevoLibro() {
 }
 const S = nuevoLibro();
 const LOC = libro('LOC', { Locales: H('L', ['Slug','Planilla','Rubro','Activo','Comercio_ID'], [['prueba','S1','Turnos','Sí','TURN-T']]) });
-const G = '/home/user/gs/';
+const G = (process.env.GS || require('path').join(__dirname, '../../apps-script/_vivo')) + '/';
 const ctx = crear(['Pagina_Local.gs','Alta.gs','Code.gs','Extras.gs','Panel_Pro.gs','Turnos_Local.gs','Temas.gs','Categorias.gs','Belleza.gs','Resumen_Diario.gs','Resumen_Turnos.gs','Caja_Turnos.gs'].map(f => G + f), { S1: S, LOC }, { LOCALES_ID: 'LOC', PANEL_URL: 'https://local.nodelico.com/panel.html', PUB_URL: 'https://local.nodelico.com/' });
 ctx.nlSalida_ = r => r; ctx.nlAvisar_ = () => {};
 const call = (b, k, q) => ctx.tuDespachar_({ parameter: Object.assign({ l: 'prueba' }, q || {}) }, Object.assign({ slug: 'prueba', k: k || 'DUENO12345' }, b));
@@ -100,6 +100,6 @@ console.log(hs.slice(0, 6).map(h => h['Quién'] + ' | ' + h['Qué'] + ' | ' + h.
 const rs = ctx.rtResumen_('S1'); ok(rs.caja && rs.caja.cobrado > 0, 'resumen'); ok(/Caja de hoy/.test(ctx.rtHtml_(rs, true)), 'resumen html');
 // migración
 ctx.cjMigrar_('S1'); ok(ctx.nlLeer_(S, 'Configuración').filter(r => r.Clave === 'caja_fondo').length === 1, 'migrar idempotente');
-require('fs').writeFileSync('/home/user/test/panel_dueno.html', call({}, 'DUENO12345', { vista: 'salon' }).html);
-require('fs').writeFileSync('/home/user/test/panel_prof.html', hp);
+require('fs').writeFileSync(require('os').tmpdir() + '/panel_dueno.html', call({}, 'DUENO12345', { vista: 'salon' }).html);
+require('fs').writeFileSync(require('os').tmpdir() + '/panel_prof.html', hp);
 console.log('OK', n, 'pruebas');

@@ -160,6 +160,57 @@ async function empujar(req, env) {
   return json({ ok: true, resultados: out });
 }
 
+// 4) Vista previa al compartir (WhatsApp, Instagram, Facebook) y datos para Google.
+//    Los que arman la vista previa no corren JavaScript: ven el index.html "Cargando…".
+//    Si la página del local ya está guardada en KV, se le suman título, descripción e imagen al index.html.
+const escAttr = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const sinHtml = s => String(s).replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' ')
+  .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/\s+/g, ' ').trim();
+function metaLocal(html, urlPagina) {
+  const titulo = sinHtml((html.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || '');
+  if (!titulo) return '';
+  const cuerpo = html.slice(html.search(/<body/i));
+  // Las páginas de locales arrancan con el rubro y el nombre, y tienen filas <span class="rt"><b>Acción</b><small>detalle</small>.
+  const trozos = sinHtml(cuerpo.replace(/<[^>]+>/g, '|')).split('|').map(x => x.trim()).filter(Boolean);
+  const iNom = trozos.indexOf(titulo), rubro = iNom > 0 && trozos[iNom - 1].length < 30 ? trozos[iNom - 1] : '';
+  const filas = [...cuerpo.matchAll(/class="rt"[^>]*>\s*<b>([\s\S]*?)<\/b>\s*(?:<small>([\s\S]*?)<\/small>)?/gi)].map(m => [sinHtml(m[1]), sinHtml(m[2] || '')]);
+  const llegar = filas.find(f => /^c[oó]mo llegar/i.test(f[0]));
+  const dir = llegar ? llegar[1] : (trozos.slice(iNom + 1, iNom + 3).find(x => /\d/.test(x) && /,/.test(x) && x.length < 80) || '');
+  const acciones = filas.map(f => f[0]).filter(x => x && !/^c[oó]mo llegar|^¿|instagram|facebook|tiktok/i.test(x)).slice(0, 3);
+  let desc = (rubro ? rubro + (dir ? ' en ' + dir : '') + '. ' : (dir ? dir + '. ' : ''))
+    + (acciones.length ? acciones.join(' · ') + '.' : '');
+  desc = desc.trim();
+  if (desc.length < 25) desc = (desc ? desc + ' ' : '') + 'Consultas, turnos y novedades de ' + titulo + '.';
+  if (desc.length > 155) desc = desc.slice(0, 152).replace(/\s+\S*$/, '') + '…';
+  const img = (cuerpo.match(/<img[^>]+src="(https:\/\/[^"]+)"/i) || [])[1];
+  const demo = /\(demo\)|ficti/i.test(titulo);
+  return '<title>' + escAttr(titulo) + '</title>'
+    + '<meta data-nl name="description" content="' + escAttr(desc) + '">'
+    + '<meta data-nl property="og:type" content="website">'
+    + '<meta data-nl property="og:title" content="' + escAttr(titulo) + '">'
+    + '<meta data-nl property="og:description" content="' + escAttr(desc) + '">'
+    + '<meta data-nl property="og:url" content="' + escAttr(urlPagina) + '">'
+    + (img ? '<meta data-nl property="og:image" content="' + escAttr(img) + '"><meta data-nl name="twitter:card" content="summary_large_image">' : '<meta data-nl name="twitter:card" content="summary">')
+    + (demo ? '<meta data-nl name="robots" content="noindex">' : '');
+}
+async function inicioLocal(req, u, env, host) {
+  const r = await proxy(req, u, 'https://local.nodelico.com', 'https://' + host);
+  if (r.status !== 200 || !(r.headers.get('content-type') || '').includes('text/html')) return r;
+  const sp = new URL(req.url).searchParams, sub = host.split('.')[0];
+  if (!sp.get('l')) sp.set('l', sub);
+  for (const k of [...sp.keys()]) if (/^(utm_|fbclid$|gclid$|igshid$|f$)/.test(k)) sp.delete(k);
+  const qs = canon(sp), base = canon(new URLSearchParams({ l: sp.get('l') }));
+  if (!base) return r;
+  // La copia exacta (con mesa o NFC) o, si no está, la de la página principal del local.
+  const guardada = (qs && await env.PAGINAS.get('p:' + qs, { cacheTtl: 60 }).catch(() => null))
+    || (qs !== base ? await env.PAGINAS.get('p:' + base, { cacheTtl: 60 }).catch(() => null) : null);
+  const metas = guardada ? metaLocal(guardada, 'https://' + host + '/') : '';
+  if (!metas) return r;
+  const html = (await r.text()).replace(/<title>[^<]*<\/title>/i, metas);
+  const h = new Headers(r.headers); h.delete('content-length'); h.delete('etag');
+  return new Response(html, { status: 200, headers: h });
+}
+
 export default {
   async fetch(req, env, ctx) {
     const u = new URL(req.url); const host = u.hostname;
@@ -176,6 +227,9 @@ export default {
     const sub = host.split('.')[0];
     if (sub === 'local' || !/^[a-z0-9-]+$/.test(sub)) return new Response('No encontrado', { status: 404 });
     u.hostname = 'local.nodelico.com';
+    if (req.method === 'GET' && (u.pathname === '/' || u.pathname === '/index.html')) {
+      try { return await inicioLocal(req, u, env, host); } catch (e) { /* si falla, la página sale como siempre */ }
+    }
     return proxy(req, u, 'https://local.nodelico.com', 'https://' + host);
   },
   // Cada 10 minutos: repasa las páginas guardadas (por tandas si son muchas) y guarda solo las que cambiaron.
