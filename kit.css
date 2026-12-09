@@ -2,12 +2,12 @@
 main{padding-top:32px}
 .top-tag{font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--suave)}
 h1{font-size:30px}
-.guardar{margin:4px 0 8px;padding:16px;border-radius:12px;background:#F4ECE2;border:1px solid var(--linea)}
+.guardar{margin:4px 0 8px;padding:16px;border-radius:12px;background:var(--realce);border:1px solid var(--linea)}
 .guardar b{display:block;font-size:15px}
 .guardar small{display:block;margin-top:2px;font-size:13px;color:var(--suave)}
 .guardar .mini{margin-top:12px}
 .sec-t{display:flex;align-items:baseline;gap:10px;margin:36px 0 12px;padding-top:16px;border-top:1px solid var(--linea);font-size:17px}
-.sec-t span{font-size:12px;font-weight:600;letter-spacing:.08em;color:var(--acento)}
+.sec-t span{font-size:12px;font-weight:600;letter-spacing:.08em;color:var(--acento-txt)}
 .tarjeta.destacada{border-color:var(--tinta);box-shadow:0 18px 40px -30px rgba(43,38,34,.55)}
 .llave{margin:12px 0 0;font-size:12px;color:var(--suave)}
 .llave::before{content:"";display:inline-block;width:6px;height:6px;margin-right:7px;border-radius:50%;background:var(--acento);vertical-align:1px}
