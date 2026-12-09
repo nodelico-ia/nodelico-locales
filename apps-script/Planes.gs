@@ -17,12 +17,19 @@
 // Qué esconde cada servicio en el panel lo decide panel.html (GitHub), así se ajusta sin deploy.
 // ════════════════════════════════════════════════════════════════════════════
 
+// nivel: con qué plan general se corresponde (decide qué funciones trae por defecto).
+// solo: 'alq' = planes propios de administración de alquileres, por cantidad de contratos (Facu, 9/12/2026).
 var PL_PLANES = [
-  { k: 'pagina', n: 'Plan Página', precio: 45000 },
-  { k: 'n1', n: 'Nivel 1 · Recepcionista IA', precio: 125000 },
-  { k: 'n2', n: 'Nivel 2 · Agendador y CRM', precio: 160000 },
-  { k: 'n3', n: 'Nivel 3 · Reactivador', precio: 220000 }
+  { k: 'pagina', n: 'Plan Página', precio: 45000, nivel: 'pagina' },
+  { k: 'n1', n: 'Nivel 1 · Recepcionista IA', precio: 125000, nivel: 'n1' },
+  { k: 'n2', n: 'Nivel 2 · Agendador y CRM', precio: 160000, nivel: 'n2' },
+  { k: 'n3', n: 'Nivel 3 · Reactivador', precio: 220000, nivel: 'n3' },
+  { k: 'aq0', n: 'Alquileres · Propietario (hasta 5 contratos)', precio: 15000, nivel: 'pagina', solo: 'alq', contratos: 5 },
+  { k: 'aq1', n: 'Alquileres · Administración (hasta 40 contratos)', precio: 45000, nivel: 'pagina', solo: 'alq', contratos: 40 },
+  { k: 'aq2', n: 'Alquileres · Administración + IA (hasta 100 contratos)', precio: 120000, nivel: 'n2', solo: 'alq', contratos: 100 },
+  { k: 'aq3', n: 'Alquileres · Inmobiliaria completa (hasta 250 contratos)', precio: 180000, nivel: 'n3', solo: 'alq', contratos: 250 }
 ];
+var PL_NIVELES = ['pagina', 'n1', 'n2', 'n3'];
 // desde: el plan más bajo que lo trae. agregado: se suma aparte (precio por mes, o único si unico = true).
 var PL_SERVICIOS = [
   { k: 'bot', n: 'Bot de WhatsApp e Instagram', d: 'Mensajes y Bot WhatsApp en el panel', desde: 'n1' },
@@ -30,15 +37,17 @@ var PL_SERVICIOS = [
   { k: 'reactivador', n: 'Reactivador de clientes', d: 'Seguimiento a 48 h y clientes que no vuelven', desde: 'n3' },
   { k: 'facturacion', n: 'Facturación electrónica ARCA', d: 'Pestaña Facturas y botón Facturar', desde: 'pagina' },
   { k: 'salon', n: 'Gestión del salón', d: 'Mesas, mozos y propinas, pedir y llamar al mozo por QR', agregado: true, precio: 45000, solo: 'resto' },
+  { k: 'contratos50', n: '50 contratos más', d: 'Por encima del límite del plan de alquileres', agregado: true, precio: 15000, solo: 'alq' },
   { k: 'web', n: 'Web a medida', d: 'Diseño propio y dominio (pago único)', agregado: true, precio: 600000, unico: true }
 ];
 
 function plOrden_(plan) { for (var i = 0; i < PL_PLANES.length; i++) if (PL_PLANES[i].k === plan) return i; return -1; }
+function plNivel_(plan) { var o = plOrden_(plan); return o < 0 ? -1 : PL_NIVELES.indexOf(PL_PLANES[o].nivel); }
 
 // Servicios que trae un plan por defecto (sin agregados).
 function plPorDefecto_(plan) {
-  var o = plOrden_(plan); if (o < 0) return [];
-  return PL_SERVICIOS.filter(function (s) { return !s.agregado && plOrden_(s.desde) <= o; }).map(function (s) { return s.k; });
+  var o = plNivel_(plan); if (o < 0) return [];
+  return PL_SERVICIOS.filter(function (s) { return !s.agregado && PL_NIVELES.indexOf(s.desde) <= o; }).map(function (s) { return s.k; });
 }
 
 // Limpia lo que llega del navegador: plan válido y servicios conocidos, sin repetidos.
@@ -137,7 +146,7 @@ function plCrm_(planillaId, r) {
 }
 
 function plCatalogo_() {
-  return { planes: PL_PLANES.map(function (p) { return { k: p.k, n: p.n, precio: p.precio, servicios: plPorDefecto_(p.k) }; }),
+  return { planes: PL_PLANES.map(function (p) { return { k: p.k, n: p.n, precio: p.precio, solo: p.solo || '', contratos: p.contratos || 0, servicios: plPorDefecto_(p.k) }; }),
     servicios: PL_SERVICIOS.map(function (s) { return { k: s.k, n: s.n, d: s.d, agregado: !!s.agregado, precio: s.precio || 0, unico: !!s.unico, solo: s.solo || '' }; }) };
 }
 

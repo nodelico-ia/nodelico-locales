@@ -74,8 +74,8 @@ function demoEspeciales(t, orden) {
 }
 
 // Calculadora de rentabilidad (se calcula en sitio.js; acá va el HTML con los valores iniciales ya resueltos)
-function calcHtml(t, def, cta, h = 'h2') {
-  const c = t.calc, plan = c.planes.find(p => p[0] === def.plan) || c.planes[1];
+function calcHtml(t, def, cta, h = 'h2', propios) {
+  const c = Object.assign({}, t.calc, propios ? { planes: propios } : {}), plan = c.planes.find(p => p[0] === def.plan) || c.planes[1];
   const ventas = def.consultas * def.perdidas / 100 * def.conv / 100, fact = ventas * def.ticket, gan = fact * def.margen / 100, neto = gan - plan[2];
   const rango = (id, txt, min, max, paso, val, suf) => `<label class="calc-campo" for="c-${id}"><span class="calc-et">${esc(txt)}</span><output class="mono" id="c-${id}-v">${val.toLocaleString('es-AR')}${suf}</output><input type="range" id="c-${id}" min="${min}" max="${max}" step="${paso}" value="${val}" data-suf="${suf}"></label>`;
   return `<section class="calc" id="calculadora">
@@ -105,6 +105,27 @@ function calcHtml(t, def, cta, h = 'h2') {
       <p class="calc-nota">${esc(c.nota)}</p>
       <a class="btn btn-chico" href="${cta}" id="calc-cta">${esc(c.cta)}</a>
     </form>
+  </div>
+</section>`;
+}
+
+// Planes propios de un rubro (hoy, alquileres: por cantidad de contratos). Misma tarjeta que /planes.
+function planesRubroHtml(t, pp) {
+  if (!pp) return '';
+  const card = (x, i) => `<article class="plan${x.reco ? ' plan-reco' : ''}">
+        <p class="plan-nivel">${esc(x.limite)}${x.reco ? ` <span class="sello">${esc(t.planes.reco)}</span>` : ''}</p>
+        <h3>${esc(x.t)}</h3>
+        <p class="plan-d">${esc(x.d)}</p>
+        <p class="plan-precio"><b>${esc(x.p)}</b> <span>${esc(t.planes.por_mes)}</span></p>
+        <p class="plan-mas">${esc(i ? t.planes.incluye_anterior : '')}</p>
+        <div class="plan-lista"><ul>${x.i.map(it => `<li>${esc(it)}</li>`).join('')}</ul></div>
+        <div class="plan-pie"><span class="plan-sin">${esc(t.planes.sin_instalacion)}</span><a class="btn btn-chico${x.reco ? '' : ' btn-linea'}" href="#contacto" data-plan="${esc(x.t)}">${esc(t.planes.cta)}</a></div>
+      </article>`;
+  return `<section class="planes planes-pag" id="planes-rubro">
+  <div class="ancho">
+    <div class="sec-cab"><div><p class="eyebrow">${esc(pp.eyebrow)}</p><h2>${esc(pp.titulo)}</h2><p class="texto">${esc(pp.bajada)}</p></div></div>
+    <div class="escalera">${pp.lista.map(card).join('')}</div>
+    <p class="extras"><b>${esc(pp.extra)}</b> ${esc(pp.nota)}</p>
   </div>
 </section>`;
 }
@@ -145,7 +166,9 @@ function ldPlanes(t, url) {
 }
 function ldRubro(t, x, url) {
   return ld({ '@type': 'Service', name: x.titulo_meta.split(' · ')[0], description: x.desc_meta, serviceType: 'Asistente de WhatsApp con IA', provider: ORG, areaServed: { '@type': 'Country', name: 'Argentina' }, url,
-    offers: { '@type': 'AggregateOffer', lowPrice: precioNum(t.planes.n0_p), highPrice: precioNum(t.planes.n3_p), priceCurrency: 'ARS', offerCount: 4, url: BASE + t.ruta + 'planes/' } })
+    offers: x.planes_propios
+      ? { '@type': 'AggregateOffer', lowPrice: precioNum(x.planes_propios.lista[0].p), highPrice: precioNum(x.planes_propios.lista.slice(-1)[0].p), priceCurrency: 'ARS', offerCount: x.planes_propios.lista.length, url: url + '#planes-rubro' }
+      : { '@type': 'AggregateOffer', lowPrice: precioNum(t.planes.n0_p), highPrice: precioNum(t.planes.n3_p), priceCurrency: 'ARS', offerCount: 4, url: BASE + t.ruta + 'planes/' } })
     + ld({ '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Nodelico', item: BASE + t.ruta }, { '@type': 'ListItem', position: 2, name: x.tab, item: url }] });
 }
 
@@ -251,7 +274,9 @@ for (const t of idiomas) {
     pagina(t.ruta + x.slug + '/', frag('rubro'), Object.assign({}, t, { p: x }), Object.assign(demoEspeciales(t, [x.chat]), {
       '@titulo': esc(x.titulo_meta), '@desc': esc(x.desc_meta),
       '@jsonld': ldRubro(t, x, BASE + t.ruta + x.slug + '/'),
-      '@calc': calcHtml(t, x.calc, '#contacto'),
+      '@calc': calcHtml(t, x.calc, '#contacto', 'h2', x.planes_propios && x.planes_propios.planes_calc),
+      '@planes_rubro': planesRubroHtml(t, x.planes_propios),
+      '@plan_link': x.planes_propios ? '#planes-rubro' : '../'.repeat((t.ruta + x.slug + '/').split('/').filter(Boolean).length) + t.ruta + '#planes',
       '@demo_url': demoUrl,
       '@otras': x.otras.length ? `<p class="demo-otras">${esc(t.rubro_txt.demo_otras)} ${x.otras.map(o => `<a class="link-flecha" href="${LOCAL}?l=${o[0]}" target="_blank" rel="noopener">${esc(o[1])}</a>`).join(' ')}</p>` : '',
       '@rubro_opts': t.rubros_tira.lista.map(o => `<option${o === x.rubro_form ? ' selected' : ''}>${esc(o)}</option>`).join(''),
