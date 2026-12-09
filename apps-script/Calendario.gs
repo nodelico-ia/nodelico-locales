@@ -145,10 +145,14 @@ function gcFecha_(iso, min, tz) { return Utilities.parseDate(iso + ' ' + tuHora_
 
 // ═══ Sincronizar un local ═══
 function gcSincLocal_(L, forzar) {
+  // Velocidad: abrir y leer cada planilla tarda 1-3 s y esto corre cada 10 minutos para todos los locales (40-70 s por vuelta,
+  // le sacaba tiempo a páginas y paneles). Si la planilla no cambió desde la última vez, en el mismo día, no se abre.
+  var est = gcLeerEstado_(L.slug), mod = gcModificada_(L.sheet), dia = tuHoy_();
+  if (!forzar && mod && est.mod === mod && est.dia === dia && est.huella && est.cal && !est.error) return { cambios: 0, igual: true, sinAbrir: true };
   var ss = SpreadsheetApp.openById(L.sheet), tz = ss.getSpreadsheetTimeZone() || NL_TZ;
-  var des = gcDeseados_(ss), est = gcLeerEstado_(L.slug);
+  var des = gcDeseados_(ss);
   var huella = gcHash_(tuHoy_() + '|' + des.map(function (x) { return x.id + x.h; }).join(','));
-  if (!forzar && est.huella === huella && est.cal && !est.error) return { cambios: 0, igual: true };
+  if (!forzar && est.huella === huella && est.cal && !est.error) { gcGuardarEstado_(L.slug, { mod: mod, dia: dia }); return { cambios: 0, igual: true }; }
   if (!des.length && !est.cal) { gcGuardarEstado_(L.slug, { huella: huella, n: 0, cuando: Date.now() }); return { cambios: 0, vacio: true }; }
 
   var cal = gcCalendario_(L, ss, tz), hoy = tuHoy_();
@@ -181,7 +185,7 @@ function gcSincLocal_(L, forzar) {
   sobran.forEach(function (ev) { if (!tope()) { ev.deleteEvent(); r.borrados++; } });
   r.cambios = r.creados + r.cambiados + r.borrados;
   // Si se llegó al tope, no se guarda la huella: sigue en la próxima vuelta.
-  gcGuardarEstado_(L.slug, { cal: cal.getId(), huella: tope() ? '' : huella, n: des.length, cuando: Date.now(), error: '' });
+  gcGuardarEstado_(L.slug, { cal: cal.getId(), huella: tope() ? '' : huella, n: des.length, cuando: Date.now(), error: '', mod: mod, dia: dia });
   return r;
 }
 
@@ -198,6 +202,8 @@ function gcCalendario_(L, ss, tz) {
   return cal;
 }
 
+// Última modificación de la planilla (ms) o 0 si no se puede saber (entonces se abre como antes).
+function gcModificada_(id) { try { var t = DriveApp.getFileById(id).getLastUpdated().getTime(); return typeof t === 'number' && t > 0 ? t : 0; } catch (e) { return 0; } }
 function gcLeerEstado_(slug) { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('GC_E_' + slug) || '{}'); } catch (e) { return {}; } }
 function gcGuardarEstado_(slug, cambios) {
   var e = gcLeerEstado_(slug); Object.keys(cambios).forEach(function (k) { e[k] = cambios[k]; });
