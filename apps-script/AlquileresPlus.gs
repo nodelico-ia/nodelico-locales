@@ -478,7 +478,9 @@ function apPanelJs_() {
   var X = window.AQX; if (!X) return;
   var $ = function (s) { return document.querySelector(s); }, esc = X.esc, plata = X.plata, api = X.api, hoja = X.hoja, cerrar = X.cerrar;
   var tabs = $('#tabs'), wrap = $('.wrap');
-  [['actas', 'Actas'], ['duenios', 'Propietarios'], ['facturas', 'Facturas']].forEach(function (t) {
+  // Propietario (panel simple): sin pestañas extra; las actas y facturas no se muestran (AlquileresDuenio.gs tiene la ficha por propiedad).
+  var DU = !!(window.D && window.D.duenio);
+  (DU ? [] : [['actas', 'Actas'], ['duenios', 'Propietarios'], ['facturas', 'Facturas']]).forEach(function (t) {
     var b = document.createElement('button'); b.dataset.t = t[0]; b.textContent = t[1]; b.onclick = function () { X.ir(t[0]); }; tabs.appendChild(b);
     var s = document.createElement('section'); s.id = 'v-' + t[0]; s.hidden = true; wrap.appendChild(s);
   });
@@ -490,7 +492,7 @@ function apPanelJs_() {
     var old = $('#ap-venc'); if (old) old.remove();
     if (!v.length) return;
     var d = document.createElement('div'); d.className = 'aviso'; d.id = 'ap-venc';
-    d.innerHTML = '<span>' + (v.length === 1 ? 'El contrato de ' + esc(v[0].dir) + ' termina en ' + v[0].dias + ' días.' : v.length + ' contratos terminan en los próximos 90 días.') + ' Avisá al dueño y al inquilino.</span><button class="btn chico">Avisar</button>';
+    d.innerHTML = '<span>' + (v.length === 1 ? 'El contrato de ' + esc(v[0].dir) + ' termina en ' + v[0].dias + ' días.' : v.length + ' contratos terminan en los próximos 90 días.') + (DU ? ' Avisale al inquilino.' : ' Avisá al dueño y al inquilino.') + '</span><button class="btn chico">Avisar</button>';
     d.querySelector('button').onclick = hojaVenc; el.appendChild(d);
   }
   function hojaVenc() {
