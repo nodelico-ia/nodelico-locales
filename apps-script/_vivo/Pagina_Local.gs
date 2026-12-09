@@ -1204,9 +1204,10 @@ return [{ json: { destino: 'pedido', fila, resp: { ok: true, id, total } } }];
 }
 
 // ── Entrada ────────────────────────────────────────────────────────────────
-function doGet(e) { var rpg = typeof rpInterceptar_ === 'function' ? rpInterceptar_(e) : null; if (rpg) return rpg; var ml = typeof mlInterceptar_ === 'function' ? mlInterceptar_(e, {}) : null; if (ml) return ml; var pa = typeof ppAccesos_ === 'function' ? ppAccesos_(e, {}) : null; if (pa) return pa; var a = altaInterceptar_(e, {}); if (a) return a; var t = tuDespachar_(e, {}); if (t) return t; return nlSalida_(nlManejar_({ query: (e && e.parameter) || {}, body: {} }), e); }
+function doGet(e) { var plg = typeof plPuerta_ === 'function' ? plPuerta_(e, {}) : null; if (plg) return plg; var rpg = typeof rpInterceptar_ === 'function' ? rpInterceptar_(e) : null; if (rpg) return rpg; var ml = typeof mlInterceptar_ === 'function' ? mlInterceptar_(e, {}) : null; if (ml) return ml; var pa = typeof ppAccesos_ === 'function' ? ppAccesos_(e, {}) : null; if (pa) return pa; var a = altaInterceptar_(e, {}); if (a) return a; var t = tuDespachar_(e, {}); if (t) return t; return nlSalida_(nlManejar_({ query: (e && e.parameter) || {}, body: {} }), e); }
 function doPost(e) {
   var b = {}; try { b = JSON.parse((e && e.postData && e.postData.contents) || '{}'); } catch (x) {}
+  var pl = typeof plPuerta_ === 'function' ? plPuerta_(e, b) : null; if (pl) return pl; // Planes.gs: lo no contratado
   var ml = typeof mlInterceptar_ === 'function' ? mlInterceptar_(e, b) : null; if (ml) return ml;
   var pa = typeof ppAccesos_ === 'function' ? ppAccesos_(e, b) : null; if (pa) return pa;
   var bt = botInterceptar_(e, b); if (bt) return bt;
