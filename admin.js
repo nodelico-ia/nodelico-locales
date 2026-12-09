@@ -63,7 +63,10 @@
       var l = cola.shift(); if (!l) { precargando = false; return; }
       var antes = DET_HOY[l.slug];
       detalle(l); // pide a Apps Script una vez por visita y guarda
-      DET_HOY[l.slug].then(function (o) { if (!antes && o.ok && o.panel) calentarPanel(o.panel); }).catch(function () {}).then(function () { setTimeout(sig, 300); });
+      // Si un local tarda mucho en Google, no traba a los demás: a los 15 s sigue con el siguiente.
+      var listo = false, seguir = function () { if (listo) return; listo = true; setTimeout(sig, 300); };
+      setTimeout(seguir, 15000);
+      DET_HOY[l.slug].then(function (o) { if (!antes && o.ok && o.panel) calentarPanel(o.panel); }).catch(function () {}).then(seguir);
     })();
   }
 
