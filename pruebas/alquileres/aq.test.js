@@ -24,12 +24,21 @@ const L1 = libro('L1', {
     ['C3', 'P2', 'Viejo Prueba', '5491100000629', '', '01/01/2020', '01/01/2023', '100000', '', '', '', '', '10', '', '', '', 'Finalizado', 'old111', '']]),
   'Cobros alquiler': H('Co', COB, []),
   Reclamos: H('R', REC, []),
-  Gastos: H('G', GAS, [])
+  Gastos: H('G', GAS, []),
+  'Servicios propiedad': H('SV', ['ID', 'Propiedad', 'Servicio', 'Empresa', 'Número de cliente', 'Titular', 'Paga', 'Link', 'Activo'], [
+    ['SV1', 'P1', 'Luz', 'Edesur', '0012345', 'Marta Prueba', 'Inquilino', '', 'TRUE'],
+    ['SV2', 'P1', 'ABL / Inmobiliario', 'AGIP', '998877', '', 'Propietario', '', 'TRUE'],
+    ['SV3', 'P2', 'Gas', 'Metrogas', '555', '', 'Inquilino', 'javascript:x', 'TRUE'],
+    ['SV4', 'P1', 'Internet / cable', 'X', '1', '', 'Inquilino', '', 'FALSE']]),
+  'Pagos de servicios': H('PS', ['ID', 'Mes', 'Servicio', 'Propiedad', 'Estado', 'Monto', 'Comprobante', 'Fecha', 'Origen', 'Notas'], [])
 });
 const ctx = crear([R('pruebas/horarios/stubs.js'), R('apps-script/Alquileres.gs')], { L1 }, {});
 Object.assign(ctx, {
   tuWa_: v => String(v || '').replace(/\D/g, ''), tuPlata_: n => '$' + String(Math.round(+n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'),
   tuCodigo_: s => 'h' + s.length + s.slice(-3), tuE_: s => String(s || ''), nlAvisar_: () => {}, nlLinkLocal_: (a, s) => 'https://x/' + s, nlProp_: () => '',
+  DriveApp: { getFileById: () => ({ getParents: () => ({ hasNext: () => false }), getBlob: () => ({ getBytes: () => [1, 2], getContentType: () => 'image/jpeg' }) }),
+    getRootFolder: () => ({ getFoldersByName: () => ({ hasNext: () => false }), createFolder: () => ({ createFile: () => ({ getId: () => 'ARCH-1' }) }) }) },
+  Utilities: Object.assign({}, ctx.Utilities, { base64Encode: a => Buffer.from(a).toString('base64') }),
   TU_MES: ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
 });
 const ss = L1, D = { cfg: { nombre_local: 'Admin Prueba', tipo_negocio: 'Administración de alquileres', aq_comision: '5', aq_recargo_dia: '0,5', whatsapp_local: '5491100000600' }, servicios: [] };
@@ -115,5 +124,29 @@ t('página: solo publicadas, sin dirección y sin links raros', () => {
   assert(run({}, { vista: 'salon' }).html.indexOf('panel_aq_todo') > 0);
 });
 t('bot: disponibles y reglas', () => { const s = ctx.aqBotContexto_(Object.assign({ slug: 'admin-prueba' }, D), ss); assert(/P3/.test(s)); assert(!/Calle Falsa/.test(s)); assert(/portal del inquilino/i.test(s)); });
+t('servicios: links oficiales y solo activos', () => {
+  const S = ctx.asServicios_(ss); assert.deepStrictEqual([...S.map(x => x.id)], ['SV1', 'SV2', 'SV3']);
+  assert(/edesur/.test(S[0].link)); assert(/agip/.test(S[1].link)); assert(/metrogas/.test(S[2].link), 'link raro se reemplaza');
+});
+t('servicios: el inquilino ve los suyos y sube comprobante', () => {
+  const tk = ctx.aqTk_('admin-prueba', 'C1');
+  let r = run({ accion: 'aq_datos', c: 'C1', tk }).resp; assert.deepStrictEqual([...r.servicios.map(x => x.id)], ['SV1']); assert.strictEqual(r.servicios[0].estado, 'Pendiente');
+  assert(!run({ accion: 'aq_servicio', c: 'C1', tk, id: 'SV1', estado: 'Pagado' }).resp.ok, 'sin comprobante no');
+  assert(!run({ accion: 'aq_servicio', c: 'C1', tk, id: 'SV1', estado: 'Pagado', archivo: 'data:text/html;base64,PGI+' }).resp.ok);
+  assert(!run({ accion: 'aq_servicio', c: 'C1', tk, id: 'SV2', estado: 'Con deuda' }).resp.ok, 'el ABL lo paga el dueño');
+  assert(!run({ accion: 'aq_servicio', c: 'C1', tk, id: 'SV3', estado: 'Con deuda' }).resp.ok, 'servicio de otra propiedad');
+  r = run({ accion: 'aq_servicio', c: 'C1', tk, id: 'SV1', estado: 'Pagado', monto: '23.400', archivo: 'data:image/jpeg;base64,/9j/AAAA' }).resp; assert(r.ok); assert.strictEqual(r.servicios[0].estado, 'Pagado'); assert.strictEqual(r.servicios[0].monto, 23400);
+  r = run({ accion: 'aq_servicio', c: 'C1', tk, id: 'SV1', estado: 'Con deuda' }).resp; assert.strictEqual(ctx.asPagos_(ss).length, 1, 'misma fila del mes');
+});
+t('servicios: panel, alta de servicio y liquidación', () => {
+  let r = run({ accion: 'panel_aq_servicios', mes }).resp; assert.strictEqual(r.servicios.length, 3); assert.strictEqual(r.servicios[0].dir, 'Calle Falsa 123 2° A');
+  assert(!run({ accion: 'panel_aq_servicio_estado', id: 'SV2', mes, estado: 'Otro' }).resp.ok);
+  assert(run({ accion: 'panel_aq_servicio_estado', id: 'SV2', mes, estado: 'Pagado' }).resp.ok);
+  assert(!run({ accion: 'panel_aq_servicio_nuevo', prop: 'P3', tipo: 'Gas', num: '' }).resp.ok);
+  assert(run({ accion: 'panel_aq_servicio_nuevo', prop: 'P3', tipo: 'Gas', empresa: 'Naturgy', num: '0001', paga: 'Propietario' }).resp.ok);
+  assert.strictEqual(ctx.asServicios_(ss).find(x => x.prop === 'P3').num, '0001');
+  const cv = run({ accion: 'panel_aq_comprobante', id: 'SV1', mes }).resp; assert(cv.ok); assert(/^data:image\/jpeg;base64,/.test(cv.datos));
+  const l = run({ accion: 'panel_aq_liquidacion', mes, duenio: 'Marta Prueba' }).resp; assert.deepStrictEqual([...l.servicios.map(x => x.estado)], ['Con deuda', 'Pagado', 'Pendiente']);
+});
 t('el código del navegador no usa sintaxis nueva', () => { [ctx.aqPaginaJs_, ctx.aqPanelJs_].forEach(f => { const s = f.toString(); assert(!/=>|\blet\b|\bconst\b|`/.test(s)); }); });
 console.log(n + ' pruebas OK');

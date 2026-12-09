@@ -131,7 +131,7 @@ function aqManejar_(q, b, T, ss, D, L, lock) {
     if (!q.vista && !q.t) return { html: aqHtmlPagina_(D, L, aqProps_(ss)), titulo: D.cfg.nombre_local || '' };
     return null;
   }
-  const r = /^panel_aq_/.test(accion) ? lock(() => aqPanel_(accion, b, T, ss, D, L)) : (/^aq_(informar|reclamo)$/.test(accion) ? lock(() => aqPublico_(accion, b, T, ss, D, L)) : aqPublico_(accion, b, T, ss, D, L));
+  const r = /^panel_aq_/.test(accion) ? lock(() => aqPanel_(accion, b, T, ss, D, L)) : (/^aq_(informar|reclamo|servicio)$/.test(accion) ? lock(() => aqPublico_(accion, b, T, ss, D, L)) : aqPublico_(accion, b, T, ss, D, L));
   return { resp: r };
 }
 
@@ -142,6 +142,7 @@ function aqDatosInquilino_(ss, D, c) {
   return { ok: true, c: c.id, tk: aqTk_(D.slug || '', c.id), inq: c.inq.split(' ')[0], dir: c.dir, ini: aqDdmm_(c.ini), fin: aqDdmm_(c.fin), alq: c.alq, exp: c.exp,
     ajuste: c.ajuste, cada: c.cada, prox: c.prox ? aqDdmm_(c.prox) : '', dia: c.dia, rec: c.rec,
     cobros: cob.map(x => { const e = aqEstado_(x, c, hoy); return { id: x.id, mes: aqMesTxt_(x.mes), total: x.total, vence: aqDdmm_(x.vence), est: e.est, recargo: e.recargo, pagado: x.pagado, fpago: aqDdmm_(x.fpago), recibo: x.recibo }; }),
+    servicios: asInquilino_(ss, c, hoy),
     reclamos: aqReclamos_(ss).filter(x => x.con === c.id).slice(-8).reverse().map(x => ({ fecha: x.fecha, tema: x.tema, det: x.det.slice(0, 140), estado: x.estado })) };
 }
 function aqPublico_(accion, b, T, ss, D, L) {
@@ -175,12 +176,13 @@ function aqPublico_(accion, b, T, ss, D, L) {
     try { nlAvisar_(L, 'reclamo', { id, propiedad: c.dir, tema, urgencia: urg }); } catch (e) {}
     const r = aqDatosInquilino_(ss, D, c); r.nuevo = id; return r;
   }
+  const rs = asPublico_(accion, b, ss, D, c); if (rs) return rs;
   return { ok: false, error: 'Acción desconocida.' };
 }
 
 // ── Panel ──
 function aqPanel_(accion, b, T, ss, D, L) {
-  const hoy = tuHoy_();
+  const hoy = tuHoy_(), rs = asPanel_(accion, b, ss, D); if (rs) return rs;
   if (accion === 'panel_aq_todo') {
     const mes = /^\d{4}-\d{2}$/.test(String(b.mes || '')) ? String(b.mes) : aqMes_(hoy);
     const C = aqContratos_(ss, D), CM = {}; C.forEach(c => CM[c.id] = c);
@@ -292,7 +294,8 @@ function aqLiquidacion_(ss, D, mes, duenio, marcar) {
     g.forEach(x => { if (!x.liq) nlActualizar_(ss, 'Gastos', 'ID', { ID: x.id, Liquidado: f }, false); });
   }
   const pend = C.filter(c => c.vigente && ids.indexOf(c.prop) >= 0).filter(c => !cob.some(x => x.con === c.id)).map(c => c.dir);
-  return { ok: true, duenio, wa: dueños[duenio] || '', mes, mesTxt: aqMesTxt_(mes), lineas, gastos: g, tot, pendientes: pend, marcado: !!marcar };
+  const sv = asResumenDuenio_(ss, ids, mes).map(x => Object.assign(x, { dir: noms[x.prop] || x.prop }));
+  return { ok: true, duenio, wa: dueños[duenio] || '', mes, mesTxt: aqMesTxt_(mes), lineas, gastos: g, tot, pendientes: pend, marcado: !!marcar, servicios: sv };
 }
 
 // ── Página pública ──
@@ -442,6 +445,12 @@ function aqPaginaJs_() {
     h += '<div class="blk"><h5>Tu contrato</h5><div class="res"><div><span>Alquiler actual</span><b>' + plata(R.alq) + '</b></div>' + (R.exp ? '<div><span>Expensas</span><b>' + plata(R.exp) + '</b></div>' : '') +
       '<div><span>Vence cada mes el día</span><b>' + R.dia + '</b></div>' + (R.prox ? '<div><span>Próximo ajuste (' + esc(R.ajuste) + ')</span><b>' + esc(R.prox) + '</b></div>' : '') +
       '<div><span>Contrato</span><b>' + esc(R.ini) + ' al ' + esc(R.fin) + '</b></div></div></div>';
+    if (R.servicios && R.servicios.length) h += '<div class="blk"><h5>Servicios de este mes</h5>' + R.servicios.map(function (x) {
+      var tg = x.estado === 'Pagado' ? 'ok' : x.estado === 'Con deuda' ? 'bad' : x.estado === 'No vino factura' ? '' : 'warn';
+      return '<div class="it"><div class="d"><b>' + esc(x.tipo) + (x.empresa ? ' · ' + esc(x.empresa) : '') + '</b><small>' + (x.num ? 'Cliente ' + esc(x.num) : '') + (x.monto ? ' · ' + plata(x.monto) : '') +
+        (x.link ? ' · <a href="' + esc(x.link) + '" target="_blank" rel="noopener" style="text-decoration:underline">ver factura</a>' : '') + '</small></div>' +
+        (x.estado === 'Pagado' ? '<span class="tag ok">Pagado</span>' : '<button class="btn chico sec" data-sv="' + esc(x.id) + '">' + (x.estado === 'Pendiente' ? 'Subir comprobante' : '<span class="tag ' + tg + '">' + esc(x.estado) + '</span>') + '</button>') + '</div>';
+    }).join('') + '</div>';
     h += '<div class="blk"><h5>Reclamos</h5><button class="btn acc full" id="i-rec">Hacer un reclamo</button><div style="margin-top:10px">' + (R.reclamos.length ? R.reclamos.map(function (x) {
       return '<div class="it"><div class="d"><b>' + esc(x.tema) + '</b><small>' + esc(x.fecha) + ' · ' + esc(x.det) + '</small></div><span class="tag ' + (x.estado === 'Resuelto' ? 'ok' : x.estado === 'En curso' ? 'acc' : '') + '">' + esc(x.estado) + '</span></div>';
     }).join('') : '<div class="vacio" style="padding:8px 0">No tenés reclamos.</div>') + '</div></div>';
@@ -454,6 +463,32 @@ function aqPaginaJs_() {
     if ($('#i-copiar')) $('#i-copiar').onclick = function () { try { navigator.clipboard.writeText(D.alias); this.textContent = 'Copiado'; } catch (e) {} };
     if ($('#i-pague')) $('#i-pague').onclick = function () { pague(this.dataset.id); };
     $('#i-rec').onclick = reclamo;
+    el.querySelectorAll('[data-sv]').forEach(function (b) { b.onclick = function () { servicio(R.servicios.filter(function (x) { return x.id === b.dataset.sv; })[0]); }; });
+  }
+  // Achica la foto antes de mandarla (máx. 1600 px, JPEG): un comprobante no necesita más.
+  function leer(f, cb) {
+    if (f.type === 'application/pdf') { if (f.size > 3e6) return cb(null, 'El PDF es muy pesado (máximo 3 MB).'); var r = new FileReader(); r.onload = function () { cb(r.result); }; r.readAsDataURL(f); return; }
+    if (!/^image\//.test(f.type)) return cb(null, 'Tiene que ser una foto o un PDF.');
+    var img = new Image(), u = URL.createObjectURL(f);
+    img.onload = function () { var k = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u); cb(c.toDataURL('image/jpeg', 0.72)); };
+    img.onerror = function () { cb(null, 'No pudimos leer la foto.'); }; img.src = u;
+  }
+  function servicio(x) {
+    hoja('<h3>' + esc(x.tipo) + '</h3><div class="sub">' + esc([x.empresa, x.num ? 'cliente ' + x.num : ''].filter(Boolean).join(' · ')) + '</div>' +
+      '<div class="campo"><span>¿Cómo está?</span><select id="s-e"><option>Pagado</option><option>Con deuda</option><option>No vino factura</option></select></div>' +
+      '<div class="campo" id="s-fc"><span>Foto o PDF del comprobante</span><input type="file" id="s-f" accept="image/*,application/pdf"></div>' +
+      '<div class="campo"><span>Monto (opcional)</span><input id="s-m" inputmode="numeric"></div>' +
+      '<button class="btn full acc" id="s-ok">Guardar</button><div class="err" id="s-err"></div>');
+    $('#s-e').onchange = function () { $('#s-fc').querySelector('span').textContent = this.value === 'Pagado' ? 'Foto o PDF del comprobante' : 'Foto de la factura (opcional)'; };
+    $('#s-ok').onclick = function () {
+      var b = this, f = $('#s-f').files[0], est = $('#s-e').value; $('#s-err').textContent = '';
+      if (!f && est === 'Pagado') { $('#s-err').textContent = 'Subí la foto o el PDF del comprobante.'; return; }
+      b.disabled = true; b.textContent = 'Subiendo…';
+      var mandar = function (dato) { api({ accion: 'aq_servicio', c: S.c, tk: S.tk, id: x.id, estado: est, monto: $('#s-m').value, archivo: dato || '' }).then(function (r) {
+        b.disabled = false; b.textContent = 'Guardar'; if (!r.ok) { $('#s-err').textContent = r.error; return; } cerrar(); pintar(r); }).catch(function () { b.disabled = false; b.textContent = 'Guardar'; $('#s-err').textContent = 'No se pudo subir. Probá de nuevo.'; }); };
+      if (f) leer(f, function (d, e) { if (e) { b.disabled = false; b.textContent = 'Guardar'; $('#s-err').textContent = e; return; } mandar(d); }); else mandar('');
+    };
   }
   function pague(id) {
     hoja('<h3>Avisar que pagaste</h3><div class="sub">Lo revisamos y te queda el recibo acá.</div><div class="campo"><span>¿Cómo pagaste?</span><select id="p-m"><option>Transferencia</option><option>Mercado Pago</option><option>Efectivo</option><option>Depósito</option></select></div>' +
@@ -531,10 +566,10 @@ body{background:#EFEDE7}
 @media print{body{background:#fff}.bar,.cab,.tabs,.kpis,.aviso,.lista-d,.doc .acc,.noimp{display:none!important}.wrap{padding:0}.liq{display:block}.doc{border:0;padding:0}section[hidden]{display:none}.hoja{position:static;background:none}.hoja .in{box-shadow:none;max-width:none}body.imp-hoja .wrap{display:none!important}body:not(.imp-hoja) .hoja{display:none!important}}
 </style></head><body>
 <div class="bar"><div class="in"><b class="serif">${tuE_(cfg.nombre_local)}<span class="upd" id="upd"></span></b>${D.servicios.length ? '<a href="' + tuE_(datos.agenda) + '">Visitas</a>' : ''}${base ? '<a class="opc" target="_blank" rel="noopener" href="' + tuE_(base) + '">Ver página</a>' : ''}</div></div>
-<div class="wrap"><div class="cab"><div class="tabs" id="tabs"><button class="on" data-t="cobros">Cobros</button><button data-t="contratos">Contratos</button><button data-t="props">Propiedades</button><button data-t="reclamos">Reclamos</button><button data-t="liq">Liquidaciones</button></div>
+<div class="wrap"><div class="cab"><div class="tabs" id="tabs"><button class="on" data-t="cobros">Cobros</button><button data-t="contratos">Contratos</button><button data-t="props">Propiedades</button><button data-t="reclamos">Reclamos</button><button data-t="servs">Servicios</button><button data-t="liq">Liquidaciones</button></div>
 <div class="mes"><button id="m-ant" aria-label="Mes anterior">‹</button><b id="m-txt"></b><button id="m-sig" aria-label="Mes siguiente">›</button></div></div>
 <div class="kpis" id="kpis"></div><div id="avisos"></div>
-<section id="v-cobros"><div class="vacio">Cargando…</div></section><section id="v-contratos" hidden></section><section id="v-props" hidden></section><section id="v-reclamos" hidden></section><section id="v-liq" hidden></section></div>
+<section id="v-cobros"><div class="vacio">Cargando…</div></section><section id="v-contratos" hidden></section><section id="v-props" hidden></section><section id="v-reclamos" hidden></section><section id="v-servs" hidden></section><section id="v-liq" hidden></section></div>
 <div class="hoja" id="hoja"><div class="in"><button class="cerrar noimp" aria-label="Cerrar" data-cerrar>×</button><div id="hoja-c"></div></div></div>
 <script>var D=${tuJ_(datos)};(${aqPanelJs_.toString()})();</script></body></html>`;
 }
@@ -565,7 +600,7 @@ function aqPanelJs_() {
   function mostrar() {
     if (!R) return;
     document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.t === tab); });
-    ['cobros', 'contratos', 'props', 'reclamos', 'liq'].forEach(function (t) { $('#v-' + t).hidden = t !== tab; });
+    ['cobros', 'contratos', 'props', 'reclamos', 'servs', 'liq'].forEach(function (t) { $('#v-' + t).hidden = t !== tab; });
     $('#m-txt').textContent = R.mesTxt;
     var K = R.kpi;
     var rb = $('#tabs [data-t="reclamos"]'); rb.innerHTML = 'Reclamos' + (K.reclamos ? '<i>' + K.reclamos + '</i>' : '');
@@ -580,7 +615,7 @@ function aqPanelJs_() {
     $('#avisos').innerHTML = av;
     if ($('#b-gen')) $('#b-gen').onclick = function () { this.disabled = true; api({ accion: 'panel_aq_generar', mes: mes }).then(cargar); };
     document.querySelectorAll('[data-ir]').forEach(function (b) { b.onclick = function () { tab = b.dataset.ir; mostrar(); }; });
-    ({ cobros: cobros, contratos: contratos, props: props, reclamos: reclamos, liq: liq })[tab]();
+    ({ cobros: cobros, contratos: contratos, props: props, reclamos: reclamos, servs: servs, liq: liq })[tab]();
   }
   function tagEst(e) { return '<span class="tag ' + (e === 'Pagado' ? 'ok' : e === 'Vencido' ? 'bad' : e === 'Informado' ? 'warn' : e === 'Parcial' ? 'acc' : '') + '">' + esc(e === 'Informado' ? 'Avisó que pagó' : e) + '</span>'; }
   function cobros() {
@@ -699,6 +734,51 @@ function aqPanelJs_() {
       '<button class="btn full" id="c-ok">Guardar</button><div class="err" id="c-err"></div>');
     $('#c-ok').onclick = function () { api({ accion: 'panel_aq_reclamo', id: id, estado: $('#c-e').value, cargo: $('#c-c').value, costo: $('#c-m').value, paga: $('#c-p').value }).then(function (x) { if (!x.ok) { $('#c-err').textContent = x.error; return; } cerrar(); cargar(); }); };
   }
+  function tagS(e) { return '<span class="tag ' + (e === 'Pagado' ? 'ok' : e === 'Con deuda' ? 'bad' : e === 'Pendiente' ? 'warn' : '') + '">' + esc(e) + '</span>'; }
+  function servs() {
+    var el = $('#v-servs');
+    api({ accion: 'panel_aq_servicios', mes: mes }).then(function (x) {
+      if (!x.ok) { el.innerHTML = '<div class="err">' + esc(x.error) + '</div>'; return; }
+      var por = {}, orden = []; x.servicios.forEach(function (s) { if (!por[s.prop]) { por[s.prop] = []; orden.push(s.prop); } por[s.prop].push(s); });
+      var falta = x.servicios.filter(function (s) { return s.estado === 'Pendiente' || s.estado === 'Con deuda'; }).length;
+      var h = '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px"><div class="st" style="margin:0">' +
+        (x.servicios.length ? (falta ? falta + ' de ' + x.servicios.length + ' servicios sin comprobante o con deuda en ' + esc(R.mesTxt) + '.' : 'Todos los servicios de ' + esc(R.mesTxt) + ' están al día.') : '') +
+        '</div><button class="btn chico" id="b-sv">+ Servicio de una propiedad</button></div>';
+      h += orden.length ? orden.map(function (p) { var L = por[p];
+        return '<div class="tabla" style="margin-bottom:12px"><div class="f h" style="grid-template-columns:1fr auto;text-transform:none;letter-spacing:0;font-size:13px;color:var(--ink)"><span><b>' + esc(L[0].dir) + '</b></span><span>' + esc(L[0].duenio) + '</span></div>' +
+          L.map(function (s) {
+            return '<div class="f rcl"><div><b>' + esc(s.tipo) + (s.empresa ? ' · ' + esc(s.empresa) : '') + '</b><small>' + (s.num ? 'Cliente ' + esc(s.num) : '') + (s.titular ? ' · ' + esc(s.titular) : '') + '</small></div>' +
+              '<div>' + tagS(s.estado) + '<small>' + (s.monto ? plata(s.monto) + ' · ' : '') + 'paga ' + esc(s.paga.toLowerCase()) + '</small></div><div class="c3">' + (s.fecha ? '<small>' + esc(s.fecha) + (s.origen ? ' · ' + esc(s.origen.toLowerCase()) : '') + '</small>' : '') + '</div>' +
+              '<div class="ac">' + (s.comp ? '<button class="pri" data-cv="' + esc(s.id) + '">Ver comprobante</button>' : '') + '<select data-se="' + esc(s.id) + '" style="width:auto;padding:6px 8px;font-size:12.5px">' +
+              ['Pendiente', 'Pagado', 'Con deuda', 'No vino factura'].map(function (e) { return '<option' + (e === s.estado ? ' selected' : '') + '>' + e + '</option>'; }).join('') + '</select>' +
+              (s.link ? '<a target="_blank" rel="noopener" href="' + esc(s.link) + '">Consultar</a>' : '') + '</div></div>';
+          }).join('') + '</div>'; }).join('') : '<div class="tabla"><div class="vacio">Cargá los servicios de cada propiedad (AySA, luz, gas, ABL…) con su número de cliente.</div></div>';
+      el.innerHTML = h;
+      el.querySelectorAll('[data-se]').forEach(function (sl) { sl.onchange = function () { api({ accion: 'panel_aq_servicio_estado', id: sl.dataset.se, mes: mes, estado: sl.value }).then(servs); }; });
+      el.querySelectorAll('[data-cv]').forEach(function (b) { b.onclick = function () { comprobante(b.dataset.cv); }; });
+      $('#b-sv').onclick = function () { nuevoServicio(x); };
+    });
+  }
+  function comprobante(id) {
+    hoja('<h3>Comprobante</h3><div class="vacio">Cargando…</div>');
+    api({ accion: 'panel_aq_comprobante', id: id, mes: mes }).then(function (x) {
+      if (!x.ok) { $('#hoja-c').innerHTML = '<h3>Comprobante</h3><div class="err">' + esc(x.error) + '</div>'; return; }
+      $('#hoja-c').innerHTML = '<h3>Comprobante</h3><div class="sub">' + esc(x.fecha) + (x.monto ? ' · ' + plata(x.monto) : '') + '</div>' +
+        (/pdf/.test(x.tipo) ? '<iframe src="' + x.datos + '" style="width:100%;height:60vh;border:1px solid var(--line);border-radius:10px"></iframe>' : '<img src="' + x.datos + '" alt="Comprobante" style="width:100%;border-radius:10px;border:1px solid var(--line)">') +
+        '<a class="btn full sec" style="margin-top:10px" download="comprobante" href="' + x.datos + '">Descargar</a>';
+    });
+  }
+  function nuevoServicio(x) {
+    hoja('<h3>Servicio de una propiedad</h3><div class="sub">El número de cliente está en la factura. Si lo paga el inquilino, lo ve en su portal para subir el comprobante.</div>' +
+      '<div class="campo"><span>Propiedad</span><select id="n-p">' + x.props.map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(p.dir) + '</option>'; }).join('') + '</select></div>' +
+      '<div class="campo"><span>Servicio</span><select id="n-t">' + x.tipos.map(function (t) { return '<option>' + esc(t) + '</option>'; }).join('') + '</select></div>' +
+      '<div class="campo"><span>Empresa</span><input id="n-e" maxlength="40" placeholder="Ej.: Edesur, Metrogas, AySA"></div>' +
+      '<div class="campo"><span>Número de cliente o cuenta</span><input id="n-n" maxlength="40"></div><div class="campo"><span>Titular (opcional)</span><input id="n-ti" maxlength="60"></div>' +
+      '<div class="campo"><span>Lo paga</span><select id="n-q"><option>Inquilino</option><option>Propietario</option><option>Inmobiliaria</option></select></div>' +
+      '<button class="btn full" id="n-ok">Guardar</button><div class="err" id="n-err"></div>');
+    $('#n-ok').onclick = function () { api({ accion: 'panel_aq_servicio_nuevo', prop: $('#n-p').value, tipo: $('#n-t').value, empresa: $('#n-e').value, num: $('#n-n').value, titular: $('#n-ti').value, paga: $('#n-q').value })
+      .then(function (r) { if (!r.ok) { $('#n-err').textContent = r.error; return; } cerrar(); servs(); }); };
+  }
   function liq() {
     var el = $('#v-liq');
     api({ accion: 'panel_aq_liquidacion', mes: mes }).then(function (x) {
@@ -713,12 +793,14 @@ function aqPanelJs_() {
     api({ accion: 'panel_aq_liquidacion', mes: mes, duenio: duenio, marcar: marcar }).then(function (x) {
       if (!x.ok) { $('#liq-d').innerHTML = '<div class="err">' + esc(x.error) + '</div>'; return; }
       var T = x.tot, txt = 'Hola ' + x.duenio.split(' ')[0] + ', te paso la liquidación de ' + x.mesTxt + ' de ' + R.cfg.nombre + ':\n' + x.lineas.map(function (l) { return '• ' + l.prop + ': ' + plata(l.cobrado) + ' − comisión ' + plata(l.com); }).join('\n') +
-        (x.gastos.length ? '\nGastos: ' + x.gastos.map(function (g) { return g.concepto + ' ' + plata(g.monto); }).join(', ') : '') + '\nTe transferimos ' + plata(T.neto) + '.' + (x.pendientes.length ? '\nFalta cobrar: ' + x.pendientes.join(', ') + '.' : '');
+        (x.gastos.length ? '\nGastos: ' + x.gastos.map(function (g) { return g.concepto + ' ' + plata(g.monto); }).join(', ') : '') + '\nTe transferimos ' + plata(T.neto) + '.' + (x.pendientes.length ? '\nFalta cobrar: ' + x.pendientes.join(', ') + '.' : '') +
+        (x.servicios.length ? '\nServicios: ' + x.servicios.map(function (s) { return s.tipo + ' ' + s.dir + ': ' + s.estado.toLowerCase(); }).join('; ') + '.' : '');
       $('#liq-d').innerHTML = '<div class="doc"><h3>Liquidación · ' + esc(x.duenio) + '</h3><div class="sub" style="text-transform:capitalize">' + esc(x.mesTxt) + ' · ' + esc(R.cfg.nombre) + '</div>' +
         '<table><tr><th>Propiedad</th><th>Inquilino</th><th class="r">Cobrado</th><th class="r">Comisión</th></tr>' + (x.lineas.length ? x.lineas.map(function (l) { return '<tr><td>' + esc(l.prop) + '</td><td>' + esc(l.inq) + '</td><td class="r">' + plata(l.cobrado) + '</td><td class="r">' + plata(l.com) + ' <small style="color:var(--mut)">(' + String(l.comPct).replace('.', ',') + '%)</small></td></tr>'; }).join('') : '<tr><td colspan="4" style="color:var(--mut)">Sin cobros este mes.</td></tr>') + '</table>' +
         (x.gastos.length ? '<table><tr><th>Gasto</th><th>Propiedad</th><th class="r">Monto</th></tr>' + x.gastos.map(function (g) { return '<tr><td>' + esc(g.concepto) + '</td><td>' + esc(g.prop) + '</td><td class="r">' + plata(g.monto) + '</td></tr>'; }).join('') + '</table>' : '') +
         '<table><tr><td>Total cobrado</td><td class="r">' + plata(T.cobrado) + '</td></tr><tr><td>Comisión</td><td class="r">− ' + plata(T.com) + '</td></tr>' + (T.gastos ? '<tr><td>Gastos</td><td class="r">− ' + plata(T.gastos) + '</td></tr>' : '') + '<tr class="tot"><td>A transferir</td><td class="r">' + plata(T.neto) + '</td></tr></table>' +
         (x.pendientes.length ? '<div class="aviso" style="display:block">Falta cobrar: ' + esc(x.pendientes.join(', ')) + '</div>' : '') +
+        (x.servicios.length ? '<table><tr><th>Servicio</th><th>Propiedad</th><th>Cliente</th><th class="r">Estado</th></tr>' + x.servicios.map(function (s) { return '<tr><td>' + esc(s.tipo) + (s.empresa ? ' · ' + esc(s.empresa) : '') + '</td><td>' + esc(s.dir) + '</td><td>' + esc(s.num) + '</td><td class="r">' + tagS(s.estado) + '</td></tr>'; }).join('') + '</table>' : '') +
         '<div class="acc"><button class="btn" id="l-imp">Imprimir o PDF</button>' + (x.wa ? '<a class="btn sec" target="_blank" rel="noopener" href="' + wa(x.wa, txt) + '">Mandar por WhatsApp</a>' : '') +
         (x.lineas.some(function (l) { return !l.liq; }) ? '<button class="btn sec" id="l-mar">Marcar como liquidado</button>' : x.lineas.length ? '<span class="tag ok" style="align-self:center">Liquidado</span>' : '') + '</div></div>';
       $('#l-imp').onclick = function () { window.print(); };
@@ -766,6 +848,7 @@ function aqPreparar_(ssId) {
       { n: 'A cargo de', w: 150 }, { n: 'Costo', w: 100, precio: true }, { n: 'Paga', w: 110 }, { n: 'Notas', w: 260, wrap: true }], [], {}); hecho.push('Reclamos'); }
     if (!ss.getSheetByName('Gastos')) { tabla(ss, 'Gastos', 'Gastos', 'Arreglos y gastos de cada propiedad. Los que paga el propietario se descuentan en su liquidación.', [
       { n: 'ID', w: 150, muted: true }, { n: 'Fecha', w: 100, textoPlano: true }, { n: 'Propiedad', w: 90 }, { n: 'Concepto', w: 260, bold: true }, { n: 'Monto', w: 110, precio: true }, { n: 'Paga', w: 110 }, { n: 'Liquidado', w: 100, textoPlano: true }], [], {}); hecho.push('Gastos'); }
+    asPreparar_(ss).forEach(x => hecho.push(x));
   } finally { C.accent = prev; }
   const cf = ss.getSheetByName('Configuración'), claves = cf.getRange(1, 1, cf.getLastRow(), 1).getValues().map(r => String(r[0]));
   const faltan = AQ_CFG.filter(f => claves.indexOf(f[0]) < 0);
@@ -858,9 +941,134 @@ function crearDemoAlquileres() {
       nlAgregar_(ss, 'Reclamos', { ID: 'R-DEMO-' + (i + 1), Fecha: aqDdmm_(tuSumarDias_(hoy, -3 - i * 4)) + ' 10:' + (10 + i), Contrato: c[0], Propiedad: p[1] + ' ' + p[2], Inquilino: c[2], WhatsApp: c[3], Tema: r[0], Urgencia: r[1], Detalle: r[2], Estado: r[3], 'A cargo de': r[4], Costo: r[5], Paga: r[6] }, 'ID'); });
   nlAgregar_(ss, 'Gastos', { ID: 'G-R-DEMO-4', Fecha: aqDdmm_(tuSumarDias_(hoy, -10)), Propiedad: 'P05', Concepto: 'Reclamo Cerrajería (Cerrajería Ficticia)', Monto: 18000, Paga: 'Propietario' }, 'ID');
   nlAgregar_(ss, 'Gastos', { ID: 'G-DEMO-2', Fecha: aqDdmm_(tuSumarDias_(hoy, -6)), Propiedad: 'P02', Concepto: 'ABL del bimestre', Monto: 24000, Paga: 'Propietario' }, 'ID');
+  // Servicios de cada propiedad (números ficticios) y su estado del mes
+  ['Servicios propiedad', 'Pagos de servicios'].forEach(limpiar);
+  const SV = [['P01', 'Luz', 'Edesur', '00123456', 'Inquilino', 'Pagado', 23400], ['P01', 'Gas', 'Metrogas', '7700112233', 'Inquilino', 'Pendiente', 0], ['P01', 'Agua (AySA)', 'AySA', '1-234567-8', 'Propietario', 'Pagado', 15800],
+    ['P01', 'ABL / Inmobiliario', 'AGIP', '3456789', 'Propietario', 'Pagado', 12900], ['P02', 'Luz', 'Edenor', '99887766', 'Inquilino', 'Con deuda', 41200], ['P02', 'Gas', 'Metrogas', '7700445566', 'Inquilino', 'Pagado', 18700],
+    ['P02', 'ABL / Inmobiliario', 'AGIP', '1122334', 'Propietario', 'Pendiente', 0], ['P03', 'Luz', 'Edenor', '55443322', 'Inquilino', 'Pagado', 52300], ['P03', 'Gas', 'Naturgy', '20304050', 'Inquilino', 'Pagado', 26100],
+    ['P04', 'Luz', 'Edesur', '00998877', 'Inquilino', 'Pendiente', 0], ['P05', 'Luz', 'Edesur', '00776655', 'Inquilino', 'Pagado', 88000]];
+  SV.forEach((v, i) => {
+    const sid = 'SV-DEMO-' + (i + 1);
+    nlAgregar_(ss, 'Servicios propiedad', { ID: sid, Propiedad: v[0], Servicio: v[1], Empresa: v[2], 'Número de cliente': "'" + v[3], Titular: P.find(x => x[0] === v[0])[6], Paga: v[4], Activo: true }, 'ID');
+    if (v[5] !== 'Pendiente') nlAgregar_(ss, 'Pagos de servicios', { ID: 'S-' + sid + '-' + mes, Mes: "'" + mes, Servicio: sid, Propiedad: v[0], Estado: v[5], Monto: v[6], Fecha: aqDdmm_(tuSumarDias_(hoy, -2 - i % 4)) + ' 11:00', Origen: v[4] === 'Inquilino' ? 'Inquilino' : 'Panel', Notas: 'Demo (sin comprobante)' }, 'ID');
+  });
   ss.rename('Nodelico_Alquileres_DEMO_Administracion_Ficticia');
   const lc = SpreadsheetApp.openById(nlProp_('LOCALES_ID'));
   nlActualizar_(lc, 'Locales', 'Slug', { Slug: 'alquileres-ficticia', Nombre: 'Administración Ficticia (demo)', Planilla: id, Comercio_ID: cid, Activo: 'Sí', Alta: Utilities.formatDate(new Date(), NL_TZ, 'dd/MM/yyyy'), Rubro: 'Turnos', Tipo: AQ_TIPO, WhatsApp_ID: 'PRUEBA-ALQUILERES', Bot_activo: 'Sí' }, true);
   CacheService.getScriptCache().removeAll(['tu_locales', 'nl_locales', 'bot_locales']);
   Logger.log('ok ' + id + ' · página: ' + nlLinkLocal_(nlProp_('PUB_URL'), 'alquileres-ficticia', '') + ' · panel: ' + nlProp_('PANEL_URL') + '?l=alquileres-ficticia&k=' + cod + ' · inquilino demo: 5491100000621 código demo01');
+}
+
+// ─────────────────────────────────────────────────────────────
+// Servicios de cada propiedad (AySA, luz, gas, ABL, expensas…) (9/12/2026)
+// Las empresas no tienen una forma pública de consultar la deuda por número de cliente, así que el control es
+// por comprobante: el inquilino marca cada servicio del mes como pagado y sube la foto o el PDF desde su portal.
+// Los comprobantes quedan en Drive, en una carpeta privada junto a la planilla; el panel los muestra a través del API.
+// ─────────────────────────────────────────────────────────────
+const AS_TIPOS = ['Agua (AySA)', 'Luz', 'Gas', 'ABL / Inmobiliario', 'Expensas', 'Internet / cable', 'Otro'];
+const AS_EST = ['Pendiente', 'Pagado', 'Con deuda', 'No vino factura'];
+// Link oficial para consultar la factura o la deuda, según la empresa.
+const AS_LINKS = [[/aysa/i, 'https://www.aysa.com.ar/usuarios/oficina-virtual'], [/edesur/i, 'https://www.edesur.com.ar/'], [/edenor/i, 'https://www.edenor.com/'],
+  [/metrogas/i, 'https://www.metrogas.com.ar/'], [/naturgy/i, 'https://www.naturgy.com.ar/'], [/agip|abl/i, 'https://lb.agip.gob.ar/ConsultaABL/'], [/arba|inmobiliario/i, 'https://www.arba.gov.ar/']];
+function asLink_(s) { if (/^https:\/\//.test(s.link)) return s.link; const t = s.empresa + ' ' + s.tipo; const m = AS_LINKS.find(x => x[0].test(t)); return m ? m[1] : ''; }
+function asServicios_(ss) {
+  if (!ss.getSheetByName('Servicios propiedad')) return [];
+  return nlLeer_(ss, 'Servicios propiedad').filter(r => r.ID && r.Propiedad).map(r => {
+    const s = { id: String(r.ID).trim(), prop: String(r.Propiedad).trim(), tipo: String(r.Servicio || '').trim() || 'Otro', empresa: String(r.Empresa || '').trim(),
+      num: String(r['Número de cliente'] || '').trim(), titular: String(r.Titular || '').trim(), paga: String(r.Paga || '').trim() || 'Inquilino', link: String(r.Link || '').trim(),
+      activo: String(r.Activo || '') === '' || tuSi_(r.Activo) };
+    s.link = asLink_(s); return s;
+  }).filter(s => s.activo);
+}
+function asPagos_(ss, mes) {
+  if (!ss.getSheetByName('Pagos de servicios')) return [];
+  return nlLeer_(ss, 'Pagos de servicios').filter(r => r.ID && (!mes || String(r.Mes).trim() === mes)).map(r => ({ id: String(r.ID), mes: String(r.Mes).trim(), serv: String(r.Servicio || ''),
+    prop: String(r.Propiedad || ''), estado: String(r.Estado || '').trim() || 'Pendiente', monto: aqPlata_(r.Monto), comp: String(r.Comprobante || ''), fecha: String(r.Fecha || ''),
+    origen: String(r.Origen || ''), notas: String(r.Notas || '') }));
+}
+// Estado del mes de cada servicio de las propiedades pedidas (sin fila = Pendiente).
+function asEstado_(ss, props, mes) {
+  const P = {}; asPagos_(ss, mes).forEach(p => P[p.serv] = p);
+  return asServicios_(ss).filter(s => !props || props.indexOf(s.prop) >= 0).map(s => {
+    const p = P[s.id] || null;
+    return { id: s.id, prop: s.prop, tipo: s.tipo, empresa: s.empresa, num: s.num, titular: s.titular, paga: s.paga, link: s.link,
+      estado: p ? p.estado : 'Pendiente', monto: p ? p.monto : 0, comp: !!(p && p.comp), fecha: p ? p.fecha : '', origen: p ? p.origen : '' };
+  });
+}
+function asGuardarPago_(ss, mes, s, o) {
+  const id = 'S-' + s.id + '-' + mes;
+  return nlActualizar_(ss, 'Pagos de servicios', 'ID', Object.assign({ ID: id, Mes: "'" + mes, Servicio: s.id, Propiedad: s.prop }, o), true);
+}
+// Guarda el comprobante (imagen o PDF en base64) en Drive, en una carpeta privada al lado de la planilla.
+function asComprobante_(ss, s, mes, datos, tipoMime) {
+  const m = String(datos || '').match(/^data:(image\/(jpeg|png|webp)|application\/pdf);base64,([A-Za-z0-9+/=]+)$/);
+  if (!m) return { error: 'El archivo tiene que ser una foto o un PDF.' };
+  if (m[3].length > 4.2e6) return { error: 'El archivo es muy pesado (máximo 3 MB).' };
+  const ext = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'application/pdf': 'pdf' }[m[1]];
+  const padre = DriveApp.getFileById(ss.getId()).getParents(), base = padre.hasNext() ? padre.next() : DriveApp.getRootFolder();
+  const it = base.getFoldersByName('Comprobantes de servicios'), dir = it.hasNext() ? it.next() : base.createFolder('Comprobantes de servicios');
+  const f = dir.createFile(Utilities.newBlob(Utilities.base64Decode(m[3]), m[1], mes + ' ' + s.prop + ' ' + s.tipo.replace(/[^\wáéíóúñ ]/gi, '') + '.' + ext));
+  return { id: f.getId() };
+}
+// Portal del inquilino: servicios que paga él, con su estado del mes.
+function asInquilino_(ss, c, hoy) {
+  const mes = aqMes_(hoy || tuHoy_());
+  return asEstado_(ss, [c.prop], mes).filter(s => /inquilino/i.test(s.paga)).map(s => ({ id: s.id, tipo: s.tipo, empresa: s.empresa, num: s.num, link: s.link, estado: s.estado, monto: s.monto, comp: s.comp }));
+}
+function asPublico_(accion, b, ss, D, c) {
+  if (accion !== 'aq_servicio') return null;
+  const s = asServicios_(ss).find(x => x.id === String(b.id || '') && x.prop === c.prop && /inquilino/i.test(x.paga));
+  if (!s) return { ok: false, error: 'No encontramos ese servicio.' };
+  const mes = aqMes_(tuHoy_()), est = /deuda/i.test(String(b.estado)) ? 'Con deuda' : /no vino/i.test(String(b.estado)) ? 'No vino factura' : 'Pagado';
+  const o = { Estado: est, Monto: aqPlata_(b.monto) || '', Fecha: Utilities.formatDate(new Date(), NL_TZ, 'dd/MM/yyyy HH:mm'), Origen: 'Inquilino', Notas: aqTxt_(b.nota, 200) };
+  if (b.archivo) { const r = asComprobante_(ss, s, mes, b.archivo); if (r.error) return { ok: false, error: r.error }; o.Comprobante = r.id; }
+  else if (est === 'Pagado') return { ok: false, error: 'Subí la foto o el PDF del comprobante.' };
+  asGuardarPago_(ss, mes, s, o);
+  return aqDatosInquilino_(ss, D, c);
+}
+function asPanel_(accion, b, ss, D) {
+  if (accion === 'panel_aq_servicios') {
+    const mes = /^\d{4}-\d{2}$/.test(String(b.mes || '')) ? String(b.mes) : aqMes_(tuHoy_());
+    const P = {}; aqProps_(ss).forEach(p => P[p.id] = p);
+    const L = asEstado_(ss, null, mes).map(s => Object.assign(s, { dir: P[s.prop] ? aqNombreProp_(P[s.prop]) : s.prop, duenio: P[s.prop] ? P[s.prop].duenio : '' }));
+    return { ok: true, mes, servicios: L, tipos: AS_TIPOS, props: Object.keys(P).map(k => ({ id: k, dir: aqNombreProp_(P[k]) })) };
+  }
+  if (accion === 'panel_aq_servicio_estado') {
+    const s = asServicios_(ss).find(x => x.id === String(b.id || '')); if (!s) return { ok: false, error: 'No encontramos ese servicio.' };
+    const mes = String(b.mes || ''); if (!/^\d{4}-\d{2}$/.test(mes)) return { ok: false, error: 'Mes no válido.' };
+    if (AS_EST.indexOf(String(b.estado)) < 0) return { ok: false, error: 'Estado no válido.' };
+    asGuardarPago_(ss, mes, s, { Estado: String(b.estado), Monto: aqPlata_(b.monto) || '', Fecha: Utilities.formatDate(new Date(), NL_TZ, 'dd/MM/yyyy HH:mm'), Origen: 'Panel' });
+    return { ok: true };
+  }
+  if (accion === 'panel_aq_servicio_nuevo') {
+    const prop = aqProps_(ss).find(p => p.id === String(b.prop || '')); if (!prop) return { ok: false, error: 'Elegí la propiedad.' };
+    const tipo = AS_TIPOS.indexOf(String(b.tipo)) >= 0 ? String(b.tipo) : 'Otro', num = aqTxt_(b.num, 40);
+    if (!num && !/expensas/i.test(tipo)) return { ok: false, error: 'Poné el número de cliente o de cuenta.' };
+    const id = 'SV-' + Utilities.formatDate(new Date(), NL_TZ, 'yyMMddHHmmss');
+    nlAgregar_(ss, 'Servicios propiedad', { ID: id, Propiedad: prop.id, Servicio: tipo, Empresa: aqTxt_(b.empresa, 40), 'Número de cliente': "'" + num, Titular: aqTxt_(b.titular, 60),
+      Paga: /propiet/i.test(String(b.paga)) ? 'Propietario' : /inmobil/i.test(String(b.paga)) ? 'Inmobiliaria' : 'Inquilino', Activo: true }, 'ID');
+    return { ok: true, id };
+  }
+  if (accion === 'panel_aq_comprobante') {
+    const p = asPagos_(ss).find(x => x.serv === String(b.id || '') && x.mes === String(b.mes || ''));
+    if (!p || !p.comp) return { ok: false, error: 'No hay comprobante.' };
+    const f = DriveApp.getFileById(p.comp), bl = f.getBlob();
+    if (bl.getBytes().length > 4e6) return { ok: false, error: 'El archivo es muy pesado para mostrarlo acá.' };
+    return { ok: true, tipo: bl.getContentType(), datos: 'data:' + bl.getContentType() + ';base64,' + Utilities.base64Encode(bl.getBytes()), monto: p.monto, fecha: p.fecha };
+  }
+  return null;
+}
+// Para la liquidación: cómo están las cuentas de las propiedades del dueño ese mes.
+function asResumenDuenio_(ss, ids, mes) {
+  return asEstado_(ss, ids, mes).map(s => ({ prop: s.prop, tipo: s.tipo, empresa: s.empresa, num: s.num, paga: s.paga, estado: s.estado, monto: s.monto, comp: s.comp }));
+}
+function asPreparar_(ss) {
+  const hecho = [];
+  if (!ss.getSheetByName('Servicios propiedad')) { tabla(ss, 'Servicios propiedad', 'Servicios de cada propiedad', 'AySA, luz, gas, ABL, expensas… con su número de cliente. Paga = quién lo paga (el inquilino sube el comprobante desde su portal).', [
+    { n: 'ID', w: 130, muted: true }, { n: 'Propiedad', w: 90 }, { n: 'Servicio', w: 150, bold: true }, { n: 'Empresa', w: 130 }, { n: 'Número de cliente', w: 160, textoPlano: true },
+    { n: 'Titular', w: 170 }, { n: 'Paga', w: 110 }, { n: 'Link', w: 200 }, { n: 'Activo', w: 70, check: true }], [], {}); hecho.push('Servicios propiedad'); }
+  if (!ss.getSheetByName('Pagos de servicios')) { tabla(ss, 'Pagos de servicios', 'Pagos de servicios', 'Un estado por servicio y mes. Lo cargan el inquilino desde su portal (con comprobante) o el panel.', [
+    { n: 'ID', w: 190, muted: true }, { n: 'Mes', w: 80, textoPlano: true }, { n: 'Servicio', w: 130 }, { n: 'Propiedad', w: 90 }, { n: 'Estado', w: 130, estados: { 'Pendiente': C.yellow, 'Pagado': C.green, 'Con deuda': C.red, 'No vino factura': C.grey } },
+    { n: 'Monto', w: 110, precio: true }, { n: 'Comprobante', w: 200, muted: true }, { n: 'Fecha', w: 130, textoPlano: true }, { n: 'Origen', w: 90 }, { n: 'Notas', w: 260, wrap: true }], [], {}); hecho.push('Pagos de servicios'); }
+  return hecho;
 }
