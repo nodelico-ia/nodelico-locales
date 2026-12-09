@@ -71,7 +71,21 @@ t('invitación con plan pasa al local', () => {
   assert.deepStrictEqual(J(CFG_N['Configuración'].v.slice(3)), [['reactivador', '', 'No']]);
 });
 t('invitación sin plan', () => assert.ok(X('pl_invitar', { k: 'ADMIN', para: 'Otro' }).ok));
-t('lista', () => { const l = X('pl_lista', { k: 'ADMIN' }); assert.strictEqual(l.catalogo.planes.length, 4); assert.strictEqual(l.locales.find(x => x.slug === 'bruma').plan, 'pagina'); assert.strictEqual(l.locales.find(x => x.slug === 'nuevo').servicios.join(), 'bot'); });
+t('lista', () => { const l = X('pl_lista', { k: 'ADMIN' }); assert.strictEqual(l.catalogo.planes.filter(x => !x.solo).length, 4); assert.strictEqual(l.catalogo.planes.filter(x => x.solo === 'alq').length, 4); assert.strictEqual(l.locales.find(x => x.slug === 'bruma').plan, 'pagina'); assert.strictEqual(l.locales.find(x => x.slug === 'nuevo').servicios.join(), 'bot'); });
+t('alquileres: funciones por defecto', () => {
+  assert.deepStrictEqual(J(ctx.plPorDefecto_('aq0')), ['facturacion']);
+  assert.deepStrictEqual(J(ctx.plPorDefecto_('aq1')), ['facturacion']);
+  assert.deepStrictEqual(J(ctx.plPorDefecto_('aq2')), ['bot', 'crm', 'asistente', 'facturacion']);
+  assert.deepStrictEqual(J(ctx.plPorDefecto_('aq3')), ['bot', 'crm', 'asistente', 'reactivador', 'facturacion']);
+});
+t('alquileres: abono con contratos extra en el CRM', () => {
+  LOC.Locales.v.push(['admin-x', 'Admin X', 'SSR', 'Turnos']);
+  const o = X('pl_guardar', { k: 'ADMIN', slug: 'admin-x', plan: 'aq2', servicios: ['bot', 'contratos50'] });
+  assert.ok(o.ok);
+  const f = CRM.Clientes_Activos.v[1];
+  assert.strictEqual(f[1], 'Alquileres · Administración + IA (hasta 100 contratos) + 50 contratos más');
+  assert.strictEqual(f[2], 135000);
+});
 // Puerta del servidor
 ctx.ContentService = { createTextOutput: t => ({ t, setMimeType() { return this; } }), MimeType: { JSON: 'json' } };
 ctx.HtmlService = { createHtmlOutput: h => ({ h, setTitle() { return this; } }) };

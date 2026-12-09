@@ -72,7 +72,7 @@ function nlGuia(h) {
 // Sucursales (Nivel 2 y 3): el dueño guarda en este equipo los paneles de sus otras sucursales y cambia entre ellas
 // con el botón "Sucursal". Cada sucursal sigue siendo un local propio (su planilla, su página y su código);
 // acá solo se recuerda el link de cada panel. Locales sin plan cargado (viejos) no ven el botón.
-var NL_SUC_PLANES = { n2: 1, n3: 1 };
+var NL_SUC_PLANES = { n2: 1, n3: 1, aq2: 1, aq3: 1 };
 function nlSucLista() {
   var a = [];
   try { a = JSON.parse(localStorage.getItem('nl_sucursales') || '[]') || []; } catch (e) {}
