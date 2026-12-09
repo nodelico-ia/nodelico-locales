@@ -1,0 +1,22 @@
+[
+ [
+  "Turnos_Local",
+  "  if (typeof lvManejar_ === 'function') { const rl = lvManejar_(q, b, T, ss, D, L, lock); if (rl) return rl; } // Lavadero.gs\n",
+  "  if (typeof lvManejar_ === 'function') { const rl = lvManejar_(q, b, T, ss, D, L, lock); if (rl) return rl; } // Lavadero.gs\n  if (typeof aqManejar_ === 'function') { const rq = aqManejar_(q, b, T, ss, D, L, lock); if (rq) return rq; } // Alquileres.gs\n"
+ ],
+ [
+  "Bot",
+  "  if (D.lavadero && typeof lvBotContexto_ === 'function') lineas.push(lvBotContexto_(D, ss)); // Lavadero.gs\n",
+  "  if (D.lavadero && typeof lvBotContexto_ === 'function') lineas.push(lvBotContexto_(D, ss)); // Lavadero.gs\n  if (typeof aqBotContexto_ === 'function') try { D.slug = R.slug; const aq = aqBotContexto_(D, ss); if (aq) lineas.push(aq); } catch (e) { console.log('aq bot: ' + e); } // Alquileres.gs\n"
+ ],
+ [
+  "Alta",
+  "'Lavadero de autos', 'Otro'];",
+  "'Lavadero de autos', 'Administración de alquileres', 'Otro'];"
+ ],
+ [
+  "Alta",
+  "      if (typeof lvAlta_ === 'function') lvAlta_(ss, tipo, d, cfg); // Lavadero.gs\n",
+  "      if (typeof lvAlta_ === 'function') lvAlta_(ss, tipo, d, cfg); // Lavadero.gs\n      if (typeof aqAlta_ === 'function') aqAlta_(ss, tipo, d, cfg); // Alquileres.gs\n"
+ ]
+]

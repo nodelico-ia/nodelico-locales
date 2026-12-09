@@ -10,6 +10,7 @@
 // Solo editor: catMigrarTodo() aplica todo a la plantilla y a los locales de turnos.
 // ─────────────────────────────────────────────────────────────
 const CAT_RUBROS = [
+  [/lavadero|lava ?autos|lavado de (autos|vehic|veh[ií]c)|car ?wash|detailing|est[eé]tica (vehicular|automotor)/i, ['Lavado', 'Tapizados', 'Detailing', 'Otro']],
   [/barber/i, ['Corte', 'Barba', 'Corte y barba', 'Color', 'Tratamientos', 'Otro']],
   [/cancha|complejo|p[aá]del|f[uú]tbol|tenis/i, ['Fútbol', 'Pádel', 'Tenis', 'Básquet', 'Otro']],
   [/clase|yoga|pilates|danza|gimnas|entrenam/i, ['Clases', 'Clases particulares', 'Evaluación', 'Masajes', 'Terapias', 'Otro']],
@@ -20,6 +21,7 @@ const CAT_RUBROS = [
 ];
 // Orden importa: la primera regla que coincide (y que existe en la lista del rubro) gana.
 const CAT_REGLAS = [
+  ['Detailing', /detail|pulid|encerad|cer[aá]mic|tratamiento de pintura|ozono/], ['Tapizados', /tapiz|asiento|alfombr|butaca/], ['Lavado', /lavad|lavado|exterior|interior|aspirad|motor/],
   ['Pies', /pedicur|\bpies?\b|podolog/],
   ['Uñas', /u[ñn]as|manicur|esmalt|semiperm|kapping|gelific|\bgel\b|acr[ií]lic|esculpid|\bnails?\b|retirad|service.*(largo|u[ñn]a|gel)/],
   ['Cejas y pestañas', /ceja|pesta[ñn]|lifting|laminad|perfilad|\blash|brow|microblad/],

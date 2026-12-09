@@ -37,6 +37,7 @@
       "Talleres",
       "Restaurantes",
       "Canchas",
+      "Lavaderos",
       "Vinotecas",
       "Inmobiliarias"
     ]
@@ -86,7 +87,7 @@
       "Baja fácil para quien no quiere más mensajes",
       "Resumen de cómo vienen tus números"
     ],
-    "extras_t": "Mismo plan para cada rubro",
+    "extras_t": "Mismo plan para cada rubro, salvo alquileres",
     "extras_d": "En restaurantes trae carta, pedidos y reservas. En peluquería, estética, canchas y clases trae turnos, ficha de cliente y galería.",
     "por_mes": "por mes",
     "sin_instalacion": "$0 de alta · sin permanencia",
@@ -193,8 +194,12 @@
         "No incluye"
       ],
       [
+        "Sucursales",
+        "1"
+      ],
+      [
         "Usuarios del panel",
-        "3"
+        "3, podés sumar más"
       ],
       [
         "Cambios que hacemos por mes",
@@ -202,11 +207,11 @@
       ],
       [
         "Soporte",
-        "Lun a vie, 10 a 19 h"
+        "Todos los días, a cualquier hora"
       ],
       [
         "Lista en",
-        "3 días hábiles"
+        "En el día"
       ]
     ],
     "n1_c": [
@@ -219,8 +224,12 @@
         "1 WhatsApp y 1 Instagram"
       ],
       [
+        "Sucursales",
+        "1"
+      ],
+      [
         "Usuarios del panel",
-        "3"
+        "6, podés sumar más"
       ],
       [
         "Cambios que hacemos por mes",
@@ -228,11 +237,11 @@
       ],
       [
         "Soporte",
-        "Lun a vie, 10 a 19 h"
+        "Todos los días, a cualquier hora"
       ],
       [
         "Lista en",
-        "7 días hábiles"
+        "2 días hábiles"
       ]
     ],
     "n2_c": [
@@ -245,8 +254,12 @@
         "1 WhatsApp y 1 Instagram"
       ],
       [
+        "Sucursales",
+        "Varias, en un solo panel"
+      ],
+      [
         "Usuarios del panel",
-        "6"
+        "10, podés sumar más"
       ],
       [
         "Cambios que hacemos por mes",
@@ -254,11 +267,11 @@
       ],
       [
         "Soporte",
-        "Lun a sáb, 9 a 20 h"
+        "Todos los días, a cualquier hora"
       ],
       [
         "Lista en",
-        "7 días hábiles"
+        "3 días hábiles"
       ]
     ],
     "n3_c": [
@@ -271,8 +284,12 @@
         "1 WhatsApp y 1 Instagram"
       ],
       [
+        "Sucursales",
+        "Varias, en un solo panel"
+      ],
+      [
         "Usuarios del panel",
-        "10"
+        "15, podés sumar más"
       ],
       [
         "Cambios que hacemos por mes",
@@ -280,13 +297,16 @@
       ],
       [
         "Soporte",
-        "Lun a sáb, 9 a 20 h"
+        "Todos los días, a cualquier hora"
       ],
       [
         "Lista en",
-        "7 días hábiles"
+        "3 días hábiles"
       ]
-    ]
+    ],
+    "alq_t": "¿Administrás alquileres?",
+    "alq_d": "Tienen planes propios según cuántos contratos administrás, desde $ 15.000 por mes.",
+    "alq_ver": "Ver planes de alquileres"
   },
   "planilla": {
     "eyebrow": "Tus datos, en tu Google",
@@ -410,11 +430,11 @@
     "pie": "Ejemplo con datos inventados.",
     "pausa": "En tu WhatsApp contesta con una pausa breve, como una persona, y en menos de un minuto.",
     "orden": [
-        "pelu",
-        "estetica",
-        "resto",
-        "cancha"
-      ],
+      "pelu",
+      "estetica",
+      "resto",
+      "cancha"
+    ],
     "pelu": {
       "tab": "Peluquería",
       "contacto": "Estudio Bruma",
@@ -790,6 +810,156 @@
           ]
         ]
       ]
+    },
+    "lavadero": {
+      "tab": "Lavadero",
+      "contacto": "Lavadero Ficticio",
+      "inicial": "L",
+      "hora": "08:41",
+      "msjs": [
+        [
+          "in",
+          "hola, cuánto sale lavado completo?"
+        ],
+        [
+          "out",
+          "Hola! Qué vehículo es? Auto, SUV o camioneta grande?"
+        ],
+        [
+          "in",
+          "una ecosport"
+        ],
+        [
+          "out",
+          "Para SUV el lavado completo sale $19.000 y tarda una hora"
+        ],
+        [
+          "in",
+          "tenés hoy a la tarde? patente AE456FG"
+        ],
+        [
+          "out",
+          "Te anoto hoy 16:30. Te escribimos apenas esté lista para retirar"
+        ]
+      ],
+      "hoja": "Turnos",
+      "cols": [
+        "Hora",
+        "Box",
+        "Patente",
+        "Servicio",
+        "Estado"
+      ],
+      "fila": [
+        "16:00",
+        "Box 1",
+        "AF654MN",
+        "Lavado completo",
+        "Lavando"
+      ],
+      "nueva": [
+        "16:30",
+        "Box 2",
+        "AE456FG",
+        "Lavado completo",
+        "Por llegar"
+      ],
+      "chips": [
+        [
+          "Lavan motos?",
+          [
+            "Sí, el lavado exterior de moto sale $6.000"
+          ]
+        ],
+        [
+          "Hacen tratamiento cerámico?",
+          [
+            "Sí, en el box de detailing. Para auto arranca en $180.000 y lleva el día",
+            "Te paso un turno?"
+          ]
+        ],
+        [
+          "Quiero hablar con alguien",
+          [
+            "Dale, le aviso a Gaby y te escribe en un rato"
+          ]
+        ]
+      ]
+    },
+    "alquiler": {
+      "tab": "Alquileres",
+      "contacto": "Administración Ficticia",
+      "inicial": "A",
+      "hora": "09:12",
+      "msjs": [
+        [
+          "in",
+          "hola, sigue disponible el 2 ambientes de Belgrano?"
+        ],
+        [
+          "out",
+          "Hola! Sí, sigue disponible. Sale $620.000 por mes más $90.000 de expensas"
+        ],
+        [
+          "in",
+          "puedo verlo el jueves a la tarde?"
+        ],
+        [
+          "out",
+          "Te anoto el jueves 17:30 con Clara. Te pido nombre y te confirmo por acá"
+        ],
+        [
+          "in",
+          "soy inquilina del de Colegiales, se rompió el termotanque"
+        ],
+        [
+          "out",
+          "Uh, qué macana. Cargalo en tu portal así le avisamos al dueño y al técnico: te paso el link"
+        ]
+      ],
+      "hoja": "Reclamos",
+      "cols": [
+        "Fecha",
+        "Propiedad",
+        "Tema",
+        "Urgencia",
+        "Estado"
+      ],
+      "fila": [
+        "05/12",
+        "Av. Ficticia 1234 3° B",
+        "Plomería",
+        "Urgente",
+        "En curso"
+      ],
+      "nueva": [
+        "08/12",
+        "Calle Demo 456 PB",
+        "Termotanque",
+        "Urgente",
+        "Nuevo"
+      ],
+      "chips": [
+        [
+          "Cuánto pago este mes?",
+          [
+            "Lo ves en tu portal con tu WhatsApp y el código del contrato",
+            "Ahí también avisás que pagaste y te queda el recibo"
+          ]
+        ],
+        [
+          "Cuándo me aumenta?",
+          [
+            "Según tu contrato el próximo ajuste es por ICL. La fecha y el monto los ves en tu portal"
+          ]
+        ],
+        [
+          "Quiero hablar con alguien",
+          [
+            "Dale, le aviso a Clara y te escribe en un rato"
+          ]
+        ]
+      ]
     }
   },
   "facu": {
@@ -959,6 +1129,10 @@
         "Cargamos hasta 100 productos o 40 servicios y hasta 6 profesionales o canchas, conectamos 1 número, te damos una capacitación de 45 minutos y lo probás antes de salir. Si tu local necesita más, te lo cotizamos antes."
       ],
       [
+        "Cuándo queda lista",
+        "Plan Página queda lista en el día. Con bot, en 2 días hábiles (Nivel 1) o 3 (Nivel 2 y 3): conectamos tu número a WhatsApp, cargamos tu catálogo y lo probamos con vos antes de salir."
+      ],
+      [
         "Qué es una conversación",
         "La charla con un cliente en el mismo día, tenga 2 mensajes o 20. Un local que recibe 30 consultas por día usa unas 900 por mes."
       ],
@@ -972,11 +1146,15 @@
       ],
       [
         "Soporte",
-        "Por WhatsApp, en el horario de tu plan. Respondemos en el día hábil (en 4 horas hábiles en Nivel 2 y 3). Si el bot se cae, lo atendemos cualquier día."
+        "Por WhatsApp, todos los días y a cualquier hora, en todos los planes. Te respondemos lo antes posible, también si el bot se cae."
+      ],
+      [
+        "Sucursales y usuarios",
+        "Plan Página y Nivel 1 son para 1 sucursal. En Nivel 2 y 3 sumás sucursales y las ves todas desde el mismo panel; la instalación de cada sucursal nueva te la cotizamos antes. En todos los planes podés sumar más usuarios del panel."
       ],
       [
         "Costos aparte",
-        "Meta cobra los mensajes de plantilla, como recordatorios y promociones, y Mercado Pago cobra su comisión si cobrás por ahí. Los dos van a cargo del local. Cada plan es para 1 sucursal."
+        "Meta cobra los mensajes de plantilla, como recordatorios y promociones, y Mercado Pago cobra su comisión si cobrás por ahí. Los dos van a cargo del local."
       ]
     ]
   },
@@ -1350,6 +1528,248 @@
         "margen": 35,
         "plan": "n1"
       }
+    },
+    {
+      "slug": "lavaderos",
+      "tab": "Lavaderos",
+      "card": "Turnos por box, precio según el vehículo y aviso de auto listo.",
+      "rubro_form": "Lavaderos",
+      "titulo_meta": "Nodelico para lavaderos de autos · Turnos y avisos por WhatsApp",
+      "desc_meta": "Asistente de WhatsApp para lavaderos de autos y detailing: da precios según el vehículo, toma turnos por box, anota la patente y avisa cuando el auto está listo.",
+      "eyebrow": "Para lavaderos de autos y detailing",
+      "h1_1": "Los autos entran con turno,",
+      "h1_2": "y salen con aviso por WhatsApp.",
+      "bajada": "Nodelico contesta cuánto sale según el vehículo, da turno en el box libre y anota la patente. Cuando el auto está listo, le avisás al cliente con un toque.",
+      "chat": "lavadero",
+      "demo_l": "lavadero-ficticio",
+      "demo_n": "Lavadero Ficticio",
+      "demo_plan": "n2",
+      "otras": [],
+      "ben_t": "Lo que cambia en tu lavadero",
+      "ben": [
+        [
+          "Precio según el vehículo",
+          "Auto, SUV, camioneta grande o moto: cada cliente ve su precio, sin preguntar dos veces."
+        ],
+        [
+          "Turnos por box, sin choques",
+          "El sistema da el primer box libre y no deja pisar un lavado con otro."
+        ],
+        [
+          "La patente en cada turno",
+          "Buscás una patente y ves quién es, qué se hizo y cuántas veces vino."
+        ],
+        [
+          "Tablero del día",
+          "Por llegar, lavando, listo y entregado, en el celular o en la compu del mostrador."
+        ],
+        [
+          "Aviso de \"tu auto está listo\"",
+          "Un toque y le llega el WhatsApp con el total, sin escribirlo a mano."
+        ],
+        [
+          "Que vuelvan cada 15 días",
+          "El panel te muestra a quién le toca volver según el lavado que se hizo."
+        ]
+      ],
+      "plan_t": "Nivel 2 · Agenda y clientes",
+      "plan_d": "Turnos con disponibilidad real por box, recordatorio antes del turno y clientes con su patente. Con el Plan Página tenés turnos online sin bot.",
+      "faq": [
+        [
+          "Sirve si atiendo también sin turno?",
+          "Sí. Desde el panel cargás el auto que llega en segundos: ponés la patente y, si ya vino, se completa solo."
+        ],
+        [
+          "Puedo cobrar distinto a una camioneta?",
+          "Sí. Cada servicio tiene precio de auto, SUV o pick-up, camioneta grande y moto. Si un servicio no se hace para motos, no se ofrece."
+        ],
+        [
+          "Cómo le aviso que el auto está listo?",
+          "En el tablero tocás \"Está listo\" y después \"Avisar por WhatsApp\": el mensaje ya va armado con el total."
+        ],
+        [
+          "Hacen detailing o tratamiento cerámico?",
+          "Sí. Podés tener un box solo para detailing, con trabajos largos de varias horas."
+        ],
+        [
+          "Necesito una app nueva?",
+          "No. Tus clientes reservan desde un link o por WhatsApp, y vos manejás todo desde el panel o la planilla de Google."
+        ]
+      ],
+      "calc": {
+        "consultas": 500,
+        "perdidas": 12,
+        "ticket": 16000,
+        "conv": 45,
+        "margen": 65,
+        "plan": "n2"
+      }
+    },
+    {
+      "slug": "alquileres",
+      "tab": "Alquileres",
+      "card": "Cobros, ajustes, reclamos y liquidación a propietarios.",
+      "rubro_form": "Alquileres",
+      "titulo_meta": "Nodelico para administración de alquileres · Cobros, ajustes y reclamos",
+      "desc_meta": "Sistema para administrar alquileres: cobros del mes con recibo, ajustes por ICL o IPC, reclamos de inquilinos, liquidación a propietarios y un asistente de WhatsApp que muestra las propiedades disponibles.",
+      "eyebrow": "Para inmobiliarias y administradores de alquileres",
+      "h1_1": "Los alquileres al día,",
+      "h1_2": "sin perseguir a nadie por WhatsApp.",
+      "bajada": "Cada mes ves quién pagó y quién no, mandás el recordatorio con un toque y el recibo sale solo. Los inquilinos hacen sus reclamos desde su portal y al propietario le llega la liquidación armada.",
+      "chat": "alquiler",
+      "demo_l": "alquileres-ficticia",
+      "demo_n": "Administración Ficticia",
+      "demo_plan": "aq2",
+      "otras": [],
+      "ben_t": "Lo que cambia en tu administración",
+      "ben": [
+        [
+          "Cobros del mes en una pantalla",
+          "Quién pagó, quién avisó que pagó y quién está vencido, con el recargo por atraso ya calculado."
+        ],
+        [
+          "Recordatorio y recibo con un toque",
+          "El WhatsApp de recordatorio va armado con el monto y el alias. Al registrar el pago, el recibo sale listo para mandar o imprimir."
+        ],
+        [
+          "Ajustes por ICL o IPC",
+          "Toma el índice oficial del BCRA, calcula el alquiler nuevo y lo anota en el contrato. Te avisa qué contratos ajustan este mes."
+        ],
+        [
+          "Portal del inquilino",
+          "Cada inquilino ve cuánto paga, cuándo vence y su historial, avisa que pagó y hace reclamos, sin llamarte."
+        ],
+        [
+          "Reclamos con seguimiento",
+          "Nuevo, en curso o resuelto, con quién lo arregla y cuánto costó. Si paga el dueño, se descuenta solo."
+        ],
+        [
+          "Liquidación a propietarios",
+          "Cobrado menos comisión y gastos, por propietario y por mes, lista para mandar por WhatsApp."
+        ]
+      ],
+      "plan_t": "Administración + IA",
+      "plan_d": "Hasta 100 contratos por $ 120.000 por mes. Panel de cobros, contratos, reclamos y liquidaciones, portales del inquilino y del propietario, y un asistente de WhatsApp que atiende a interesados e inquilinos.",
+      "faq": [
+        [
+          "Cuánto cuesta?",
+          "Depende de cuántos contratos administrás: desde $ 15.000 por mes hasta 5 contratos y $ 45.000 hasta 40. Con el asistente de WhatsApp, $ 120.000 hasta 100 contratos. Sin costo de instalación ni permanencia."
+        ],
+        [
+          "Los inquilinos tienen que bajar una app?",
+          "No. Entran a su portal desde un link con su WhatsApp y el código del contrato."
+        ],
+        [
+          "Calcula el ICL solo?",
+          "Sí. Toma el índice oficial del BCRA (ICL o IPC), calcula el alquiler nuevo y lo anota en el contrato. Te avisa qué contratos ajustan este mes."
+        ],
+        [
+          "Puedo cobrar recargo por atraso?",
+          "Sí. Ponés el porcentaje por día y se suma solo cuando el pago vence."
+        ],
+        [
+          "Las direcciones quedan publicadas?",
+          "No. En la página de propiedades disponibles se ve la zona, no la dirección exacta."
+        ],
+        [
+          "Puedo seguir usando mi planilla?",
+          "Sí. Todo queda en una planilla de Google tuya: propiedades, contratos, cobros, reclamos y gastos."
+        ]
+      ],
+      "calc": {
+        "consultas": 300,
+        "perdidas": 8,
+        "ticket": 600000,
+        "conv": 20,
+        "margen": 5,
+        "plan": "aq2"
+      },
+      "planes_propios": {
+        "eyebrow": "Planes para alquileres",
+        "titulo": "Pagás según cuántos contratos administrás.",
+        "bajada": "Cada plan incluye todo lo del anterior. Sin costo de instalación y sin permanencia: cargamos tus contratos desde tu Excel.",
+        "lista": [
+          {
+            "k": "aq0",
+            "t": "Propietario",
+            "limite": "Hasta 5 contratos",
+            "p": "$ 15.000",
+            "d": "Para dueños que alquilan sus propias propiedades.",
+            "i": [
+              "Cobros del mes con recibo y recargo por atraso",
+              "Ajuste automático por ICL o IPC con el índice del BCRA",
+              "Portal del inquilino: cuánto paga, avisa que pagó y hace reclamos",
+              "Aviso 90 días antes de que termine el contrato"
+            ]
+          },
+          {
+            "k": "aq1",
+            "t": "Administración",
+            "limite": "Hasta 40 contratos",
+            "p": "$ 45.000",
+            "d": "Para administradores e inmobiliarias chicas.",
+            "i": [
+              "Liquidación a propietarios y portal del propietario",
+              "Cobro con Mercado Pago desde el portal",
+              "Reclamos y gastos con seguimiento",
+              "Acta de entrega con fotos",
+              "Importar contratos desde Excel",
+              "Página con las propiedades disponibles (muestra la zona, no la dirección)"
+            ]
+          },
+          {
+            "k": "aq2",
+            "t": "Administración + IA",
+            "limite": "Hasta 100 contratos",
+            "p": "$ 120.000",
+            "reco": true,
+            "d": "El asistente atiende por vos en WhatsApp e Instagram.",
+            "i": [
+              "Los interesados consultan por las propiedades y agendan la visita",
+              "Los inquilinos piden su saldo o el alias y mandan reclamos con foto",
+              "Lee las facturas de servicios que llegan a tu mail",
+              "Asistente del panel para cargar cambios escribiendo"
+            ]
+          },
+          {
+            "k": "aq3",
+            "t": "Inmobiliaria completa",
+            "limite": "Hasta 250 contratos",
+            "p": "$ 180.000",
+            "d": "Para inmobiliarias con más movimiento.",
+            "i": [
+              "Seguimiento a interesados que no alquilaron",
+              "Aviso para renovar contratos que vencen",
+              "Varias sucursales",
+              "Hasta 15 usuarios en el panel"
+            ]
+          }
+        ],
+        "extra": "Más contratos: $ 15.000 por mes cada 50. Más de 400 contratos, plan a medida.",
+        "nota": "Aparte: la comisión de Mercado Pago y las plantillas de Meta para mensajes fuera de las 24 horas.",
+        "planes_calc": [
+          [
+            "aq0",
+            "Propietario",
+            15000
+          ],
+          [
+            "aq1",
+            "Administración",
+            45000
+          ],
+          [
+            "aq2",
+            "Administración + IA",
+            120000
+          ],
+          [
+            "aq3",
+            "Inmobiliaria completa",
+            180000
+          ]
+        ]
+      }
     }
   ],
   "rubro_txt": {
@@ -1622,10 +2042,10 @@
         "filas": [
           [
             "Usuarios del panel",
-            "3",
-            "3",
-            "6",
-            "10"
+            "3, podés sumar más",
+            "6, podés sumar más",
+            "10, podés sumar más",
+            "15, podés sumar más"
           ],
           [
             "Cambios que hacemos por mes",
@@ -1636,31 +2056,31 @@
           ],
           [
             "Soporte por WhatsApp",
-            "Lun a vie, 10 a 19 h",
-            "Lun a vie, 10 a 19 h",
-            "Lun a sáb, 9 a 20 h",
-            "Lun a sáb, 9 a 20 h"
+            "Todos los días, a cualquier hora",
+            "Todos los días, a cualquier hora",
+            "Todos los días, a cualquier hora",
+            "Todos los días, a cualquier hora"
           ],
           [
             "Te respondemos en",
-            "1 día hábil",
-            "1 día hábil",
-            "4 horas hábiles",
-            "4 horas hábiles"
+            "Lo antes posible",
+            "Lo antes posible",
+            "Lo antes posible",
+            "Lo antes posible"
           ],
           [
             "Lista en",
+            "En el día",
+            "2 días hábiles",
             "3 días hábiles",
-            "7 días hábiles",
-            "7 días hábiles",
-            "7 días hábiles"
+            "3 días hábiles"
           ],
           [
             "Sucursales",
             "1",
             "1",
-            "1",
-            "1"
+            "Varias",
+            "Varias"
           ],
           [
             "Permanencia",

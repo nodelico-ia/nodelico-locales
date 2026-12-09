@@ -21,6 +21,7 @@
   function guia(o) {
     if (o.r !== 'turnos') return GUIAS + 'restaurantes.html' + (o.t === 'Opiniones y tarjeta' ? '#opiniones' : '');
     if (o.t === 'Cancha / complejo') return GUIAS + 'canchas.html';
+    if (/alquiler|inmobiliari/i.test(o.t || '')) return GUIAS + 'alquileres.html';
     if (o.t === 'Clases / estudio' || o.t === 'Masajes / terapias') return GUIAS + 'clases.html';
     return GUIAS + 'turnos.html';
   }

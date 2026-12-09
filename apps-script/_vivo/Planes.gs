@@ -15,6 +15,8 @@
 //   pl_lista      admin    { k }                          → { ok, locales: [{ slug, plan, servicios }], catalogo }
 //   pl_guardar    admin    { k, slug, plan, servicios }   → { ok }
 // Qué esconde cada servicio en el panel lo decide panel.html (GitHub), así se ajusta sin deploy.
+// Además el servidor frena lo no contratado (plPuerta_, llamado al principio de doGet/doPost en Pagina_Local.gs):
+// aunque alguien vea una pestaña escondida, sus datos y acciones contestan "no está incluido en tu plan".
 // ════════════════════════════════════════════════════════════════════════════
 
 var PL_PLANES = [
@@ -26,10 +28,11 @@ var PL_PLANES = [
 // desde: el plan más bajo que lo trae. agregado: se suma aparte (precio por mes, o único si unico = true).
 var PL_SERVICIOS = [
   { k: 'bot', n: 'Bot de WhatsApp e Instagram', d: 'Mensajes y Bot WhatsApp en el panel', desde: 'n1' },
+  { k: 'crm', n: 'Ficha de clientes y avisos', d: 'Ficha con notas, alergias y cumpleaños, recordatorio 24 h y aviso de pedido listo', desde: 'n2' },
   { k: 'asistente', n: 'Asistente del panel', d: 'Cargar cambios rápido escribiendo', desde: 'n2' },
   { k: 'reactivador', n: 'Reactivador de clientes', d: 'Seguimiento a 48 h y clientes que no vuelven', desde: 'n3' },
   { k: 'facturacion', n: 'Facturación electrónica ARCA', d: 'Pestaña Facturas y botón Facturar', desde: 'pagina' },
-  { k: 'salon', n: 'Gestión del salón', d: 'Mesas, mozos y propinas, pedir y llamar al mozo por QR', agregado: true, precio: 45000, solo: 'resto' },
+  { k: 'salon', n: 'Gestión del salón', d: 'Mesas, cocina, caja, costos y compras, mozos y propinas, pedir desde la mesa por QR', agregado: true, precio: 45000, solo: 'resto' },
   { k: 'web', n: 'Web a medida', d: 'Diseño propio y dominio (pago único)', agregado: true, precio: 600000, unico: true }
 ];
 
@@ -94,13 +97,20 @@ function plDe_(slug) {
 
 // Guarda plan y servicios en Locales y los aplica en la planilla del local y en el CRM.
 function plAplicar_(slug, r, loc) {
-  plEscribir_('Locales', 'Slug', slug, { Plan: r.plan, Servicios: r.servicios.join(',') });
+  var datos = { Plan: r.plan, Servicios: r.servicios.join(',') };
+  if (r.servicios.indexOf('bot') < 0) datos.Bot_activo = 'No'; // sin bot contratado no contesta nadie (prenderlo sigue siendo a mano)
+  plEscribir_('Locales', 'Slug', slug, datos);
   CacheService.getScriptCache().remove('pl_' + slug);
   var tiene = function (k) { return r.servicios.indexOf(k) >= 0; };
   if (loc && loc.Planilla) {
     try {
       var ss = SpreadsheetApp.openById(loc.Planilla), cfg = { reactivador: tiene('reactivador') ? 'Sí' : 'No' };
-      if (String(loc.Rubro) === 'Restaurante') cfg.mod_mesa = tiene('salon') ? 'Sí' : 'No';
+      if (String(loc.Rubro) === 'Restaurante') {
+        cfg.mod_mesa = tiene('salon') ? 'Sí' : 'No';
+        // Recordatorio de la reserva y aviso de pedido listo/en camino: mensajes de WhatsApp, desde el Nivel 2.
+        cfg.mod_recordatorio = tiene('crm') ? 'Sí' : 'No';
+        cfg.aviso_pedido = tiene('crm') ? 'Sí' : 'No';
+      }
       plConfig_(ss, cfg);
     } catch (e) { console.log('plAplicar_ planilla: ' + e); }
     try { plCrm_(loc.Planilla, r); } catch (e) { console.log('plAplicar_ CRM: ' + e); }
@@ -172,6 +182,55 @@ function plManejar_(acc, b) {
     return { ok: true, plan: lim2.plan, servicios: lim2.servicios };
   }
   return { ok: false, error: 'Acción desconocida' };
+}
+
+// ── Puerta del servidor: frena datos y acciones de lo que el local no contrató ──
+// Devuelve el servicio que hace falta para esta acción, o '' si es de todos los planes.
+var PL_ACC = {
+  bot: ['salon_bot'],
+  asistente: ['panel_bot_hacer'],
+  crm: ['panel_ficha', 'panel_ficha_guardar', 'panel_tecnica', 'panel_tecnica_guardar', 'panel_foto'],
+  salon: ['salon_mozos', 'salon_compras', 'salon_costos', 'salon_caja', 'salon_plano', 'salon_mesa', 'mozo', 'cuenta', 'mesa_unirse', 'mesa_detalle'],
+  facturacion: ['fe_anular', 'fe_cert', 'fe_clave', 'fe_cuenta', 'fe_emitir', 'fe_estado', 'fe_guardar', 'fe_probar', 'fe_ticket']
+};
+// Usuarios del panel por plan (contando al dueño), como dice nodelico.com/planes.
+var PL_USUARIOS = { pagina: 3, n1: 6, n2: 10, n3: 15 };
+function plNecesita_(acc, b, q) {
+  if (!acc && ['cocina', 'qr'].indexOf(String(q.vista || '')) >= 0) return 'salon'; // pantalla de cocina e imprimir QR de mesas
+  if (acc === 'panel_bot') return b.op ? 'bot' : 'asistente'; // turnos: con op son los controles del bot; sin op, el asistente
+  if (acc === 'pedido' && (parseInt(b.mesa, 10) || 0) > 0) return 'salon'; // pedido desde la mesa
+  for (var k in PL_ACC) if (PL_ACC[k].indexOf(acc) >= 0) return k;
+  return '';
+}
+function plPuerta_(e, b) {
+  try {
+    var q = (e && e.parameter) || {}; b = b || {};
+    var acc = String(b.accion || q.accion || ''), slug = String(b.slug || q.l || '').toLowerCase().trim();
+    if (!slug || /^(bot_|alta_|pl_|plan_ver)/.test(acc)) return null;
+    var nec = plNecesita_(acc, b, q), equipo = acc === 'salon_equipo' && (b.op === 'agregar' || (b.op === 'activar' && b.activo));
+    if (!nec && !equipo) return null;
+    var r = plDe_(slug);
+    if (!r) return null; // local sin plan cargado (viejo): todo como antes
+    var err = '';
+    if (nec && r.servicios.indexOf(nec) < 0) {
+      var s = PL_SERVICIOS.filter(function (x) { return x.k === nec; })[0];
+      err = (s ? s.n : 'Esto') + ' no está incluido en tu plan. Si lo querés sumar, escribinos.';
+    } else if (equipo) {
+      var tope = PL_USUARIOS[r.plan] || 3, n = plUsuarios_(slug);
+      if (n + 1 >= tope) err = 'Tu plan permite ' + tope + ' usuarios del panel (con vos incluido). Si necesitás más, escribinos y te los sumamos.';
+    }
+    if (!err) return null;
+    if (!acc && q.vista) return HtmlService.createHtmlOutput('<meta name="viewport" content="width=device-width,initial-scale=1"><div style="font:16px system-ui;padding:40px 24px;text-align:center;color:#333"><p>' + err + '</p></div>').setTitle('Nodelico');
+    return ContentService.createTextOutput(JSON.stringify({ ok: false, error: err, plan: true })).setMimeType(ContentService.MimeType.JSON);
+  } catch (x) { console.log('plPuerta_: ' + x); return null; }
+}
+// Personas activas en Equipo (sin contar al dueño).
+function plUsuarios_(slug) {
+  var lc = SpreadsheetApp.openById(nlProp_('LOCALES_ID'));
+  var loc = nlLeer_(lc, 'Locales').filter(function (x) { return x.Slug === slug; })[0];
+  if (!loc || !loc.Planilla) return 0;
+  var ss = SpreadsheetApp.openById(loc.Planilla); if (!ss.getSheetByName('Equipo')) return 0;
+  return nlLeer_(ss, 'Equipo').filter(function (x) { return String(x['Código'] || '').trim() && !/^no$/i.test(String(x.Activo || '')); }).length;
 }
 
 if (typeof EX_ACCIONES !== 'undefined') ['plan_ver', 'pl_invitar', 'pl_lista', 'pl_guardar'].forEach(function (a) {

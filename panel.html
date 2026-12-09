@@ -22,15 +22,17 @@ else {
   if (p.get('vista') === 'salon') try { localStorage.setItem('nl_panel', JSON.stringify({ l: p.get('l'), k: p.get('k') || '' })); } catch (e) {}
   nlAvisarCambios(p.get('l'));
   nlPlanPedir(p.get('l'));
-  nlCargar(p, function (h) { return nlPlan(nlGuia(h.replace(/<link rel="manifest"[^>]*>/, '<link rel="manifest" href="manifest.webmanifest">'))); }, { recordar: true });
+  nlCargar(p, function (h) { return nlSucursales(nlPlan(nlGuia(h.replace(/<link rel="manifest"[^>]*>/, '<link rel="manifest" href="manifest.webmanifest">')))); }, { recordar: true });
 }
 // Plan contratado: el panel muestra solo los servicios que tiene el local (los elige Nodelico en invitar.html).
 // Sin plan cargado (locales viejos) se ve todo. Se guarda en el equipo para que el panel abra al instante sin parpadeo.
 var NL_PLAN_OCULTAR = {
   bot: '.bj-abrir,.cb-abrir,[data-cb-abrir]',
+  crm: '#cu-sec,[data-tec],[data-ht]',
   asistente: '#bt-fab,.bt-fab',
   facturacion: '[data-tab="fe"],[data-t="fe"],.fe-mb',
-  salon: '[data-t="mesas"],[data-t="mozos"]'
+  // Restaurantes: lo que trae el agregado Gestión del salón (mesas, cocina, caja, costos, compras y mozos).
+  salon: '[data-t="mesas"],[data-t="mozos"],[data-t="cocina"],[data-t="caja"],[data-t="costos"],[data-t="compras"],#abrir-cocina,#imp-qr'
 };
 var nlPlanDatos = null;
 try { nlPlanDatos = JSON.parse(localStorage.getItem('nl_plan:' + p.get('l')) || 'null'); } catch (e) {}
@@ -52,6 +54,7 @@ function nlPlanPedir(slug) {
       nlPlanDatos = { plan: o.plan || '', servicios: o.servicios || null };
       try { localStorage.setItem('nl_plan:' + slug, JSON.stringify(nlPlanDatos)); } catch (e) {}
       var el = document.getElementById('nl-plan'); if (el) el.textContent = nlPlanCss(nlPlanDatos);
+      nlSucBoton();
     }).catch(function () {});
 }
 // Botón "Guía" abajo (a la derecha en restaurantes, para no tapar el menú lateral): lleva a la guía del rubro de este panel (guia/*.html).
@@ -64,5 +67,92 @@ function nlGuia(h) {
   // que corría el Asistente y los avisos fuera de la pantalla.
   b += '<style>@media (max-width:700px){.bar .nav{flex-wrap:wrap;row-gap:8px}}</style>';
   return h.indexOf('</body>') > 0 ? h.replace('</body>', b + '</body>') : h + b;
+}
+
+// Sucursales (Nivel 2 y 3): el dueño guarda en este equipo los paneles de sus otras sucursales y cambia entre ellas
+// con el botón "Sucursal". Cada sucursal sigue siendo un local propio (su planilla, su página y su código);
+// acá solo se recuerda el link de cada panel. Locales sin plan cargado (viejos) no ven el botón.
+var NL_SUC_PLANES = { n2: 1, n3: 1, aq2: 1, aq3: 1 };
+function nlSucLista() {
+  var a = [];
+  try { a = JSON.parse(localStorage.getItem('nl_sucursales') || '[]') || []; } catch (e) {}
+  var act = p.get('l');
+  if (act && !a.some(function (x) { return x.l === act; })) a.unshift({ l: act, k: p.get('k') || '', n: '' });
+  a.forEach(function (x) { if (x.l === act && p.get('k')) x.k = p.get('k'); });
+  return a;
+}
+function nlSucGuardar(a) { try { localStorage.setItem('nl_sucursales', JSON.stringify(a)); } catch (e) {} }
+function nlSucNombre(x) { return x.n || x.l.replace(/-/g, ' ').replace(/\b\w/g, function (c) { return c.toUpperCase(); }); }
+function nlSucEsc(t) { return String(t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+// Acepta el link del panel de la otra sucursal (local.nodelico.com/panel.html?l=…&k=… o nombre.nodelico.com/panel.html?k=…).
+function nlSucDeLink(t) {
+  try {
+    var u = new URL(String(t).trim());
+    if (!/(^|\.)nodelico\.com$/.test(u.hostname) && u.hostname !== 'nodelico-ia.github.io') return null;
+    var q = u.searchParams, l = q.get('l');
+    var m = u.hostname.match(/^([a-z0-9-]+)\.nodelico\.com$/);
+    if (!l && m && m[1] !== 'local' && m[1] !== 'www') l = m[1];
+    if (!l || !/^[a-z0-9-]{2,60}$/.test(l)) return null;
+    return { l: l, k: q.get('k') || '', n: '' };
+  } catch (e) { return null; }
+}
+function nlSucIr(x) {
+  try { localStorage.setItem('nl_panel', JSON.stringify({ l: x.l, k: x.k || '' })); } catch (e) {}
+  location.href = location.pathname + '?l=' + encodeURIComponent(x.l) + (x.k ? '&k=' + encodeURIComponent(x.k) : '') + '&vista=salon';
+}
+function nlSucBoton() {
+  var ok = nlPlanDatos && NL_SUC_PLANES[nlPlanDatos.plan];
+  var b = document.getElementById('nl-suc');
+  if (b) b.style.display = ok ? 'inline-flex' : 'none';
+  if (!ok) { var h = document.getElementById('nl-suc-hoja'); if (h) h.remove(); }
+}
+function nlSucAbrir() {
+  var v = document.getElementById('nl-suc-hoja'); if (v) { v.remove(); return; }
+  var a = nlSucLista(), act = p.get('l');
+  var d = document.createElement('div');
+  d.id = 'nl-suc-hoja';
+  d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Sucursales');
+  d.innerHTML = '<div class="nl-suc-caja"><b>Tus sucursales</b><small>Tocá una para abrir su panel.</small><ul>' +
+    a.map(function (x, i) {
+      return '<li><button type="button" data-i="' + i + '" class="nl-suc-ir' + (x.l === act ? ' es' : '') + '">' + nlSucEsc(nlSucNombre(x)) + (x.l === act ? ' <em>· abierta</em>' : '') + '</button>' +
+        (x.l === act ? '' : '<button type="button" data-q="' + i + '" class="nl-suc-q" aria-label="Quitar ' + nlSucEsc(nlSucNombre(x)) + '">Quitar</button>') + '</li>';
+    }).join('') +
+    '</ul><label>Sumar una sucursal<input id="nl-suc-link" type="url" placeholder="Pegá el link del panel de la otra sucursal"></label>' +
+    '<input id="nl-suc-nom" type="text" maxlength="40" placeholder="Nombre (ej.: Palermo)">' +
+    '<p id="nl-suc-err" role="alert"></p><div class="nl-suc-bt"><button type="button" id="nl-suc-cerrar">Cerrar</button><button type="button" id="nl-suc-sumar" class="pri">Sumar</button></div></div>';
+  document.body.appendChild(d);
+  d.addEventListener('click', function (e) {
+    var t = e.target.closest('button');
+    if (e.target === d || (t && t.id === 'nl-suc-cerrar')) { d.remove(); return; }
+    if (!t) return;
+    if (t.dataset.i != null) { var x = a[+t.dataset.i]; if (x.l !== act) nlSucIr(x); else d.remove(); return; }
+    if (t.dataset.q != null) { a.splice(+t.dataset.q, 1); nlSucGuardar(a); d.remove(); nlSucAbrir(); return; }
+    if (t.id === 'nl-suc-sumar') {
+      var nx = nlSucDeLink(document.getElementById('nl-suc-link').value), err = document.getElementById('nl-suc-err');
+      if (!nx) { err.textContent = 'Ese link no parece el de un panel de Nodelico. Copialo del mensaje que te pasamos.'; return; }
+      nx.n = document.getElementById('nl-suc-nom').value.trim();
+      var ya = a.filter(function (y) { return y.l === nx.l; })[0];
+      if (ya) { ya.k = nx.k || ya.k; ya.n = nx.n || ya.n; } else a.push(nx);
+      nlSucGuardar(a); d.remove(); nlSucAbrir();
+    }
+  });
+}
+function nlSucursales(h) {
+  if (p.get('vista') && p.get('vista') !== 'salon') return h;
+  var resto = /data-t="ahora"/.test(h);
+  var lado = resto ? 'right' : 'left';
+  var b = '<button type="button" id="nl-suc" onclick="nlSucAbrir()" aria-label="Cambiar de sucursal" style="display:none;position:fixed;' + lado + ':14px;bottom:calc(60px + env(safe-area-inset-bottom));z-index:15;align-items:center;gap:6px;padding:9px 13px;border-radius:99px;background:#fff;color:#202327;border:1px solid rgba(0,0,0,.12);box-shadow:0 4px 14px rgba(0,0,0,.08);font:600 13px/1 system-ui,-apple-system,sans-serif;cursor:pointer">' +
+    '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18M5 21V8l7-4 7 4v13M9 21v-5h6v5"/></svg>Sucursal</button>' +
+    '<style>#nl-suc-hoja{position:fixed;inset:0;z-index:60;background:rgba(20,22,25,.35);display:flex;align-items:flex-end;justify-content:center;font:14px/1.4 system-ui,-apple-system,sans-serif;color:#202327}' +
+    '#nl-suc-hoja .nl-suc-caja{background:#fff;width:100%;max-width:420px;border-radius:18px 18px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;max-height:85vh;overflow:auto}' +
+    '@media (min-width:700px){#nl-suc-hoja{align-items:center}#nl-suc-hoja .nl-suc-caja{border-radius:18px}}' +
+    '#nl-suc-hoja b{font-size:16px}#nl-suc-hoja small{color:#6b6f75}#nl-suc-hoja ul{list-style:none;margin:4px 0;padding:0;display:flex;flex-direction:column;gap:6px}' +
+    '#nl-suc-hoja li{display:flex;gap:6px}#nl-suc-hoja button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid rgba(0,0,0,.12);background:#fff;color:inherit;padding:10px 12px}' +
+    '#nl-suc-hoja .nl-suc-ir{flex:1;text-align:left;font-weight:600}#nl-suc-hoja .nl-suc-ir.es{background:#f4f2ee}#nl-suc-hoja em{font-style:normal;font-weight:400;color:#6b6f75}' +
+    '#nl-suc-hoja .nl-suc-q{color:#9a3b2f}#nl-suc-hoja label{display:flex;flex-direction:column;gap:6px;font-weight:600;margin-top:6px}' +
+    '#nl-suc-hoja input{font:inherit;padding:10px 12px;border-radius:10px;border:1px solid rgba(0,0,0,.18);font-weight:400}' +
+    '#nl-suc-hoja #nl-suc-err{color:#9a3b2f;margin:0;min-height:1em;font-size:13px}#nl-suc-hoja .nl-suc-bt{display:flex;gap:8px;justify-content:flex-end}' +
+    '#nl-suc-hoja .pri{background:#202327;color:#fff;border-color:#202327}</style>';
+  return h.indexOf('</body>') > 0 ? h.replace('</body>', b + '<script>nlSucBoton()<\/script></body>') : h + b;
 }
 </script></body></html>

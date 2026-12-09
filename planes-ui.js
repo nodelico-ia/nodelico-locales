@@ -1,18 +1,26 @@
-// Selector de plan + servicios (lo usan invitar.html y admin.html).
+// Selector de plan + servicios para admin.html (misma lógica que invitar.html, con los planes propios de alquileres).
 // nlPlanes.selector(el, catalogo, inicial, rubro, alElegir) → { plan(), servicios(), repintar() }
 // Al cambiar de plan se marcan los servicios que trae; los agregados quedan como estaban.
 (function () {
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   var pesos = function (n) { return '$ ' + Number(n || 0).toLocaleString('es-AR'); };
   var esResto = function (r) { return !r || /restaurante|vinoteca|bar|caf|pizz|helad/i.test(r); };
-  var corto = function (k) { return { pagina: 'Página', n1: 'Nivel 1', n2: 'Nivel 2', n3: 'Nivel 3' }[k] || ''; };
+  var esAlq = function (r) { return /alquiler/i.test(r || ''); };
+  var corto = function (k) { return { pagina: 'Página', n1: 'Nivel 1', n2: 'Nivel 2', n3: 'Nivel 3', aq0: 'Propietario', aq1: 'Administración', aq2: 'Adm. + IA', aq3: 'Completa' }[k] || ''; };
+  // Alquileres tiene planes propios (por contratos); el resto de los rubros, los generales.
+  var planesDe = function (CAT, r) {
+    var a = esAlq(r) && CAT.planes.some(function (x) { return x.solo === 'alq'; });
+    return CAT.planes.filter(function (x) { return a ? x.solo === 'alq' : !x.solo; });
+  };
+  var vaAgregado = function (x, r) { return x.solo === 'resto' ? esResto(r) : x.solo === 'alq' ? esAlq(r) : true; };
   function selector(el, CAT, ini, rubro, alElegir) {
     var plan = ini && ini.plan || '', marc = {};
     (ini && ini.servicios || []).forEach(function (k) { marc[k] = 1; });
     var rub = function () { return typeof rubro === 'function' ? rubro() : rubro; };
     function pinta() {
-      var res = esResto(rub());
-      var incl = CAT.servicios.filter(function (x) { return !x.agregado; }), agr = CAT.servicios.filter(function (x) { return x.agregado && (x.solo !== 'resto' || res); });
+      var rb = rub(), lista = planesDe(CAT, rb);
+      if (plan && !lista.some(function (x) { return x.k === plan; })) plan = '';
+      var incl = CAT.servicios.filter(function (x) { return !x.agregado; }), agr = CAT.servicios.filter(function (x) { return x.agregado && vaAgregado(x, rb); });
       var fila = function (x) {
         var precio = x.agregado ? '+ ' + pesos(x.precio) + (x.unico ? ' único' : '/mes') : '';
         return '<label><input type="checkbox" data-s="' + x.k + '"' + (marc[x.k] ? ' checked' : '') + '><span><b>' + esc(x.n) + '</b><small>' + esc(x.d) + '</small></span>' + (precio ? '<em>' + precio + '</em>' : '') + '</label>';
@@ -20,7 +28,7 @@
       var tot = 0, unico = 0, p = CAT.planes.filter(function (x) { return x.k === plan; })[0];
       if (p) tot = p.precio;
       agr.forEach(function (x) { if (marc[x.k]) { if (x.unico) unico += x.precio; else tot += x.precio; } });
-      el.innerHTML = '<div class="planes">' + CAT.planes.map(function (x) {
+      el.innerHTML = '<div class="planes">' + lista.map(function (x) {
         return '<button type="button" data-p="' + x.k + '"' + (x.k === plan ? ' class="on"' : '') + '>' + esc(corto(x.k)) + '<small>' + pesos(x.precio) + '</small></button>';
       }).join('') + '</div><div class="servs"><div class="grupo">Funciones del panel</div>' + incl.map(fila).join('') +
         (agr.length ? '<div class="grupo">Agregados</div>' + agr.map(fila).join('') : '') + '</div>' +
@@ -40,11 +48,11 @@
     return {
       plan: function () { return plan; },
       servicios: function () {
-        var res = esResto(rub());
-        return CAT.servicios.filter(function (x) { return marc[x.k] && (x.solo !== 'resto' || res); }).map(function (x) { return x.k; });
+        var rb = rub();
+        return CAT.servicios.filter(function (x) { return marc[x.k] && (!x.agregado || vaAgregado(x, rb)); }).map(function (x) { return x.k; });
       },
       repintar: pinta
     };
   }
-  window.nlPlanes = { selector: selector, esc: esc, pesos: pesos, esResto: esResto, corto: corto };
+  window.nlPlanes = { selector: selector, esc: esc, pesos: pesos, esResto: esResto, esAlq: esAlq, corto: corto };
 })();
