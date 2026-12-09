@@ -193,8 +193,12 @@
         "No incluye"
       ],
       [
+        "Sucursales",
+        "1"
+      ],
+      [
         "Usuarios del panel",
-        "3"
+        "3, podés sumar más"
       ],
       [
         "Cambios que hacemos por mes",
@@ -202,11 +206,11 @@
       ],
       [
         "Soporte",
-        "Lun a vie, 10 a 19 h"
+        "Todos los días, a cualquier hora"
       ],
       [
         "Lista en",
-        "3 días hábiles"
+        "En el día"
       ]
     ],
     "n1_c": [
@@ -219,8 +223,12 @@
         "1 WhatsApp y 1 Instagram"
       ],
       [
+        "Sucursales",
+        "1"
+      ],
+      [
         "Usuarios del panel",
-        "3"
+        "6, podés sumar más"
       ],
       [
         "Cambios que hacemos por mes",
@@ -228,11 +236,11 @@
       ],
       [
         "Soporte",
-        "Lun a vie, 10 a 19 h"
+        "Todos los días, a cualquier hora"
       ],
       [
         "Lista en",
-        "7 días hábiles"
+        "2 días hábiles"
       ]
     ],
     "n2_c": [
@@ -245,8 +253,12 @@
         "1 WhatsApp y 1 Instagram"
       ],
       [
+        "Sucursales",
+        "Varias, en un solo panel"
+      ],
+      [
         "Usuarios del panel",
-        "6"
+        "10, podés sumar más"
       ],
       [
         "Cambios que hacemos por mes",
@@ -254,11 +266,11 @@
       ],
       [
         "Soporte",
-        "Lun a sáb, 9 a 20 h"
+        "Todos los días, a cualquier hora"
       ],
       [
         "Lista en",
-        "7 días hábiles"
+        "3 días hábiles"
       ]
     ],
     "n3_c": [
@@ -271,8 +283,12 @@
         "1 WhatsApp y 1 Instagram"
       ],
       [
+        "Sucursales",
+        "Varias, en un solo panel"
+      ],
+      [
         "Usuarios del panel",
-        "10"
+        "15, podés sumar más"
       ],
       [
         "Cambios que hacemos por mes",
@@ -280,11 +296,11 @@
       ],
       [
         "Soporte",
-        "Lun a sáb, 9 a 20 h"
+        "Todos los días, a cualquier hora"
       ],
       [
         "Lista en",
-        "7 días hábiles"
+        "3 días hábiles"
       ]
     ]
   },
@@ -410,11 +426,11 @@
     "pie": "Ejemplo con datos inventados.",
     "pausa": "En tu WhatsApp contesta con una pausa breve, como una persona, y en menos de un minuto.",
     "orden": [
-        "pelu",
-        "estetica",
-        "resto",
-        "cancha"
-      ],
+      "pelu",
+      "estetica",
+      "resto",
+      "cancha"
+    ],
     "pelu": {
       "tab": "Peluquería",
       "contacto": "Estudio Bruma",
@@ -959,6 +975,10 @@
         "Cargamos hasta 100 productos o 40 servicios y hasta 6 profesionales o canchas, conectamos 1 número, te damos una capacitación de 45 minutos y lo probás antes de salir. Si tu local necesita más, te lo cotizamos antes."
       ],
       [
+        "Cuándo queda lista",
+        "Plan Página queda lista en el día. Con bot, en 2 días hábiles (Nivel 1) o 3 (Nivel 2 y 3): conectamos tu número a WhatsApp, cargamos tu catálogo y lo probamos con vos antes de salir."
+      ],
+      [
         "Qué es una conversación",
         "La charla con un cliente en el mismo día, tenga 2 mensajes o 20. Un local que recibe 30 consultas por día usa unas 900 por mes."
       ],
@@ -972,11 +992,15 @@
       ],
       [
         "Soporte",
-        "Por WhatsApp, en el horario de tu plan. Respondemos en el día hábil (en 4 horas hábiles en Nivel 2 y 3). Si el bot se cae, lo atendemos cualquier día."
+        "Por WhatsApp, todos los días y a cualquier hora, en todos los planes. Te respondemos lo antes posible, también si el bot se cae."
+      ],
+      [
+        "Sucursales y usuarios",
+        "Plan Página y Nivel 1 son para 1 sucursal. En Nivel 2 y 3 sumás sucursales y las ves todas desde el mismo panel; la instalación de cada sucursal nueva te la cotizamos antes. En todos los planes podés sumar más usuarios del panel."
       ],
       [
         "Costos aparte",
-        "Meta cobra los mensajes de plantilla, como recordatorios y promociones, y Mercado Pago cobra su comisión si cobrás por ahí. Los dos van a cargo del local. Cada plan es para 1 sucursal."
+        "Meta cobra los mensajes de plantilla, como recordatorios y promociones, y Mercado Pago cobra su comisión si cobrás por ahí. Los dos van a cargo del local."
       ]
     ]
   },
@@ -1622,10 +1646,10 @@
         "filas": [
           [
             "Usuarios del panel",
-            "3",
-            "3",
-            "6",
-            "10"
+            "3, podés sumar más",
+            "6, podés sumar más",
+            "10, podés sumar más",
+            "15, podés sumar más"
           ],
           [
             "Cambios que hacemos por mes",
@@ -1636,31 +1660,31 @@
           ],
           [
             "Soporte por WhatsApp",
-            "Lun a vie, 10 a 19 h",
-            "Lun a vie, 10 a 19 h",
-            "Lun a sáb, 9 a 20 h",
-            "Lun a sáb, 9 a 20 h"
+            "Todos los días, a cualquier hora",
+            "Todos los días, a cualquier hora",
+            "Todos los días, a cualquier hora",
+            "Todos los días, a cualquier hora"
           ],
           [
             "Te respondemos en",
-            "1 día hábil",
-            "1 día hábil",
-            "4 horas hábiles",
-            "4 horas hábiles"
+            "Lo antes posible",
+            "Lo antes posible",
+            "Lo antes posible",
+            "Lo antes posible"
           ],
           [
             "Lista en",
+            "En el día",
+            "2 días hábiles",
             "3 días hábiles",
-            "7 días hábiles",
-            "7 días hábiles",
-            "7 días hábiles"
+            "3 días hábiles"
           ],
           [
             "Sucursales",
             "1",
             "1",
-            "1",
-            "1"
+            "Varias",
+            "Varias"
           ],
           [
             "Permanencia",
