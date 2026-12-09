@@ -694,6 +694,7 @@ details p { padding: 0 40px 24px 0; color: var(--tinta-2); max-width: 62ch; }
 .cmp-txt { font-size: 15px; line-height: 1.35; color: var(--tinta-2); }
 .cmp-tabla tfoot th, .cmp-tabla tfoot td { padding-top: 18px; padding-bottom: 18px; }
 .cmp-pie-t { font-weight: 600; }
+.cmp-tabla td.cmp-todos .cmp-txt { color: var(--tinta); }
 .cmp-tabla tfoot .btn { padding: 0 14px; }
 @media (max-width: 1020px) {
   .cmp-cab { grid-template-columns: minmax(0, 1fr); }
@@ -721,6 +722,7 @@ details p { padding: 0 40px 24px 0; color: var(--tinta-2); max-width: 62ch; }
   .cmp-precio { font-size: 12px; margin-top: 5px; letter-spacing: -.02em; }
   .cmp-tabla tbody th { grid-column: 1 / -1; padding: 14px 12px 4px; border-bottom: 0; color: var(--tinta); font-size: 15px; }
   .cmp-tabla tbody td { padding: 8px 6px 14px; }
+  .cmp-tabla tbody td.cmp-todos { grid-column: 1 / -1; padding: 6px 12px 14px; }
   .cmp-grupo th { padding: 12px 12px 11px !important; border-top: 1px solid var(--cmp-b); border-bottom: 1px solid var(--cmp-b) !important; }
   .cmp-txt { font-size: 12.5px; display: block; }
   .cmp-tabla tbody tr:not(.cmp-grupo):hover th, .cmp-tabla tbody tr:not(.cmp-grupo):hover td { background-color: var(--papel); }
