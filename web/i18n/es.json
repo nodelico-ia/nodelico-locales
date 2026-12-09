@@ -411,11 +411,11 @@
     "pie": "Ejemplo con datos inventados.",
     "pausa": "En tu WhatsApp contesta con una pausa breve, como una persona, y en menos de un minuto.",
     "orden": [
-      "pelu",
-      "taller",
-      "resto",
-      "cancha"
-    ],
+        "pelu",
+        "estetica",
+        "resto",
+        "cancha"
+      ],
     "pelu": {
       "tab": "Peluquería",
       "contacto": "Estudio Bruma",
