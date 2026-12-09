@@ -87,7 +87,7 @@
       "Baja fácil para quien no quiere más mensajes",
       "Resumen de cómo vienen tus números"
     ],
-    "extras_t": "Mismo plan para cada rubro",
+    "extras_t": "Mismo plan para cada rubro, salvo alquileres",
     "extras_d": "En restaurantes trae carta, pedidos y reservas. En peluquería, estética, canchas y clases trae turnos, ficha de cliente y galería.",
     "por_mes": "por mes",
     "sin_instalacion": "$0 de alta · sin permanencia",
@@ -287,7 +287,10 @@
         "Lista en",
         "7 días hábiles"
       ]
-    ]
+    ],
+    "alq_t": "¿Administrás alquileres?",
+    "alq_d": "Tienen planes propios según cuántos contratos administrás, desde $ 15.000 por mes.",
+    "alq_ver": "Ver planes de alquileres"
   },
   "planilla": {
     "eyebrow": "Tus datos, en tu Google",
@@ -411,11 +414,11 @@
     "pie": "Ejemplo con datos inventados.",
     "pausa": "En tu WhatsApp contesta con una pausa breve, como una persona, y en menos de un minuto.",
     "orden": [
-        "pelu",
-        "estetica",
-        "resto",
-        "cancha"
-      ],
+      "pelu",
+      "estetica",
+      "resto",
+      "cancha"
+    ],
     "pelu": {
       "tab": "Peluquería",
       "contacto": "Estudio Bruma",
@@ -1592,7 +1595,7 @@
       "chat": "alquiler",
       "demo_l": "alquileres-ficticia",
       "demo_n": "Administración Ficticia",
-      "demo_plan": "n2",
+      "demo_plan": "aq2",
       "otras": [],
       "ben_t": "Lo que cambia en tu administración",
       "ben": [
@@ -1606,7 +1609,7 @@
         ],
         [
           "Ajustes por ICL o IPC",
-          "Te avisa qué contratos ajustan este mes. Ponés el porcentaje y el alquiler nuevo queda anotado en el contrato."
+          "Toma el índice oficial del BCRA, calcula el alquiler nuevo y lo anota en el contrato. Te avisa qué contratos ajustan este mes."
         ],
         [
           "Portal del inquilino",
@@ -1621,16 +1624,20 @@
           "Cobrado menos comisión y gastos, por propietario y por mes, lista para mandar por WhatsApp."
         ]
       ],
-      "plan_t": "Nivel 2 · Agenda y clientes",
-      "plan_d": "Panel de cobros, contratos, reclamos y liquidaciones, portal del inquilino y visitas con agenda. El asistente de WhatsApp contesta por las propiedades disponibles.",
+      "plan_t": "Administración + IA",
+      "plan_d": "Hasta 100 contratos por $ 120.000 por mes. Panel de cobros, contratos, reclamos y liquidaciones, portales del inquilino y del propietario, y un asistente de WhatsApp que atiende a interesados e inquilinos.",
       "faq": [
+        [
+          "Cuánto cuesta?",
+          "Depende de cuántos contratos administrás: desde $ 15.000 por mes hasta 5 contratos y $ 45.000 hasta 40. Con el asistente de WhatsApp, $ 120.000 hasta 100 contratos. Sin costo de instalación ni permanencia."
+        ],
         [
           "Los inquilinos tienen que bajar una app?",
           "No. Entran a su portal desde un link con su WhatsApp y el código del contrato."
         ],
         [
           "Calcula el ICL solo?",
-          "Te avisa qué contratos ajustan y te deja el link al índice oficial. Ponés el porcentaje y el sistema calcula y anota el alquiler nuevo."
+          "Sí. Toma el índice oficial del BCRA (ICL o IPC), calcula el alquiler nuevo y lo anota en el contrato. Te avisa qué contratos ajustan este mes."
         ],
         [
           "Puedo cobrar recargo por atraso?",
@@ -1651,7 +1658,93 @@
         "ticket": 600000,
         "conv": 20,
         "margen": 5,
-        "plan": "n2"
+        "plan": "aq2"
+      },
+      "planes_propios": {
+        "eyebrow": "Planes para alquileres",
+        "titulo": "Pagás según cuántos contratos administrás.",
+        "bajada": "Cada plan incluye todo lo del anterior. Sin costo de instalación y sin permanencia: cargamos tus contratos desde tu Excel.",
+        "lista": [
+          {
+            "k": "aq0",
+            "t": "Propietario",
+            "limite": "Hasta 5 contratos",
+            "p": "$ 15.000",
+            "d": "Para dueños que alquilan sus propias propiedades.",
+            "i": [
+              "Cobros del mes con recibo y recargo por atraso",
+              "Ajuste automático por ICL o IPC con el índice del BCRA",
+              "Portal del inquilino: cuánto paga, avisa que pagó y hace reclamos",
+              "Aviso 90 días antes de que termine el contrato"
+            ]
+          },
+          {
+            "k": "aq1",
+            "t": "Administración",
+            "limite": "Hasta 40 contratos",
+            "p": "$ 45.000",
+            "d": "Para administradores e inmobiliarias chicas.",
+            "i": [
+              "Liquidación a propietarios y portal del propietario",
+              "Cobro con Mercado Pago desde el portal",
+              "Reclamos y gastos con seguimiento",
+              "Acta de entrega con fotos",
+              "Importar contratos desde Excel",
+              "Página con las propiedades disponibles (muestra la zona, no la dirección)"
+            ]
+          },
+          {
+            "k": "aq2",
+            "t": "Administración + IA",
+            "limite": "Hasta 100 contratos",
+            "p": "$ 120.000",
+            "reco": true,
+            "d": "El asistente atiende por vos en WhatsApp e Instagram.",
+            "i": [
+              "Los interesados consultan por las propiedades y agendan la visita",
+              "Los inquilinos piden su saldo o el alias y mandan reclamos con foto",
+              "Lee las facturas de servicios que llegan a tu mail",
+              "Asistente del panel para cargar cambios escribiendo"
+            ]
+          },
+          {
+            "k": "aq3",
+            "t": "Inmobiliaria completa",
+            "limite": "Hasta 250 contratos",
+            "p": "$ 180.000",
+            "d": "Para inmobiliarias con más movimiento.",
+            "i": [
+              "Seguimiento a interesados que no alquilaron",
+              "Aviso para renovar contratos que vencen",
+              "Varias sucursales",
+              "Hasta 15 usuarios en el panel"
+            ]
+          }
+        ],
+        "extra": "Más contratos: $ 15.000 por mes cada 50. Más de 400 contratos, plan a medida.",
+        "nota": "Aparte: la comisión de Mercado Pago y las plantillas de Meta para mensajes fuera de las 24 horas.",
+        "planes_calc": [
+          [
+            "aq0",
+            "Propietario",
+            15000
+          ],
+          [
+            "aq1",
+            "Administración",
+            45000
+          ],
+          [
+            "aq2",
+            "Administración + IA",
+            120000
+          ],
+          [
+            "aq3",
+            "Inmobiliaria completa",
+            180000
+          ]
+        ]
       }
     }
   ],

@@ -54,12 +54,14 @@
         <p class="eyebrow">{{rubro_txt.plan_eyebrow}}</p>
         <h3>{{p.plan_t}}</h3>
         <p>{{p.plan_d}}</p>
-        <a class="link-flecha" href="{{@inicio}}#planes">{{rubro_txt.ver_planes}} →</a>
+        <a class="link-flecha" href="{{@plan_link}}">{{rubro_txt.ver_planes}} →</a>
       </div>
     </div>
     <div class="tel" aria-hidden="true"><div class="tel-pantalla"><iframe src="{{@demo_url}}" title="{{p.demo_n}}" loading="lazy" tabindex="-1"></iframe></div></div>
   </div>
 </section>
+
+{{@planes_rubro}}
 
 {{@calc}}
 
