@@ -40,10 +40,11 @@
 .btn-plan.sin{color:var(--suave);border-style:dashed}
 .editor{flex-basis:100%;margin-top:10px}
 .editor .acciones{display:flex;gap:8px;margin-top:10px}
+.nav{display:flex;gap:14px}
 </style>
 </head>
 <body>
-<header class="top"><div class="marca">Nodelico</div><a class="link" id="aDemo" href="generar-demo.html">Generar demo</a></header>
+<header class="top"><div class="marca">Nodelico</div><span class="nav"><a class="link" id="aAdmin" href="admin.html">Mis clientes</a> <a class="link" id="aDemo" href="generar-demo.html">Generar demo</a></span></header>
 <main>
   <p class="eyebrow">Solo Nodelico</p>
   <h1>Invitar a un negocio</h1>
@@ -66,6 +67,7 @@
   </div>
 </main>
 <footer class="pie">Hecho por Nodelico</footer>
+<script src="planes-ui.js?v=1"></script>
 <script>
 (function () {
   var API = 'https://script.google.com/macros/s/AKfycbx7qBAbwg5OuGm5tDULg-ppLI8558DyZEJayItlEAmviXvdeGHoxf6yCFvrkpmOX-AAfQ/exec';
@@ -75,50 +77,15 @@
   if (!K) { $('sinClave').hidden = false; $('form').hidden = true; return; }
   $('probar').href = 'alta.html?k=' + encodeURIComponent(K);
   $('aDemo').href = 'generar-demo.html?k=' + encodeURIComponent(K);
+  $('aAdmin').href = 'admin.html?k=' + encodeURIComponent(K);
   function api(o) { o.k = K; return fetch(API, { method: 'POST', body: JSON.stringify(o) }).then(function (r) { return r.json(); }); }
   var CAT = null, PLANES = {}, INVP = {}, nuevo = null;
   var pesos = function (n) { return '$ ' + Number(n || 0).toLocaleString('es-AR'); };
   var esResto = function (r) { return !r || /restaurante|vinoteca|bar|caf|pizz|helad/i.test(r); };
   var corto = function (k) { return { pagina: 'Página', n1: 'Nivel 1', n2: 'Nivel 2', n3: 'Nivel 3' }[k] || ''; };
-  // Selector de plan + servicios. Al cambiar de plan se marcan los servicios que trae; los agregados quedan como estaban.
+  // Selector de plan + servicios (planes-ui.js, lo comparte con admin.html).
   function selector(el, ini, rubro) {
-    var plan = ini && ini.plan || '', marc = {};
-    (ini && ini.servicios || []).forEach(function (k) { marc[k] = 1; });
-    function pinta() {
-      var res = esResto(typeof rubro === 'function' ? rubro() : rubro);
-      var incl = CAT.servicios.filter(function (x) { return !x.agregado; }), agr = CAT.servicios.filter(function (x) { return x.agregado && (x.solo !== 'resto' || res); });
-      var fila = function (x) {
-        var precio = x.agregado ? '+ ' + pesos(x.precio) + (x.unico ? ' único' : '/mes') : '';
-        return '<label><input type="checkbox" data-s="' + x.k + '"' + (marc[x.k] ? ' checked' : '') + '><span><b>' + esc(x.n) + '</b><small>' + esc(x.d) + '</small></span>' + (precio ? '<em>' + precio + '</em>' : '') + '</label>';
-      };
-      var tot = 0, unico = 0, p = CAT.planes.filter(function (x) { return x.k === plan; })[0];
-      if (p) tot = p.precio;
-      agr.forEach(function (x) { if (marc[x.k]) { if (x.unico) unico += x.precio; else tot += x.precio; } });
-      el.innerHTML = '<div class="planes">' + CAT.planes.map(function (x) {
-        return '<button type="button" data-p="' + x.k + '"' + (x.k === plan ? ' class="on"' : '') + '>' + esc(corto(x.k)) + '<small>' + pesos(x.precio) + '</small></button>';
-      }).join('') + '</div><div class="servs"><div class="grupo">Funciones del panel</div>' + incl.map(fila).join('') +
-        (agr.length ? '<div class="grupo">Agregados</div>' + agr.map(fila).join('') : '') + '</div>' +
-        (p ? '<div class="total"><span>' + esc(p.n) + '</span><span>Abono <b>' + pesos(tot) + '/mes</b>' + (unico ? ' + ' + pesos(unico) + ' único' : '') + '</span></div>' : '');
-      el.querySelectorAll('[data-p]').forEach(function (bt) {
-        bt.onclick = function () {
-          plan = bt.getAttribute('data-p');
-          if (el.closest('#planNuevo')) $('error').hidden = true;
-          var def = CAT.planes.filter(function (x) { return x.k === plan; })[0].servicios;
-          CAT.servicios.forEach(function (x) { if (!x.agregado) marc[x.k] = def.indexOf(x.k) >= 0 ? 1 : 0; });
-          pinta();
-        };
-      });
-      el.querySelectorAll('[data-s]').forEach(function (c) { c.onchange = function () { marc[c.getAttribute('data-s')] = c.checked ? 1 : 0; pinta(); }; });
-    }
-    pinta();
-    return {
-      plan: function () { return plan; },
-      servicios: function () {
-        var res = esResto(typeof rubro === 'function' ? rubro() : rubro);
-        return CAT.servicios.filter(function (x) { return marc[x.k] && (x.solo !== 'resto' || res); }).map(function (x) { return x.k; });
-      },
-      repintar: pinta
-    };
+    return nlPlanes.selector(el, CAT, ini, rubro, function () { if (el.closest('#planNuevo')) $('error').hidden = true; });
   }
   function cargar() {
     var pl = api({ accion: 'pl_lista' }).then(function (o) {
