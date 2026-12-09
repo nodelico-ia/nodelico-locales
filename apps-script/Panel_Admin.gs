@@ -1,5 +1,5 @@
 // ════════════════════════════════════════════════════════════════════════════
-// Nodelico · Panel de administrador "Mis clientes" (prefijo ad)
+// Nodelico · Panel de administrador "Mis clientes" (prefijo ad). Archivo Panel_Admin.gs: tiene que quedar DESPUÉS de Extras.gs (EX_ACCIONES).
 // Una sola vista para Facu (admin.html?k=ADMIN): todos los locales con plan, abono, estado,
 // bot, links (página, panel, planilla, kit, QR, carpeta) y acciones rápidas.
 //
@@ -128,3 +128,11 @@ function adManejar_(acc, b) {
 if (typeof EX_ACCIONES !== 'undefined') ['ad_lista', 'ad_detalle', 'ad_guardar'].forEach(function (a) {
   EX_ACCIONES[a] = function (b) { return adManejar_(a, b); };
 });
+
+// Prueba desde el editor (solo lee): resumen y links de la demo La Esquina, con los códigos tapados.
+function probarPanelAdmin() {
+  var o = adLista_();
+  Logger.log(o.locales.length + ' locales · ' + JSON.stringify(o.resumen));
+  o.locales.slice(0, 40).forEach(function (l) { Logger.log([l.slug, l.demo ? 'demo' : 'cliente', l.activo ? 'activo' : 'pausado', l.plan || 'sin plan', 'bot ' + (l.bot_numero || '-')].join(' · ')); });
+  Logger.log(JSON.stringify(adDetalle_('la-esquina')).replace(/([?&](k|f|t)=)[^&"]+/g, '$1***'));
+}

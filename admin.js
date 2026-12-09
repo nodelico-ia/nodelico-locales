@@ -1,4 +1,4 @@
-// Panel de administrador "Mis clientes" (admin.html?k=ADMIN). Backend: Admin.gs (ad_lista, ad_detalle, ad_guardar) y Planes.gs (pl_guardar).
+// Panel de administrador "Mis clientes" (admin.html?k=ADMIN). Backend: Panel_Admin.gs (ad_lista, ad_detalle, ad_guardar) y Planes.gs (pl_guardar).
 (function () {
   var API = 'https://script.google.com/macros/s/AKfycbx7qBAbwg5OuGm5tDULg-ppLI8558DyZEJayItlEAmviXvdeGHoxf6yCFvrkpmOX-AAfQ/exec';
   var P = window.nlPlanes, esc = P.esc, pesos = P.pesos, corto = P.corto;

@@ -39,7 +39,7 @@ const ctx = {
 };
 ctx.nlLeer_ = function (ss, n) { const sh = ss.getSheetByName(n); if (!sh) return []; const v = sh.v, h = v[2]; return v.slice(3).map((f, i) => { const o = { row_number: i + 4 }; h.forEach((c, j) => { o[c] = f[j] == null ? '' : String(f[j]); }); return o; }); };
 vm.createContext(ctx);
-['Planes.gs', 'Admin.gs'].forEach(f => vm.runInContext(fs.readFileSync(path.join(__dirname, '../../apps-script', f), 'utf8'), ctx));
+['Planes.gs', 'Panel_Admin.gs'].forEach(f => vm.runInContext(fs.readFileSync(path.join(__dirname, '../../apps-script', f), 'utf8'), ctx));
 const X = (a, b) => JSON.parse(JSON.stringify(ctx.EX_ACCIONES[a](b)));
 let ok = 0; const t = (n, f) => { f(); ok++; console.log('OK', n); };
 
