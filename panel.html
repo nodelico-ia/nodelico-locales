@@ -28,9 +28,11 @@ else {
 // Sin plan cargado (locales viejos) se ve todo. Se guarda en el equipo para que el panel abra al instante sin parpadeo.
 var NL_PLAN_OCULTAR = {
   bot: '.bj-abrir,.cb-abrir,[data-cb-abrir]',
+  crm: '#cu-sec,[data-tec],[data-ht]',
   asistente: '#bt-fab,.bt-fab',
   facturacion: '[data-tab="fe"],[data-t="fe"],.fe-mb',
-  salon: '[data-t="mesas"],[data-t="mozos"]'
+  // Restaurantes: lo que trae el agregado Gestión del salón (mesas, cocina, caja, costos, compras y mozos).
+  salon: '[data-t="mesas"],[data-t="mozos"],[data-t="cocina"],[data-t="caja"],[data-t="costos"],[data-t="compras"],#abrir-cocina,#imp-qr'
 };
 var nlPlanDatos = null;
 try { nlPlanDatos = JSON.parse(localStorage.getItem('nl_plan:' + p.get('l')) || 'null'); } catch (e) {}
@@ -70,7 +72,7 @@ function nlGuia(h) {
 // Sucursales (Nivel 2 y 3): el dueño guarda en este equipo los paneles de sus otras sucursales y cambia entre ellas
 // con el botón "Sucursal". Cada sucursal sigue siendo un local propio (su planilla, su página y su código);
 // acá solo se recuerda el link de cada panel. Locales sin plan cargado (viejos) no ven el botón.
-var NL_SUC_PLANES = { n2: 1, n3: 1 };
+var NL_SUC_PLANES = { n2: 1, n3: 1, aq2: 1, aq3: 1 };
 function nlSucLista() {
   var a = [];
   try { a = JSON.parse(localStorage.getItem('nl_sucursales') || '[]') || []; } catch (e) {}
