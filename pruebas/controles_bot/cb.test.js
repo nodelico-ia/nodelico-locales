@@ -1,7 +1,7 @@
 // Pruebas de Controles_Bot.gs con datos ficticios. Uso: GS=/carpeta/con/los/.gs node pruebas/controles_bot/cb.test.js
 const { crear, libro, fmt } = require('../caja/mock');
 const assert = require('assert');
-const G = (process.env.GS || '/home/user/as2') + '/';
+const G = (process.env.GS || require('path').join(__dirname, '../../apps-script/_vivo')) + '/';
 const H = (t, cols, rows) => [[t], ['ayuda'], cols].concat(rows);
 const hoy = fmt(new Date(), 'X', 'dd/MM/yyyy'), mes = fmt(new Date(), 'X', 'yyyy-MM');
 const dias = ['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];

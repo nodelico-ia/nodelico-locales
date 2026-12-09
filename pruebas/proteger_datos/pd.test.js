@@ -2,7 +2,7 @@
 // Uso: GS=/carpeta/con/los/.gs/y/ganchos/aplicados node pruebas/proteger_datos/pd.test.js
 const { crear, libro, fmt } = require('../caja/mock');
 const assert = require('assert'), crypto = require('crypto');
-const G = (process.env.GS || '/home/user/as2') + '/';
+const G = (process.env.GS || require('path').join(__dirname, '../../apps-script/_vivo')) + '/';
 const H = (t, cols, rows) => [[t], ['ayuda'], cols].concat(rows);
 const man = fmt(new Date(Date.now() + 864e5), 'X', 'dd/MM/yyyy'), manIso = fmt(new Date(Date.now() + 864e5), 'X', 'yyyy-MM-dd');
 const dias = ['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
