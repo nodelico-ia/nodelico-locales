@@ -45,7 +45,7 @@
     var n = function (v, t, cl) { return '<div class="num' + (cl ? ' ' + cl : '') + '"><b>' + v + '</b><span>' + t + '</span></div>'; };
     $('numeros').innerHTML = n(r.activos, 'Clientes activos' + (pp ? '<br>' + esc(pp) : '')) + n(pesos(r.abono), 'Abono mensual total', 'acento') +
       n(r.sin_plan, r.sin_plan ? 'Sin plan cargado: tocá "Sin plan"' : 'Todos con plan') + n(r.invitaciones_sin_usar, 'Invitaciones sin usar' + (r.pausados ? ' · ' + r.pausados + ' pausados' : ''));
-    var cuenta = { clientes: r.clientes, pausados: r.pausados, sinplan: r.sin_plan, demos: r.demos, todos: DATOS.locales.length };
+    var cuenta = { clientes: r.clientes, pausados: r.pausados, sinplan: r.sin_plan, demos: r.demos, archivados: r.archivados || 0, todos: DATOS.locales.length - (r.archivados || 0) };
     document.querySelectorAll('#filtros button').forEach(function (b) {
       var f = b.getAttribute('data-f'), t = b.textContent.replace(/\s*\d+$/, '');
       b.innerHTML = esc(t) + ' <i>' + cuenta[f] + '</i>';
@@ -53,6 +53,8 @@
   }
 
   function pasaFiltro(l) {
+    if (FILTRO === 'archivados') return l.archivado;
+    if (l.archivado) return false;
     if (FILTRO === 'todos') return true;
     if (FILTRO === 'demos') return l.demo;
     if (l.demo) return false;
@@ -72,6 +74,8 @@
       var li = document.querySelector('[data-slug="' + l.slug + '"]'); if (!li) return;
       li.querySelector('.gestionar').onclick = function () { abrir(li, l); };
       li.querySelector('[data-panel]').onclick = function () { abrirPanel(l); };
+      var pz = li.querySelector('[data-pausa]'); if (pz) pz.onclick = function () { pausar(l, pz); };
+      var rc = li.querySelector('[data-recuperar]'); if (rc) rc.onclick = function () { archivar(l, false, rc); };
       if (abiertos[l.slug]) abrir(li, l, true);
     });
   }
@@ -84,12 +88,13 @@
     var plan = l.plan ? '<span class="etq plan">' + esc(corto(l.plan)) + '</span>' : '<span class="etq sin">Sin plan</span>';
     return '<li class="loc' + (l.activo ? '' : ' pausado') + '" data-slug="' + esc(l.slug) + '"><div class="fila">' +
       '<div><h3>' + esc(l.nombre || l.slug) + '</h3><div class="meta">' + esc(l.tipo) + ' · alta ' + esc(l.alta || '—') + (l.responsable ? ' · ' + esc(l.responsable) : '') + (l.demo ? ' · demo' : '') + '</div>' +
-      '<div class="etqs">' + plan + '<span class="etq ' + (l.activo ? 'ok' : 'mal') + '">' + (l.activo ? 'Activo' : 'Pausado') + '</span>' + etqBot(l) +
+      '<div class="etqs">' + plan + (l.archivado ? '<span class="etq mal">Eliminado</span>' : '<span class="etq ' + (l.activo ? 'ok' : 'mal') + '">' + (l.activo ? 'Activo' : 'Pausado') + '</span>') + etqBot(l) +
       (l.cobro ? '<span class="etq">Cobro ' + esc(l.cobro) + '</span>' : '') + (l.notas ? '<span class="etq" title="' + esc(l.notas) + '">Nota</span>' : '') + '</div></div>' +
       '<div class="der"><div class="abono">' + (l.plan ? pesos(l.abono) + '<small>por mes</small>' : '<small>—</small>') + '</div></div>' +
       '<div class="rapidos"><a href="' + esc(l.pagina) + '" target="_blank" rel="noopener">Página</a><button type="button" data-panel>Panel</button>' +
       (l.planilla ? '<a href="' + esc(l.planilla) + '" target="_blank" rel="noopener">Planilla</a>' : '') +
       (l.wa ? '<a href="https://wa.me/' + telWa(l.wa) + '" target="_blank" rel="noopener">WhatsApp</a>' : '') +
+      (l.archivado ? '<button type="button" class="pausa" data-recuperar>Recuperar</button>' : '<button type="button" class="pausa' + (l.activo ? '' : ' activar') + '" data-pausa>' + (l.activo ? 'Pausar' : 'Activar') + '</button>') +
       '<button type="button" class="gestionar" aria-expanded="false">Gestionar</button></div></div></li>';
   }
 
@@ -129,7 +134,10 @@
       '<div data-sel></div><div class="guardar"><button class="btn chico" type="button" data-gplan>Guardar plan</button><span data-okplan></span></div><p class="error" data-eplan hidden></p></div>' +
       '<div class="bloque ancho"><h4>Notas y cobro</h4><div class="fila2"><label class="campo"><span>Notas internas <i>solo las ves vos</i></span><textarea data-notas maxlength="500" placeholder="Qué le prometiste, qué falta, cuándo hablar…">' + esc(l.notas) + '</textarea></label>' +
       '<label class="campo"><span>Próximo cobro <i>dd/mm/aaaa</i></span><input type="text" data-cobro maxlength="10" placeholder="10/01/2027" value="' + esc(l.cobro) + '"><small>Para acordarte cuándo le cobrás. No cobra solo.</small></label></div>' +
-      '<div class="guardar"><button class="btn chico sec" type="button" data-gnotas>Guardar notas</button><span data-oknotas></span></div><p class="error" data-enotas hidden></p></div>';
+      '<div class="guardar"><button class="btn chico sec" type="button" data-gnotas>Guardar notas</button><span data-oknotas></span></div><p class="error" data-enotas hidden></p></div>' +
+      '<div class="bloque ancho zona"><h4>Eliminar</h4>' + (l.archivado
+        ? '<p>Este cliente está eliminado: no se ve en la lista y su página, panel y bot están apagados. Su planilla y su carpeta siguen en tu Drive.</p><button class="btn chico" type="button" data-archivar="0">Recuperar cliente</button>'
+        : '<p>Lo saca de tu lista y apaga su página, su panel y su bot. No borra su planilla ni su carpeta de Drive: lo podés recuperar cuando quieras desde el filtro Eliminados.</p><button class="btn chico peligro" type="button" data-archivar="1">Eliminar cliente</button>') + '</div>';
     li.appendChild(d);
     var q = function (s) { return d.querySelector(s); };
 
@@ -163,6 +171,7 @@
       var c = this, on = c.checked; c.disabled = true;
       guardar({ bot: on }, q('[data-enotas]'), function (ok) { c.disabled = false; if (!ok) c.checked = !on; else aviso(on ? 'Bot prendido' : 'Bot apagado'); });
     };
+    q('[data-archivar]').onclick = function () { archivar(l, this.getAttribute('data-archivar') === '1', this); };
     q('[data-gnotas]').onclick = function () {
       var b = this; b.disabled = true;
       guardar({ notas: q('[data-notas]').value, cobro: q('[data-cobro]').value.trim() }, q('[data-enotas]'), function (ok) { b.disabled = false; if (ok) aviso('Notas guardadas'); });
@@ -188,6 +197,24 @@
     el.querySelectorAll('[data-c]').forEach(function (b) { b.onclick = function () { copiar(b.getAttribute('data-c')); }; });
   }
 
+  // Pausar/activar desde la tarjeta y eliminar (archivar) o recuperar.
+  function guardarLocal(l, datos, bt, ok) {
+    var txt = bt.textContent; bt.disabled = true; bt.textContent = 'Guardando…';
+    return api(Object.assign({ accion: 'ad_guardar', slug: l.slug }, datos)).then(function (o) {
+      bt.disabled = false; bt.textContent = txt;
+      if (!o.ok) { aviso(o.error || 'No se pudo guardar.'); return; }
+      reemplazar(o.local); aviso(ok);
+    }).catch(function () { bt.disabled = false; bt.textContent = txt; aviso('Se cortó la conexión.'); });
+  }
+  function pausar(l, bt) {
+    if (l.activo && !confirm('¿Pausar ' + l.nombre + '?\n\nSu página, su panel y su bot dejan de andar hasta que lo actives.')) return;
+    guardarLocal(l, { activo: !l.activo }, bt, l.activo ? 'Local pausado' : 'Local activo');
+  }
+  function archivar(l, si, bt) {
+    if (si && !confirm('¿Eliminar ' + l.nombre + '?\n\nSale de tu lista y se apagan su página, su panel y su bot. Su planilla y su carpeta quedan en tu Drive, y lo podés recuperar desde el filtro Eliminados.')) return;
+    if (si) delete abiertos[l.slug];
+    guardarLocal(l, { archivado: si }, bt, si ? 'Cliente eliminado. Lo encontrás en Eliminados.' : 'Cliente recuperado. Queda pausado: activalo cuando quieras.');
+  }
   function reemplazar(nuevo) {
     DATOS.locales = DATOS.locales.map(function (x) { return x.slug === nuevo.slug ? nuevo : x; });
     recontar(); pintar();
@@ -196,8 +223,9 @@
     api({ accion: 'ad_lista' }).then(function (o) { if (o.ok) { DATOS = o; numeros(); pintar(); } });
   }
   function recontar() {
-    var r = { clientes: 0, activos: 0, pausados: 0, demos: 0, sin_plan: 0, abono: 0, bot_real: 0, invitaciones_sin_usar: DATOS.resumen.invitaciones_sin_usar, por_plan: {} };
+    var r = { clientes: 0, activos: 0, pausados: 0, demos: 0, archivados: 0, sin_plan: 0, abono: 0, bot_real: 0, invitaciones_sin_usar: DATOS.resumen.invitaciones_sin_usar, por_plan: {} };
     DATOS.locales.forEach(function (l) {
+      if (l.archivado) { r.archivados++; return; }
       if (l.demo) { r.demos++; return; }
       r.clientes++;
       if (!l.activo) { r.pausados++; return; }

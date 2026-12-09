@@ -6,7 +6,7 @@
 // Acciones (entran por EX_ACCIONES, como Planes.gs; archivo nuevo al final, sin ganchos):
 //   ad_lista    admin { k }                                    → { ok, locales, resumen, catalogo, pub }
 //   ad_detalle  admin { k, slug }                              → { ok, panel, pagina, qr_mesas, nfc, carpeta, compartir }
-//   ad_guardar  admin { k, slug, activo?, bot?, notas?, cobro? } → { ok, local }
+//   ad_guardar  admin { k, slug, activo?, bot?, archivado?, notas?, cobro? } → { ok, local }
 // Usa de otros archivos: nlLeer_, nlProp_, nlLinkLocal_, alAdmin_, alFirma_ (Alta.gs), plEscribir_, plLimpiar_,
 // plCatalogo_, PL_PLANES, PL_SERVICIOS, plOrden_ (Planes.gs), AL_CRM_ID.
 // ════════════════════════════════════════════════════════════════════════════
@@ -35,6 +35,7 @@ function adFila_(r, pub) {
     responsable: String(r.Responsable || ''), email: String(r.Email || ''), wa: String(r['WhatsApp encargado'] || ''),
     bot: adSi_(r.Bot_activo), bot_numero: wa ? (/^PRUEBA/i.test(wa) ? 'prueba' : 'real') : '', instagram: !!String(r.Instagram_ID || '').trim(),
     plan: lim ? lim.plan : '', servicios: lim ? lim.servicios : null, abono: lim ? adAbono_(lim.plan, lim.servicios) : 0,
+    archivado: adSi_(r.Archivado),
     notas: String(r['Notas Nodelico'] || ''), cobro: String(r['Próximo cobro'] || ''),
     pagina: r.Slug ? nlLinkLocal_(pub, String(r.Slug)) : '',
     planilla: r.Planilla ? 'https://docs.google.com/spreadsheets/d/' + String(r.Planilla).trim() + '/edit' : ''
@@ -45,8 +46,9 @@ function adLista_() {
   var lc = SpreadsheetApp.openById(nlProp_('LOCALES_ID')), pub = nlProp_('PUB_URL');
   var locs = nlLeer_(lc, 'Locales').filter(function (r) { return r.Slug; }).map(function (r) { return adFila_(r, pub); }).reverse();
   var invs = nlLeer_(lc, 'Invitaciones');
-  var res = { clientes: 0, activos: 0, pausados: 0, demos: 0, sin_plan: 0, abono: 0, bot_real: 0, invitaciones_sin_usar: 0, por_plan: {} };
+  var res = { clientes: 0, activos: 0, pausados: 0, demos: 0, archivados: 0, sin_plan: 0, abono: 0, bot_real: 0, invitaciones_sin_usar: 0, por_plan: {} };
   locs.forEach(function (l) {
+    if (l.archivado) { res.archivados++; return; }
     if (l.demo) { res.demos++; return; }
     res.clientes++;
     if (!l.activo) { res.pausados++; return; }
@@ -92,6 +94,12 @@ function adGuardar_(b) {
   var d = {};
   if (b.activo !== undefined) d.Activo = b.activo ? 'Sí' : 'No';
   if (b.bot !== undefined) d.Bot_activo = b.bot ? 'Sí' : 'No';
+  // Eliminar = archivar: se pausa (página, panel y bot dejan de andar) y se oculta de la lista.
+  // No borra la planilla ni la carpeta: se puede recuperar desde el filtro Eliminados.
+  if (b.archivado !== undefined) {
+    d.Archivado = b.archivado ? 'Sí' : '';
+    if (b.archivado) { d.Activo = 'No'; d.Bot_activo = 'No'; }
+  }
   if (b.notas !== undefined) d['Notas Nodelico'] = adTxt_(b.notas, 500);
   if (b.cobro !== undefined) {
     var cb = adTxt_(b.cobro, 10);

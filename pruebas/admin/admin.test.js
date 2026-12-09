@@ -54,7 +54,7 @@ t('lista y resumen', () => {
   assert.strictEqual(p.pagina, 'https://pizzeria-real.nodelico.com/'); assert.strictEqual(p.planilla, 'https://docs.google.com/spreadsheets/d/SSP/edit');
   assert.strictEqual(o.locales.find(l => l.slug === 'la-esquina').demo, true);
   assert.strictEqual(o.locales.find(l => l.slug === 'la-esquina').bot_numero, 'prueba');
-  assert.deepStrictEqual(o.resumen, { clientes: 3, activos: 2, pausados: 1, demos: 1, sin_plan: 1, abono: 205000, bot_real: 1, invitaciones_sin_usar: 1, por_plan: { n2: 1 } });
+  assert.deepStrictEqual(o.resumen, { clientes: 3, activos: 2, pausados: 1, demos: 1, archivados: 0, sin_plan: 1, abono: 205000, bot_real: 1, invitaciones_sin_usar: 1, por_plan: { n2: 1 } });
   assert.ok(o.catalogo.planes.length >= 4);
 });
 t('detalle resto', () => {
@@ -89,5 +89,14 @@ t('notas y cobro (crea columnas)', () => {
   assert.strictEqual(X('ad_guardar', { k: 'ADMIN', slug: 'pizzeria-real', cobro: 'mañana' }).ok, false);
   assert.strictEqual(X('ad_guardar', { k: 'ADMIN', slug: 'pizzeria-real' }).ok, false);
   assert.strictEqual(X('ad_lista', { k: 'ADMIN' }).locales.find(l => l.slug === 'pizzeria-real').notas, 'Le prometí la carta con fotos');
+});
+t('eliminar = archivar y recuperar', () => {
+  const o = X('ad_guardar', { k: 'ADMIN', slug: 'pizzeria-real', archivado: true });
+  assert.strictEqual(o.local.archivado, true); assert.strictEqual(o.local.activo, false); assert.strictEqual(o.local.bot, false);
+  const L = X('ad_lista', { k: 'ADMIN' });
+  assert.strictEqual(L.resumen.archivados, 1); assert.strictEqual(L.resumen.clientes, 2); assert.strictEqual(L.resumen.abono, 0);
+  assert.strictEqual(L.locales.length, 4); // sigue en la planilla
+  const r = X('ad_guardar', { k: 'ADMIN', slug: 'pizzeria-real', archivado: false });
+  assert.strictEqual(r.local.archivado, false); assert.strictEqual(r.local.activo, false); // vuelve pausado
 });
 console.log(ok + ' pruebas OK');
