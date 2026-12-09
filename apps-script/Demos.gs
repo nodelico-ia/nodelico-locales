@@ -55,7 +55,12 @@ const DG_RUBROS = {
     lista: 'Sesiones individuales\nClase particular - 60 min - $25.000' },
   'Cancha / complejo': { rubro: 'turnos', tipo: 'Cancha / complejo', cerrado: -1, hor: { d1: '09:00', h1: '00:00' },
     profes: [['Cancha 1', 'Fútbol 5, césped sintético'], ['Cancha 2', 'Fútbol 5, techada'], ['Pádel 1', 'Pádel, blindex']],
-    lista: 'Fútbol\nFútbol 5 (1 hora) - 60 min - $42.000\nFútbol 5 (1 h 30) - 90 min - $60.000\nPádel\nPádel (1 hora) - 60 min - $24.000\nPádel (1 h 30) - 90 min - $34.000' }
+    lista: 'Fútbol\nFútbol 5 (1 hora) - 60 min - $42.000\nFútbol 5 (1 h 30) - 90 min - $60.000\nPádel\nPádel (1 hora) - 60 min - $24.000\nPádel (1 h 30) - 90 min - $34.000' },
+  'Lavadero de autos': { rubro: 'turnos', tipo: 'Lavadero de autos', cerrado: -1, hor: { d1: '08:00', h1: '19:00' },
+    profes: [['Box 1', 'Lavado'], ['Box 2', 'Lavado'], ['Box 3', 'Detailing']],
+    lista: 'Lavado\nLavado exterior - 30 min - $9.000\nLavado completo (con interior) - 60 min - $16.000\nLavado de motor - 45 min - $14.000\nTapizados\nLimpieza de tapizados - 2 h - $38.000\nDetailing\nPulido y encerado - 3 h - desde $65.000' },
+  'Administración de alquileres': { rubro: 'turnos', tipo: 'Administración de alquileres', cerrado: -1, hor: { d1: '10:00', h1: '18:00' },
+    profes: [['Visitas', 'Muestra las propiedades']], lista: 'Visita a una propiedad - 30 min - $0' }
 };
 
 // Estilo sugerido por rubro (si Facu no elige otro).

@@ -37,6 +37,7 @@
       "Talleres",
       "Restaurantes",
       "Canchas",
+      "Lavaderos",
       "Vinotecas",
       "Inmobiliarias"
     ]
@@ -806,6 +807,156 @@
           ]
         ]
       ]
+    },
+    "lavadero": {
+      "tab": "Lavadero",
+      "contacto": "Lavadero Ficticio",
+      "inicial": "L",
+      "hora": "08:41",
+      "msjs": [
+        [
+          "in",
+          "hola, cuánto sale lavado completo?"
+        ],
+        [
+          "out",
+          "Hola! Qué vehículo es? Auto, SUV o camioneta grande?"
+        ],
+        [
+          "in",
+          "una ecosport"
+        ],
+        [
+          "out",
+          "Para SUV el lavado completo sale $19.000 y tarda una hora"
+        ],
+        [
+          "in",
+          "tenés hoy a la tarde? patente AE456FG"
+        ],
+        [
+          "out",
+          "Te anoto hoy 16:30. Te escribimos apenas esté lista para retirar"
+        ]
+      ],
+      "hoja": "Turnos",
+      "cols": [
+        "Hora",
+        "Box",
+        "Patente",
+        "Servicio",
+        "Estado"
+      ],
+      "fila": [
+        "16:00",
+        "Box 1",
+        "AF654MN",
+        "Lavado completo",
+        "Lavando"
+      ],
+      "nueva": [
+        "16:30",
+        "Box 2",
+        "AE456FG",
+        "Lavado completo",
+        "Por llegar"
+      ],
+      "chips": [
+        [
+          "Lavan motos?",
+          [
+            "Sí, el lavado exterior de moto sale $6.000"
+          ]
+        ],
+        [
+          "Hacen tratamiento cerámico?",
+          [
+            "Sí, en el box de detailing. Para auto arranca en $180.000 y lleva el día",
+            "Te paso un turno?"
+          ]
+        ],
+        [
+          "Quiero hablar con alguien",
+          [
+            "Dale, le aviso a Gaby y te escribe en un rato"
+          ]
+        ]
+      ]
+    },
+    "alquiler": {
+      "tab": "Alquileres",
+      "contacto": "Administración Ficticia",
+      "inicial": "A",
+      "hora": "09:12",
+      "msjs": [
+        [
+          "in",
+          "hola, sigue disponible el 2 ambientes de Belgrano?"
+        ],
+        [
+          "out",
+          "Hola! Sí, sigue disponible. Sale $620.000 por mes más $90.000 de expensas"
+        ],
+        [
+          "in",
+          "puedo verlo el jueves a la tarde?"
+        ],
+        [
+          "out",
+          "Te anoto el jueves 17:30 con Clara. Te pido nombre y te confirmo por acá"
+        ],
+        [
+          "in",
+          "soy inquilina del de Colegiales, se rompió el termotanque"
+        ],
+        [
+          "out",
+          "Uh, qué macana. Cargalo en tu portal así le avisamos al dueño y al técnico: te paso el link"
+        ]
+      ],
+      "hoja": "Reclamos",
+      "cols": [
+        "Fecha",
+        "Propiedad",
+        "Tema",
+        "Urgencia",
+        "Estado"
+      ],
+      "fila": [
+        "05/12",
+        "Av. Ficticia 1234 3° B",
+        "Plomería",
+        "Urgente",
+        "En curso"
+      ],
+      "nueva": [
+        "08/12",
+        "Calle Demo 456 PB",
+        "Termotanque",
+        "Urgente",
+        "Nuevo"
+      ],
+      "chips": [
+        [
+          "Cuánto pago este mes?",
+          [
+            "Lo ves en tu portal con tu WhatsApp y el código del contrato",
+            "Ahí también avisás que pagaste y te queda el recibo"
+          ]
+        ],
+        [
+          "Cuándo me aumenta?",
+          [
+            "Según tu contrato el próximo ajuste es por ICL. La fecha y el monto los ves en tu portal"
+          ]
+        ],
+        [
+          "Quiero hablar con alguien",
+          [
+            "Dale, le aviso a Clara y te escribe en un rato"
+          ]
+        ]
+      ]
     }
   },
   "facu": {
@@ -1373,6 +1524,158 @@
         "conv": 40,
         "margen": 35,
         "plan": "n1"
+      }
+    },
+    {
+      "slug": "lavaderos",
+      "tab": "Lavaderos",
+      "card": "Turnos por box, precio según el vehículo y aviso de auto listo.",
+      "rubro_form": "Lavaderos",
+      "titulo_meta": "Nodelico para lavaderos de autos · Turnos y avisos por WhatsApp",
+      "desc_meta": "Asistente de WhatsApp para lavaderos de autos y detailing: da precios según el vehículo, toma turnos por box, anota la patente y avisa cuando el auto está listo.",
+      "eyebrow": "Para lavaderos de autos y detailing",
+      "h1_1": "Los autos entran con turno,",
+      "h1_2": "y salen con aviso por WhatsApp.",
+      "bajada": "Nodelico contesta cuánto sale según el vehículo, da turno en el box libre y anota la patente. Cuando el auto está listo, le avisás al cliente con un toque.",
+      "chat": "lavadero",
+      "demo_l": "lavadero-ficticio",
+      "demo_n": "Lavadero Ficticio",
+      "demo_plan": "n2",
+      "otras": [],
+      "ben_t": "Lo que cambia en tu lavadero",
+      "ben": [
+        [
+          "Precio según el vehículo",
+          "Auto, SUV, camioneta grande o moto: cada cliente ve su precio, sin preguntar dos veces."
+        ],
+        [
+          "Turnos por box, sin choques",
+          "El sistema da el primer box libre y no deja pisar un lavado con otro."
+        ],
+        [
+          "La patente en cada turno",
+          "Buscás una patente y ves quién es, qué se hizo y cuántas veces vino."
+        ],
+        [
+          "Tablero del día",
+          "Por llegar, lavando, listo y entregado, en el celular o en la compu del mostrador."
+        ],
+        [
+          "Aviso de \"tu auto está listo\"",
+          "Un toque y le llega el WhatsApp con el total, sin escribirlo a mano."
+        ],
+        [
+          "Que vuelvan cada 15 días",
+          "El panel te muestra a quién le toca volver según el lavado que se hizo."
+        ]
+      ],
+      "plan_t": "Nivel 2 · Agenda y clientes",
+      "plan_d": "Turnos con disponibilidad real por box, recordatorio antes del turno y clientes con su patente. Con el Plan Página tenés turnos online sin bot.",
+      "faq": [
+        [
+          "Sirve si atiendo también sin turno?",
+          "Sí. Desde el panel cargás el auto que llega en segundos: ponés la patente y, si ya vino, se completa solo."
+        ],
+        [
+          "Puedo cobrar distinto a una camioneta?",
+          "Sí. Cada servicio tiene precio de auto, SUV o pick-up, camioneta grande y moto. Si un servicio no se hace para motos, no se ofrece."
+        ],
+        [
+          "Cómo le aviso que el auto está listo?",
+          "En el tablero tocás \"Está listo\" y después \"Avisar por WhatsApp\": el mensaje ya va armado con el total."
+        ],
+        [
+          "Hacen detailing o tratamiento cerámico?",
+          "Sí. Podés tener un box solo para detailing, con trabajos largos de varias horas."
+        ],
+        [
+          "Necesito una app nueva?",
+          "No. Tus clientes reservan desde un link o por WhatsApp, y vos manejás todo desde el panel o la planilla de Google."
+        ]
+      ],
+      "calc": {
+        "consultas": 500,
+        "perdidas": 12,
+        "ticket": 16000,
+        "conv": 45,
+        "margen": 65,
+        "plan": "n2"
+      }
+    },
+    {
+      "slug": "alquileres",
+      "tab": "Alquileres",
+      "card": "Cobros, ajustes, reclamos y liquidación a propietarios.",
+      "rubro_form": "Alquileres",
+      "titulo_meta": "Nodelico para administración de alquileres · Cobros, ajustes y reclamos",
+      "desc_meta": "Sistema para administrar alquileres: cobros del mes con recibo, ajustes por ICL o IPC, reclamos de inquilinos, liquidación a propietarios y un asistente de WhatsApp que muestra las propiedades disponibles.",
+      "eyebrow": "Para inmobiliarias y administradores de alquileres",
+      "h1_1": "Los alquileres al día,",
+      "h1_2": "sin perseguir a nadie por WhatsApp.",
+      "bajada": "Cada mes ves quién pagó y quién no, mandás el recordatorio con un toque y el recibo sale solo. Los inquilinos hacen sus reclamos desde su portal y al propietario le llega la liquidación armada.",
+      "chat": "alquiler",
+      "demo_l": "alquileres-ficticia",
+      "demo_n": "Administración Ficticia",
+      "demo_plan": "n2",
+      "otras": [],
+      "ben_t": "Lo que cambia en tu administración",
+      "ben": [
+        [
+          "Cobros del mes en una pantalla",
+          "Quién pagó, quién avisó que pagó y quién está vencido, con el recargo por atraso ya calculado."
+        ],
+        [
+          "Recordatorio y recibo con un toque",
+          "El WhatsApp de recordatorio va armado con el monto y el alias. Al registrar el pago, el recibo sale listo para mandar o imprimir."
+        ],
+        [
+          "Ajustes por ICL o IPC",
+          "Te avisa qué contratos ajustan este mes. Ponés el porcentaje y el alquiler nuevo queda anotado en el contrato."
+        ],
+        [
+          "Portal del inquilino",
+          "Cada inquilino ve cuánto paga, cuándo vence y su historial, avisa que pagó y hace reclamos, sin llamarte."
+        ],
+        [
+          "Reclamos con seguimiento",
+          "Nuevo, en curso o resuelto, con quién lo arregla y cuánto costó. Si paga el dueño, se descuenta solo."
+        ],
+        [
+          "Liquidación a propietarios",
+          "Cobrado menos comisión y gastos, por propietario y por mes, lista para mandar por WhatsApp."
+        ]
+      ],
+      "plan_t": "Nivel 2 · Agenda y clientes",
+      "plan_d": "Panel de cobros, contratos, reclamos y liquidaciones, portal del inquilino y visitas con agenda. El asistente de WhatsApp contesta por las propiedades disponibles.",
+      "faq": [
+        [
+          "Los inquilinos tienen que bajar una app?",
+          "No. Entran a su portal desde un link con su WhatsApp y el código del contrato."
+        ],
+        [
+          "Calcula el ICL solo?",
+          "Te avisa qué contratos ajustan y te deja el link al índice oficial. Ponés el porcentaje y el sistema calcula y anota el alquiler nuevo."
+        ],
+        [
+          "Puedo cobrar recargo por atraso?",
+          "Sí. Ponés el porcentaje por día y se suma solo cuando el pago vence."
+        ],
+        [
+          "Las direcciones quedan publicadas?",
+          "No. En la página de propiedades disponibles se ve la zona, no la dirección exacta."
+        ],
+        [
+          "Puedo seguir usando mi planilla?",
+          "Sí. Todo queda en una planilla de Google tuya: propiedades, contratos, cobros, reclamos y gastos."
+        ]
+      ],
+      "calc": {
+        "consultas": 300,
+        "perdidas": 8,
+        "ticket": 600000,
+        "conv": 20,
+        "margen": 5,
+        "plan": "n2"
       }
     }
   ],

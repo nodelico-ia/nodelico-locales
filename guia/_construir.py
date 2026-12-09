@@ -526,12 +526,93 @@ pagina('clases.html', 'Guía del panel · Clases y masajes',
         ('¿El alumno necesita bajarse una app?', 'No. Entra a tu página con su WhatsApp y su PIN. Si quiere, la guarda en la pantalla de inicio.'),
         ('¿Qué pasa si alguien cancela?', 'Se libera el lugar y, si había lista de espera, el primero puede tomarlo.')])
 
+# ═══════════════════════════════ ALQUILERES ═══════════════════════════════
+alquileres = [
+    parte('El mes', 'Cobros, recibos y ajustes', [
+        func('cobros', 'Cobros del mes', 'Pestaña <b>Cobros</b>',
+            ['Todos los alquileres del mes con su estado: pendiente, vencido (con el recargo por día de atraso ya calculado), avisó que pagó o pagado. '
+             'Arriba ves lo cobrado, lo que falta y los reclamos abiertos.'],
+            ['La primera vez del mes tocá ' + b('Generar cobros del mes') + ': se arma un cobro por cada contrato vigente.',
+             b('Registrar pago') + ' cuando entra la plata. Si paga menos, queda como pago parcial. Se hace el recibo numerado para imprimir o mandar por WhatsApp.',
+             b('Recordar') + ' arma el mensaje con el monto, el vencimiento y tu alias.',
+             'Si el inquilino pagó con Mercado Pago desde su portal, el pago aparece solo, con su recibo.'],
+            None, pc('alq-cobros', 'Cobros del mes, con el aviso de un contrato que termina en 80 días.'), clase='ancha'),
+        func('ajustes', 'Ajustes por ICL o IPC', 'Pestaña <b>Contratos</b> · botón Ajustar',
+            ['Cuando a un contrato le toca el ajuste, el botón Ajustar se pone oscuro. Al tocarlo, el panel trae el índice del Banco Central y te muestra el porcentaje, '
+             'el alquiler nuevo y de dónde salió el cálculo.'],
+            ['<b>ICL:</b> el índice del día del ajuste dividido por el del inicio del período, como dice la ley de alquileres.',
+             '<b>IPC:</b> la inflación acumulada de los meses del período, con los datos que publica el INDEC.',
+             'Si todavía no salió el dato de la fecha exacta, te avisa que es provisorio. Podés cambiar el porcentaje a mano.',
+             'Al aplicarlo, queda anotado en el contrato y te arma el mensaje para avisarle al inquilino.'],
+            None, pc('alq-ajuste', 'Ajuste por ICL calculado con el índice del BCRA.'), clase='ancha'),
+        func('fin', 'Contratos que terminan', 'Aviso arriba del panel',
+            ['90 días antes de que termine un contrato aparece un aviso. Con ' + b('Avisar') + ' mandás por WhatsApp un mensaje al dueño y otro al inquilino para hablar de la renovación.'],
+            ['Queda anotado a quién le avisaste.', 'Si cargaste el mail del inquilino, le llega un recordatorio a los 90 y a los 30 días, y a vos un resumen.',
+             'El inquilino y el dueño también lo ven en sus portales.'], None, ''),
+    ]),
+    parte('Propietarios', 'Liquidación y portal', [
+        func('liquidaciones', 'Liquidaciones', 'Pestaña <b>Liquidaciones</b>',
+            ['Por cada propietario: lo cobrado del mes, menos tu comisión y los gastos a su cargo (arreglos, ABL). Las expensas no entran porque van al consorcio.'],
+            ['Imprimila o mandala por WhatsApp.', b('Marcar como liquidado') + ' cuando le transferiste.'],
+            None, pc('alq-liq', 'Liquidación de un propietario con la comisión y los gastos.'), clase='ancha'),
+        func('portal-duenio', 'Portal del propietario', 'Pestaña <b>Propietarios</b>',
+            ['Cada dueño tiene su link para ver, desde el celular, sus propiedades, si el inquilino pagó, la liquidación del mes, los últimos 6 meses, los servicios, '
+             'los reclamos y las actas. No puede cambiar nada.'],
+            [b('Mandar') + ' le envía su link por WhatsApp. ' + b('Copiar link') + ' si preferís mandarlo por mail.',
+             'El link es personal: cada dueño ve solo lo suyo.'],
+            None, tel('alq-propietario', 'Lo que ve el propietario en su celular.')),
+    ]),
+    parte('Inquilinos', 'Portal, servicios, reclamos y actas', [
+        func('portal', 'Portal del inquilino', 'Tu página · botón <b>Soy inquilino</b>',
+            ['El inquilino entra con su WhatsApp y el código del contrato (lo ves en Contratos). Ve cuánto paga este mes, su contrato y el próximo ajuste.'],
+            ['Paga con ' + b('Pagar con Mercado Pago') + ' si conectaste tu cuenta: el pago se registra solo. Si transfiere, toca ' + b('Ya pagué') + '.',
+             'Sube el comprobante de cada servicio a su cargo (luz, gas, agua).',
+             'Hace reclamos y ve en qué estado están.'],
+            None, tel('alq-portal', 'El portal del inquilino con el botón de Mercado Pago.')),
+        func('servicios', 'Servicios de cada propiedad', 'Pestaña <b>Servicios</b>',
+            ['Cada propiedad con su luz, gas, agua, ABL y expensas, el número de cliente y quién lo paga. Cada mes ves cuáles están pagos, con deuda o sin comprobante.'],
+            ['Tocá ' + b('Ver comprobante') + ' para ver lo que subió el inquilino.',
+             'En la liquidación el dueño ve cómo están las cuentas de su propiedad.'], None, ''),
+        func('facturas-mail', 'Facturas por mail', 'Pestaña <b>Facturas</b>',
+            ['Si adherís los servicios a la factura digital con el mail de facturas que te muestra el panel (o reenviás las facturas ahí), el panel las lee solo y las cruza por el número de cliente.'],
+            ['Cada factura nueva trae la "deuda anterior": si es cero, el mes anterior se marca como pagado solo; si no, queda con deuda.',
+             'Con la lectura con IA activada, también lee el PDF (total y vencimiento) y revisa que el comprobante que sube el inquilino coincida con la factura.'],
+            'Si tenés 10 propiedades adheridas, ves el estado de todas cada mes sin entrar a ninguna oficina virtual.', '', ambar=True),
+        func('actas', 'Acta de entrega y devolución', 'Pestaña <b>Actas</b>',
+            ['Al entregar la propiedad armás el acta desde el celular: cada ambiente con su estado, un comentario y fotos. También los medidores y las llaves.'],
+            [b('+ Nueva acta') + ', elegís el contrato y te arma los ambientes según la propiedad.',
+             b('Guardar y mandar al inquilino') + ': la ve en su portal con las fotos y toca ' + b('Estoy de acuerdo') + ' o manda observaciones. Queda registrado quién y cuándo.',
+             'En la devolución se copian los ambientes de la entrega para comparar.', 'Se imprime con espacio para las firmas.'],
+            None, tel('alq-acta', 'El acta como la ve el inquilino, con las fotos de cada ambiente.')),
+        func('importar', 'Cargar todo desde un Excel', 'Pestaña <b>Propiedades</b> · Importar desde Excel',
+            ['Si ya tenés tus propiedades y contratos en un Excel, los subís de una vez. El panel reconoce las columnas y te muestra qué va a cargar antes de guardar.'],
+            ['Bajá la planilla modelo si empezás de cero.', 'No se duplica: lo que ya estaba se saltea.',
+             'A cada inquilino se le arma su código para entrar al portal.'], None, ''),
+    ]),
+]
+
+pagina('alquileres.html', 'Guía del panel · Administración de alquileres',
+       'Cómo usar el panel de Nodelico para administrar alquileres: cobros, ajustes por ICL, liquidaciones, portal del propietario y del inquilino.',
+       'Guía del panel · Alquileres', 'Administración de alquileres',
+       'Cobros, ajustes, liquidaciones, servicios y actas, explicados paso por paso para la administración.',
+       ['Inmobiliarias', 'Administradores', 'Dueños con varias propiedades'],
+       '<b>Propiedades, contratos y propietarios</b> se cargan en la planilla o de una vez desde un Excel.',
+       [('cobros', 'Cobros', 0), ('ajustes', 'Ajustes ICL e IPC', 1), ('fin', 'Fin de contrato', 1), ('liquidaciones', 'Liquidaciones', 0),
+        ('portal-duenio', 'Portal del propietario', 1), ('portal', 'Portal del inquilino', 0), ('servicios', 'Servicios', 0), ('facturas-mail', 'Facturas por mail', 1),
+        ('actas', 'Actas con fotos', 1), ('importar', 'Importar Excel', 1)],
+       alquileres,
+       [('¿El inquilino tiene que bajarse una app?', 'No. Entra a tu página con su WhatsApp y el código del contrato. Si quiere, la guarda en la pantalla de inicio.'),
+        ('¿Puedo consultar la deuda de AySA o Edesur con el número de cliente?', 'Las empresas no dan una forma pública de consultarla. Por eso el control es con las facturas por mail y los comprobantes del inquilino.'),
+        ('¿El cobro con Mercado Pago tiene costo?', 'Mercado Pago cobra su comisión de siempre a tu cuenta. La plata va directo a vos: nosotros no la tocamos.'),
+        ('¿El propietario puede cambiar algo?', 'No. Su portal es solo para mirar. Si quiere cambiar algo, te escribe.')])
+
 # ═══════════════════════════════ ÍNDICE ═══════════════════════════════
 TARJ = [
     ('restaurantes.html', 'Restaurantes y pedidos', 'Restaurantes, cafeterías, heladerías, pizzerías, bares y vinotecas.', 'resto-menu'),
     ('turnos.html', 'Peluquería, barbería y estética', 'Turnos, caja, fichas, seña, packs y gift cards.', 'turnos-agenda'),
     ('clases.html', 'Clases y masajes', 'Grilla de clases, alumnos, presente con QR y cuotas.', 'clases-cobros'),
     ('canchas.html', 'Canchas y complejos', 'Grilla de canchas, turnos fijos, buffet y caja.', 'canchas-fijos'),
+    ('alquileres.html', 'Administración de alquileres', 'Cobros, ajustes por ICL, liquidaciones, portal del dueño y del inquilino, actas.', 'alq-cobros'),
 ]
 idx = [HEAD.format(titulo='Guía del panel · Nodelico', desc='Cómo usar el panel de Nodelico, según tu rubro.')]
 idx.append('<section class="portada" style="grid-template-columns:1fr;padding-bottom:28px"><div><div class="antetitulo">Guía del panel</div>'
