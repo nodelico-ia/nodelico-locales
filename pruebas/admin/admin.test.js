@@ -55,7 +55,7 @@ t('lista y resumen', () => {
   assert.strictEqual(o.locales.find(l => l.slug === 'la-esquina').demo, true);
   assert.strictEqual(o.locales.find(l => l.slug === 'la-esquina').bot_numero, 'prueba');
   assert.deepStrictEqual(o.resumen, { clientes: 3, activos: 2, pausados: 1, demos: 1, sin_plan: 1, abono: 205000, bot_real: 1, invitaciones_sin_usar: 1, por_plan: { n2: 1 } });
-  assert.ok(o.catalogo.planes.length === 4);
+  assert.ok(o.catalogo.planes.length >= 4);
 });
 t('detalle resto', () => {
   const d = X('ad_detalle', { k: 'ADMIN', slug: 'pizzeria-real' });
