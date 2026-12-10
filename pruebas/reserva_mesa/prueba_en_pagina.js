@@ -102,7 +102,7 @@ var p=document.querySelector(".pt-portada");if(p&&!document.querySelector('a[hre
     h += '<div class="rv-per"><div><b>' + S.per + (S.per === 1 ? ' persona' : ' personas') + '</b><small>Hasta ' + R.max + ' por reserva</small></div><div class="rv-st"><button id="rv-pm" aria-label="Una persona menos"' + (S.per <= 1 ? ' disabled' : '') + '>−</button><span>' + S.per + '</span><button id="rv-pp" aria-label="Una persona más"' + (S.per >= R.max ? ' disabled' : '') + '>+</button></div></div>';
     h += '<span class="rv-lb">Día</span><div class="rv-dias" id="rv-dias">' + R.dias.map(function (x) {
       var n = libresDia(x).length;
-      return '<button class="rv-dia' + (x.iso === S.dia ? ' on' : '') + '" data-d="' + x.iso + '"' + (n ? '' : ' disabled') + ' aria-label="' + e(x.largo) + (n ? '' : ', sin lugar') + '"><span>' + e(x.d) + '</span><b>' + x.n + '</b><small>' + (x.cerrado ? 'Cerrado' : n ? e(x.mes) : 'Completo') + '</small></button>';
+      return '<button class="rv-dia' + (x.iso === S.dia ? ' on' : '') + '" data-d="' + x.iso + '"' + (n ? '' : ' disabled') + ' aria-label="' + e(x.largo) + (n ? '' : ', sin lugar') + '"><span>' + e(x.d) + '</span><b>' + x.n + '</b><small>' + (x.cerrado ? 'Cerrado' : n ? e(x.mes) : (x.horarios.length ? 'Completo' : 'Cerrado')) + '</small></button>';
     }).join('') + '</div>';
     h += '<span class="rv-lb">Horario</span>';
     if (!d || !d.horarios.length) h += '<div class="rv-nada">' + (d && d.cerrado ? 'Ese día el local está cerrado' + (d.cerrado !== 'Cerrado' ? ' (' + e(d.cerrado) + ')' : '') + '.' : 'Ese día no hay horarios para reservar.') + '</div>';
