@@ -51,9 +51,12 @@ ok(!/(SpreadsheetApp|DriveApp|ScriptApp|UrlFetchApp|MailApp|GmailApp|PropertiesS
 
 // 5. ppHistPropio_ (Panel_Pro.gs) reconoce la marca.
 const pp = R('apps-script/_vivo/Panel_Pro.gs'), i = pp.indexOf('function ppHistPropio_'), j = pp.indexOf('\n}\n', i) + 3;
-const c2 = {}; vm.createContext(c2); vm.runInContext(pp.slice(i, j), c2);
+const pv = pp.match(/var PP_HIST_DESDE = [^\n]+/)[0];
+let creada = Date.UTC(2026, 0, 1); ss.getId = () => 'X';
+const c2 = { DriveApp: { getFileById: () => ({ getDateCreated: () => new Date(creada) }) } }; vm.createContext(c2); vm.runInContext(pv + '\n' + pp.slice(i, j), c2);
 ok(c2.ppHistPropio_(ss) === true, 'con historial_mano = planilla: no necesita activador');
 hojas['Configuración'].v[4][2] = ''; ok(c2.ppHistPropio_(ss) === false, 'sin valor: sí necesita');
 hojas['Configuración'].v.pop(); ok(c2.ppHistPropio_(ss) === false, 'sin la clave (planillas viejas): sí necesita');
 ok(pp.includes('if (ppHistPropio_(ss)) return;'), 'instalarHistorialPlanillas la usa');
+creada = Date.UTC(2026, 11, 11); ok(c2.ppHistPropio_(ss) === true, 'planilla creada después de guardar el script en la plantilla: no necesita activador');
 console.log(n + ' pruebas OK');

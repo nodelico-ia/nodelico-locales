@@ -1,8 +1,8 @@
 // Nodelico · Historial a mano (va DENTRO de la plantilla de restaurantes: Extensiones › Apps Script de esa planilla).
 // Es un activador simple (onEdit): Google lo copia con cada planilla nueva del alta y no cuenta para el tope de
 // 20 activadores del proyecto principal (10/12). Anota en la pestaña Historial cada cambio hecho a mano en la planilla.
-// La planilla tiene en Configuración la clave historial_mano = planilla: así instalarHistorialPlanillas (Panel_Pro.gs)
-// sabe que no le tiene que poner un activador.
+// Guardado en la plantilla el 10/12/2026 (probado en una copia: anota mail, pestaña y cambio). instalarHistorialPlanillas
+// (Panel_Pro.gs) no le pone activador a las planillas creadas desde entonces (PP_HIST_DESDE).
 // Ojo: no usar otros servicios de Google acá (un activador simple no puede pedir permisos).
 var HM_COLS = ['Fecha y hora', 'Quién', 'Rol', 'Qué', 'Detalle'];
 

@@ -1,6 +1,6 @@
 // GENERADO por cloudflare/motor/construir.js: worker.js + motor. Pegar este archivo en el editor del Worker.
-// GENERADO por construir.js desde apps-script/_vivo (no editar a mano). Huella a14b860a5ba9.
-const GAS_HUELLA = "a14b860a5ba9";
+// GENERADO por construir.js desde apps-script/_vivo (no editar a mano). Huella c60fdc76d0df.
+const GAS_HUELLA = "c60fdc76d0df";
 function crearGas(G) {
   const { SpreadsheetApp, PropertiesService, CacheService, LockService, Utilities, ScriptApp, ContentService, HtmlService, UrlFetchApp, DriveApp, MailApp, GmailApp, Session, Logger, Calendar, CalendarApp, Sheets, DocumentApp, Maps, MimeType, LanguageApp, console } = G;
 // ── Alta.gs ──
@@ -10560,9 +10560,12 @@ function ppEdicionPlanilla(e) {
 // (facturación automática, backups por tandas, Calendar) también los necesitan: se dejan siempre PP_HIST_LIBRES libres.
 // También saca el activador de las planillas de locales pausados o eliminados (Activo = No), para no gastar lugares.
 var PP_HIST_LIBRES = 4;
-// Las planillas copiadas de la plantilla de restaurantes desde el 10/12 traen su propio activador simple (onEdit en
-// apps-script/plantilla_resto/Historial.gs) y la clave historial_mano = planilla en Configuración: no usan lugares.
+// Las planillas copiadas de la plantilla de restaurantes desde el 10/12/2026 04:30 (BA) traen su propio activador simple
+// (onEdit de apps-script/plantilla_resto/Historial.gs, guardado dentro de la plantilla): no usan lugares del proyecto.
+// También vale la clave historial_mano = planilla en Configuración (para marcar a mano una planilla vieja a la que se le pegó el script).
+var PP_HIST_DESDE = Date.UTC(2026, 11, 10, 7, 30);
 function ppHistPropio_(ss) {
+  try { if (DriveApp.getFileById(ss.getId()).getDateCreated().getTime() >= PP_HIST_DESDE) return true; } catch (x) {}
   var c = ss.getSheetByName('Configuración'); if (!c) return false;
   var f = c.createTextFinder('historial_mano').matchEntireCell(true).findNext(); if (!f) return false;
   return /^planilla$/i.test(String(c.getRange(f.getRow(), 3).getDisplayValue() || c.getRange(f.getRow(), 2).getDisplayValue() || '').trim());
