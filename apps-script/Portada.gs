@@ -122,14 +122,15 @@ function ptTransformar_(html, d) {
   const corto = f => { // títulos y bajadas más cortos para que entren en la tarjeta
     let t = f.t, s = f.s;
     if (/^#tarjeta$/.test(f.href)) t = 'Mi tarjeta';
-    if (/google\.com\/maps|maps\.google|maps\.app|goo\.gl\/maps/.test(f.href) || /^c[oó]mo llegar$/i.test(t)) { t = 'Cómo llegar'; s = s.split(',')[0]; }
+    if (esMapa(f)) { t = 'Cómo llegar'; s = s.split(',')[0]; }
     return { t, s };
   };
   const tarjeta = (f, cls) => {
     const c = corto(f);
     return '<a class="row ' + cls + '" href="' + f.href + '"' + f.attrs + '><span class="ic">' + f.ic + '</span><span class="rt"><b>' + esc(c.t) + '</b>' + (c.s ? '<small>' + esc(c.s) + '</small>' : '') + '</span>' + (cls === 'pt-main' ? '<span class="go">›</span>' : '') + '</a>';
   };
-  const main = filas.filter(f => f.tipo === 'main'), tiles = filas.filter(f => f.tipo === 'tile');
+  const esMapa = f => /google\.com\/maps|maps\.google|maps\.app|goo\.gl\/maps/.test(f.href) || /^c[oó]mo llegar$/i.test(f.t);
+  const main = filas.filter(f => f.tipo === 'main'), tiles = filas.filter(f => f.tipo === 'tile' && !esMapa(f)).concat(filas.filter(f => f.tipo === 'tile' && esMapa(f))); // cómo llegar, al final
   const wa = filas.filter(f => f.tipo === 'wa')[0], ig = filas.filter(f => f.tipo === 'ig')[0];
   const icoWa = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 18.7L4 20z"/></svg>';
   const icoIg = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".6"/></svg>';
@@ -146,8 +147,8 @@ function ptTransformar_(html, d) {
   // ── Estilo: usa las variables de cada página y de cada tema (colores, letras) ──
   const css = '<style id="pt-css">' +
     'header.pt-h{padding:34px 20px 56px;text-align:center}' +
-    '.pt-av{width:76px;height:76px;border-radius:50%;margin:0 auto 16px;display:grid;place-items:center;background:var(--acc);color:var(--onacc,#fff);box-shadow:0 0 0 4px rgba(255,255,255,.10),0 10px 28px rgba(0,0,0,.18)}' +
-    '.pt-av span{font-family:var(--tf,inherit);font-size:27px;font-weight:600;letter-spacing:.02em;line-height:1}' +
+    '.pt-av{width:68px;height:68px;border-radius:50%;margin:0 auto 16px;display:grid;place-items:center;background:var(--acc);color:var(--onacc,#fff);box-shadow:0 0 0 4px rgba(255,255,255,.10),0 10px 28px rgba(0,0,0,.18)}' +
+    '.pt-av span{font-family:var(--tf,inherit);font-size:24px;font-weight:600;letter-spacing:.02em;line-height:1}' +
     '.pt-av-img{background:#fff;overflow:hidden}.pt-av-img img{width:100%;height:100%;object-fit:contain;padding:10px;box-sizing:border-box;display:block;margin:0;box-shadow:none;border-radius:0;background:none}' +
     'header.pt-h h1{margin:0 0 6px;line-height:1.08}' +
     '.pt-sub{font-size:14px;opacity:.78;margin-bottom:16px;letter-spacing:.01em}.pt-sub i{font-style:normal;margin:0 7px;opacity:.6}' +
@@ -160,7 +161,7 @@ function ptTransformar_(html, d) {
     '.row.pt-main .ic{background:rgba(255,255,255,.16);border-radius:50%}.row.pt-main .ic svg{stroke:currentColor}' +
     '.row.pt-main .rt b{font-size:16.5px;color:inherit}.row.pt-main .rt small{color:inherit;opacity:.8}.row.pt-main .go{color:inherit;opacity:.7}' +
     '.panel.pt-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0;background:none;border:0;border-radius:0;box-shadow:none;overflow:visible}' +
-    '.pt-grid .row{display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:14px;padding:16px 15px 15px;border-radius:20px;min-height:122px;box-shadow:0 1px 2px rgba(0,0,0,.03),0 8px 22px rgba(0,0,0,.045)}' +
+    '.pt-grid .row{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:16px;padding:16px 15px 16px;border-radius:20px;min-height:118px;box-shadow:0 1px 2px rgba(0,0,0,.03),0 8px 22px rgba(0,0,0,.045)}' +
     '.pt-grid .row:last-child:nth-child(odd){grid-column:1/-1;flex-direction:row;align-items:center;min-height:0}' +
     '.pt-grid .ic{width:38px;height:38px;border-radius:50%;background:var(--acc2)}.pt-grid .ic svg{width:19px;height:19px}' +
     '.pt-grid .rt{flex:none;width:100%}.pt-grid .rt b{font-size:15px;line-height:1.22;font-weight:600}' +
