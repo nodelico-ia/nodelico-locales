@@ -254,6 +254,8 @@ function ptOtra_(html, d) {
     '.pt-mas .row{border:1px solid var(--line);background:var(--card);color:var(--ink);text-decoration:none;-webkit-tap-highlight-color:transparent}' +
     '.pt-mas .ic{display:grid;place-items:center;flex:none}.pt-mas .ic svg{fill:none;stroke:var(--acc);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}' +
     '.pt-mas .rt b{display:block}.pt-mas .rt small{color:var(--mut)}' +
+    '.mas.pt-mas a.pt-b{padding:0 14px;border-radius:18px;justify-content:center}.mas.pt-mas a.pt-wa{background:var(--ink);color:var(--bg);border:1px solid var(--ink)}' +
+    '.mas.pt-mas a.pt-ig{background:var(--card);color:var(--ink)}.mas.pt-mas a.pt-b svg{stroke:currentColor}' +
     '</style>');
   html = html.replace(/<\/head>/i, css + '</head>');
   const js = '<script>(function(){var LOCAL=' + (d.enLocal ? 1 : 0) + ';' +
