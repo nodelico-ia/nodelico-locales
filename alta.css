@@ -137,3 +137,7 @@ a{color:var(--acento-txt)}
 /* En oscuro el acento como texto se aclara (--acento-txt); con color de rubro, el texto va en tinta */
 .rubro-fijo{--acento-txt:var(--tinta)}
 .rubro-fijo .link,.rubro-fijo a:not(.btn),.rubro-fijo .eyebrow{color:var(--tinta)}}
+/* Usuario y contraseña del panel (paso Revisar) */
+.acceso-alta{margin:4px 0 18px;padding:16px;border:1px solid var(--linea);border-radius:12px;background:var(--papel)}
+.acceso-alta>b{display:block;font-size:15px}.acceso-alta>small{display:block;margin:2px 0 14px;font-size:13px;color:var(--suave)}
+.acceso-alta .campo:last-child{margin-bottom:0}

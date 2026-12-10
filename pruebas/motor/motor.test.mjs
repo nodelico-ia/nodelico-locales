@@ -119,6 +119,19 @@ await t('un secreto (token de Mercado Pago) va a Apps Script', async () => {
   const r = await motorCorrer(JSON.stringify({ slug: 'admin-prueba', k: 'ALQ1234567', accion: 'panel_aq_todo', mes }), {}, p2, leerDe(B, { n: 0 }));
   assert.ok(!r.ok && /secreto/.test(r.motivo), r.motivo);
 });
+await t('usuario y contraseña: con el pase lee igual que Apps Script; el link viejo pide entrar', async () => {
+  const B3 = libros(), ref3 = referencia(B3);
+  const cr = JSON.parse(ref3(JSON.stringify({ accion: 'ac_crear', slug: 'prueba', k: 'DUENO12345', usuario: 'marta', clave: 'Clave-segura-1' })));
+  assert.ok(cr.ok && cr.t, JSON.stringify(cr));
+  for (const b of [{ slug: 'prueba', k: cr.t, accion: 'panel_agenda' }, { slug: 'prueba', k: 'DUENO12345', accion: 'panel_agenda' }]) {
+    const cuerpo = JSON.stringify(b), esperado = ref3(cuerpo);
+    const r = await motorCorrer(cuerpo, {}, props, leerDe(B3, { n: 0 }));
+    assert.ok(r.ok, 'el motor no contestó: ' + r.motivo);
+    assert.strictEqual(r.texto, esperado);
+  }
+  assert.ok(/"acceso":"entrar"/.test(ref3(JSON.stringify({ slug: 'prueba', k: 'DUENO12345', accion: 'panel_agenda' }))));
+  assert.ok(/"ok":true/.test(ref3(JSON.stringify({ slug: 'prueba', k: cr.t, accion: 'panel_agenda' }))));
+});
 await t('fechas y firmas como Apps Script', async () => {
   const { motorFormatDate } = await import(path.join(RAIZ, 'cloudflare/motor/motor.js'));
   const d = new Date(Date.UTC(2026, 11, 9, 23, 30, 5));

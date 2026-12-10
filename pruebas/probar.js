@@ -68,6 +68,7 @@ const json = (r, o) => r.fulfill({ status: 200, contentType: 'application/json',
     await p.click('[data-paso="lista"] [data-sig]');
     await p.click('[data-paso="funciones"] [data-sig]');
     ok(await p.isVisible('[data-paso="revisar"]'), 'llega a revisar');
+    await p.fill('#acc_usuario', 'prueba'); await p.fill('#acc_clave', 'Clave-de-prueba-1'); await p.fill('#acc_clave2', 'Clave-de-prueba-1');
     await p.check('#acepta');
     await p.click('#crear');
     await p.waitForSelector('[data-paso="listo"]:not([hidden])');
@@ -112,6 +113,7 @@ const json = (r, o) => r.fulfill({ status: 200, contentType: 'application/json',
     await p.fill('#profes .profe >> nth=1 >> input >> nth=0', 'Pádel 1');
     await p.click('[data-paso="lista"] [data-sig]');
     await p.click('[data-paso="funciones"] [data-sig]');
+    await p.fill('#acc_usuario', 'prueba'); await p.fill('#acc_clave', 'Clave-de-prueba-1'); await p.fill('#acc_clave2', 'Clave-de-prueba-1');
     await p.check('#acepta');
     await p.click('#crear');
     await p.waitForSelector('[data-paso="listo"]:not([hidden])');
@@ -158,6 +160,7 @@ const json = (r, o) => r.fulfill({ status: 200, contentType: 'application/json',
     await p.click('[data-paso="lista"] [data-sig]');
     await p.click('[data-paso="funciones"] [data-sig]');
     ok(/2 clases por semana · solo con código/.test(await p.textContent('[data-paso="revisar"]')), 'el resumen cuenta las clases');
+    await p.fill('#acc_usuario', 'prueba'); await p.fill('#acc_clave', 'Clave-de-prueba-1'); await p.fill('#acc_clave2', 'Clave-de-prueba-1');
     await p.check('#acepta');
     await p.click('#crear');
     await p.waitForFunction(() => !document.querySelector('[data-paso="listo"]').hidden, null, { timeout: 5000 }).catch(() => {});
@@ -201,6 +204,7 @@ const json = (r, o) => r.fulfill({ status: 200, contentType: 'application/json',
     ok(await p.isVisible('[data-paso="horario"]'), 'al volver también saltea la carta');
     await p.click('[data-paso="horario"] [data-sig]');
     await p.click('[data-paso="funciones"] [data-sig]');
+    await p.fill('#acc_usuario', 'prueba'); await p.fill('#acc_clave', 'Clave-de-prueba-1'); await p.fill('#acc_clave2', 'Clave-de-prueba-1');
     await p.check('#acepta');
     await p.click('#crear');
     await p.waitForSelector('[data-paso="listo"]:not([hidden])');

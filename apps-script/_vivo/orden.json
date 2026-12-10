@@ -40,5 +40,6 @@
 "Panel_Admin.gs",
 "AlquileresDuenio.gs",
 "Lectura_Rapida.gs",
-"Motor.gs"
+"Motor.gs",
+"Acceso.gs"
 ]

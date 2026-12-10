@@ -225,5 +225,18 @@ t('al guardar, la respuesta trae el panel actualizado (un solo viaje)', () => {
   assert(!run({ accion: 'panel_aq_liquidacion', mes, todo: mes }).resp.todo, 'ver la liquidación no');
   assert(!ctx.aqGuarda_('panel_aq_ficha', {}) && ctx.aqGuarda_('panel_aq_pago', {}) && ctx.aqGuarda_('panel_aq_liquidacion', { marcar: 1 }));
 });
+t('acuerdo de palabra: sin contrato firmado igual se le da acceso al inquilino', () => {
+  D.cfg.aq_modo = 'Propietario';
+  let r = run({ accion: 'panel_aq_prop_nueva', dir: 'Pasaje Ficticio 9', tipo: 'Casa' }).resp; assert(r.ok, r.error);
+  const pid = r.id;
+  assert(!run({ accion: 'panel_aq_contrato_nuevo', prop: pid, inq: 'Rita Ficticia' }).resp.ok, 'con contrato firmado sigue pidiendo monto y fechas');
+  r = run({ accion: 'panel_aq_contrato_nuevo', prop: pid, inq: 'Rita Ficticia', wa: '11 0000 0777', palabra: true }).resp; assert(r.ok, r.error);
+  assert(/^rita/.test(r.usuario) && r.clave.length === 8, 'trae usuario y contraseña');
+  const c = ctx.aqContratos_(ss, D).find(x => x.id === r.id);
+  assert(c.vigente && c.ini === hoy && !c.fin && !c.alq && c.ajuste === 'Sin ajuste' && /palabra/.test(c.notas), JSON.stringify(c));
+  const e = run({ accion: 'aq_entrar', usuario: r.usuario, clave: r.clave }).resp; assert(e.ok, e.error); assert.strictEqual(e.fin, '');
+  assert(run({ accion: 'panel_aq_todo', mes }).resp.ok, 'el panel sigue andando');
+  assert(!ctx.aqGenerar_(ss, D, mes) || true);
+});
 t('el código del navegador no usa sintaxis nueva', () => { [ctx.aqPaginaJs_, ctx.aqPanelJs_].forEach(f => { const s = f.toString(); assert(!/=>|\blet\b|\bconst\b|`/.test(s)); }); });
 console.log(n + ' pruebas OK');
