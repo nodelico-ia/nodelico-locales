@@ -8,9 +8,18 @@
 import { motorCorrer, MOTOR_HUELLA } from './motor.js';
 import { googleMeta, googleValores, googleToken } from './google.js';
 
-export const MOTOR_ACCIONES = { panel_agenda: 1, panel_clientes: 1, panel_numeros: 1, panel_aq_todo: 1 };
+// Lecturas de todos los rubros (las mismas que Caja_Turnos.gs › CJ_LEE y Panel_Pro.gs › LEE). Si alguna escribe o usa algo que el motor
+// no tiene (Mercado Pago, BCRA, Drive), el motor se da cuenta solo y esa vez contesta Apps Script.
+export const MOTOR_ACCIONES = {};
+['panel_agenda', 'panel_clientes', 'panel_numeros', 'panel_ficha', 'panel_tecnica', 'panel_bot', 'panel_cj_dia', 'panel_cj_productos', 'panel_cj_equipo', 'panel_cj_historial',
+  'panel_cl_semana', 'panel_cl_alumnos', 'panel_cl_alumno', 'panel_cl_cobros', 'panel_cl_numeros', 'panel_aq_todo', 'panel_aq_ficha', 'panel_aq_ev_ver', 'panel_aq_servicios',
+  'panel_ap_actas', 'panel_ap_acta', 'panel_ap_duenios', 'panel_ap_facturas', 'panel_ap_vencimientos', 'panel_ca_caja', 'panel_ca_fijos', 'panel_gc_ver', 'panel_ho_ver',
+  'panel_ho_clases', 'panel_lv_tablero', 'panel_sv_ver', 'panel_espera',
+  'salon_datos', 'salon_resumen', 'salon_reservas', 'salon_caja', 'salon_promos', 'salon_costos', 'salon_clientes', 'salon_ajustes', 'salon_horario', 'salon_numeros', 'salon_equipo', 'salon_historial'
+].forEach(a => { MOTOR_ACCIONES[a] = 1; });
+const MT_PRIMERAS = 5; // las primeras respuestas de cada acción (por servidor) se comparan todas con Apps Script
 const MT_MUESTRA = 10;
-const ISO = { estado: 'sin probar', props: null, propsTs: 0, meta: new Map(), aprendido: new Map(), off: new Map(), pausa: 0 };
+const ISO = { vistas: new Map(), estado: 'sin probar', props: null, propsTs: 0, meta: new Map(), aprendido: new Map(), off: new Map(), pausa: 0 };
 
 async function aAppsScript(api, cuerpo) {
   const r = await fetch(api, { method: 'POST', body: cuerpo, headers: { 'content-type': 'text/plain;charset=utf-8' }, redirect: 'follow' });
@@ -37,12 +46,25 @@ async function apagada(env, acc) {
 async function meta(env, id) {
   const m = ISO.meta.get(id);
   if (m && Date.now() - m.ts < 120e3) return m.v;
-  const v = await googleMeta(env, id);
+  const ck = 'https://motor.nodelico.com/meta/' + encodeURIComponent(id), c = await caches.default.match(ck);
+  const v = c ? await c.json() : await googleMeta(env, id);
+  if (!c) await caches.default.put(ck, new Response(JSON.stringify(v), { headers: { 'cache-control': 'max-age=300' } }));
   ISO.meta.set(id, { v, ts: Date.now() });
   return v;
 }
 
-function leerCon(env) {
+// La planilla de Locales es la misma para todos los paneles: se guarda 20 s por centro de datos (la API de Sheets permite 60 lecturas
+// por minuto a la cuenta). Si con esa copia el pedido da error (por ejemplo, un local recién creado), se repite con la planilla al día.
+function leerCon(env, locales, uso) {
+  const valores = async (id, hojas, crudo) => {
+    if (!hojas.length) return {};
+    if (id !== locales || uso.fresco) return googleValores(env, id, hojas, crudo);
+    const ck = 'https://motor.nodelico.com/loc/' + (crudo ? 'r/' : 'f/') + encodeURIComponent(hojas.slice().sort().join('|')), c = await caches.default.match(ck);
+    if (c) { uso.cache = true; return c.json(); }
+    const v = await googleValores(env, id, hojas, crudo);
+    await caches.default.put(ck, new Response(JSON.stringify(v), { headers: { 'cache-control': 'max-age=20' } }));
+    return v;
+  };
   return async function (pedidos, datos) {
     await Promise.all(Object.keys(pedidos).map(async id => {
       const p = pedidos[id], L = datos[id] = datos[id] || { meta: null, fmt: {}, raw: {} };
@@ -50,7 +72,7 @@ function leerCon(env) {
       const existe = h => Object.prototype.hasOwnProperty.call(L.meta.hojas, h);
       const fmt = (p.todas ? Object.keys(L.meta.hojas) : p.hojas).filter(h => existe(h) && !L.fmt[h]);
       const raw = (p.crudas || []).filter(h => existe(h) && !L.raw[h]);
-      const [a, b] = await Promise.all([googleValores(env, id, fmt, false), googleValores(env, id, raw, true)]);
+      const [a, b] = await Promise.all([valores(id, fmt, false), valores(id, raw, true)]);
       Object.assign(L.fmt, a); Object.assign(L.raw, b);
     }));
   };
@@ -85,10 +107,13 @@ export async function apiPanel(cuerpo, env, ctx, api) {
       else {
         const P = { valores: props.valores || {}, secretas: props.secretas || [], secretos: env.TURNOS_SECRETO ? { TURNOS_SECRETO: env.TURNOS_SECRETO } : {} };
         const ap = await aprendido(acc, slug);
-        const t0 = Date.now(), r = await motorCorrer(cuerpo, {}, P, leerCon(env), ap);
+        const t0 = Date.now(), uso = {}, loc = P.valores.LOCALES_ID;
+        let r = await motorCorrer(cuerpo, {}, P, leerCon(env, loc, uso), ap);
+        if (r.ok && uso.cache && /^\{"ok":false/.test(r.texto)) { uso.fresco = true; r = await motorCorrer(cuerpo, {}, P, leerCon(env, loc, uso), ap); }
         if (r.ok) {
           ctx.waitUntil(aprender(acc, slug, r.usado).catch(() => {}));
-          if (Math.random() * MT_MUESTRA < 1) ctx.waitUntil(controlar(env, api, acc, cuerpo, r.texto).catch(() => {}));
+          const n = (ISO.vistas.get(acc) || 0) + 1; ISO.vistas.set(acc, n);
+          if (n <= MT_PRIMERAS || Math.random() * MT_MUESTRA < 1) ctx.waitUntil(controlar(env, api, acc, cuerpo, r.texto).catch(() => {}));
           return { texto: r.texto, via: 'motor', ms: Date.now() - t0 };
         }
         motivo = r.motivo;
