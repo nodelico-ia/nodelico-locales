@@ -105,7 +105,7 @@ function hoVer_(ss, D) {
   const h = ss.getSheetByName('Profesionales') ? nlEncabezados_(ss.getSheetByName('Profesionales')) : [];
   const profes = filas.map(r => ({
     fila: r.row_number, nombre: String(r.Profesional).trim(), esp: String(r.Especialidad || ''), activo: tuSi_(r.Activo),
-    com: r['Comisión %'] === undefined ? null : tuNum_(r['Comisión %']), dep: String(r.Deporte || ''),
+    com: r['Comisión %'] === undefined ? null : tuNum_(r['Comisión %']), dep: String(r.Deporte || ''), mail: String(r.Mail || '').trim(),
     dias: HO_DIAS.map(d => hoRangosDe_(r[d])), raro: HO_DIAS.filter(d => String(r[d] || '').trim() && !tuRangos_(r[d]).length)
   }));
   const hoy = tuHoy_();
@@ -150,6 +150,11 @@ function hoProfe_(ss, D, b) {
   if (b.activo !== undefined) obj.Activo = hoBool_(filas, 'Activo', !!b.activo);
   if (b.com !== undefined && b.com !== '' && h.indexOf('Comisión %') >= 0) { const c = Number(b.com); if (!(c >= 0 && c <= 100)) return { ok: false, error: 'La comisión va de 0 a 100.' }; obj['Comisión %'] = Math.round(c * 10) / 10; }
   if (b.dep !== undefined && h.indexOf('Deporte') >= 0) obj.Deporte = hoTxt_(b.dep, 30);
+  if (b.mail !== undefined && !D.cancha) { // Calendario.gs: con mail, sus turnos le llegan a su Google Calendar
+    const m = String(b.mail || '').trim().toLowerCase();
+    if (m && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(m)) return { ok: false, error: 'Revisá el mail.' };
+    if (m || h.indexOf('Mail') >= 0) { if (h.indexOf('Mail') < 0 && typeof gcColMail_ === 'function') { gcColMail_(ss); h.length = 0; Array.prototype.push.apply(h, nlEncabezados_(sh)); } obj.Mail = m; }
+  }
   if (actual) nlEscribirFila_(sh, h, actual.row_number, obj);
   else { if (obj.Activo === undefined) obj.Activo = hoBool_(filas, 'Activo', true); nlAgregar_(ss, 'Profesionales', obj, 'Profesional'); }
   hoLimpiarCache_();
@@ -384,6 +389,7 @@ function hoJs_() {
     var extra = '<div class="ho-g">' + (p.nuevo ? '<label>Nombre<input data-k="nombre" maxlength="40" placeholder="' + (C.cancha ? 'Ej.: Cancha 4' : 'Ej.: Sofi') + '"></label>' : '') +
       (C.cancha ? (S.v.conDep || p.nuevo ? '<label>Deporte<input data-k="dep" maxlength="30" value="' + esc(p.dep) + '" placeholder="Ej.: Fútbol 5, Pádel"></label>' : '') :
         '<label>Especialidad<input data-k="esp" maxlength="60" value="' + esc(p.esp) + '" placeholder="Ej.: Corte y color"></label>') +
+      (!C.cancha ? '<label>Mail de Google (opcional)<input data-k="mail" type="email" maxlength="80" autocomplete="off" value="' + esc(p.mail || '') + '" placeholder="Para ver sus turnos en su Google Calendar"></label>' : '') +
       (!C.cancha && p.com !== null ? '<label>Comisión %<input data-k="com" type="number" min="0" max="100" inputmode="decimal" value="' + esc(p.com === '' ? '' : p.com) + '" placeholder="Ej.: 40"></label>' : '') +
       '<label class="ho-ck"><input type="checkbox" data-k="activo"' + (p.activo ? ' checked' : '') + '> Activo (se pueden sacar turnos)</label></div>';
     return '<div class="ho-card' + (p.nuevo ? ' ho-nuevo' : '') + '"' + (i >= 0 ? ' data-i="' + i + '"' : '') + '><div class="ho-cab"><div class="q"><b>' + (p.nuevo ? (C.cancha ? 'Cancha nueva' : 'Persona nueva') : esc(p.nombre)) +
@@ -416,10 +422,11 @@ function hoJs_() {
     var dias = qa('.ho-dia', el).map(function (d) { return q('label input', d).checked ? leerDia(d) : []; });
     var nombre = p.nuevo ? String(v('nombre') || '').trim() : p.nombre;
     if (!nombre) { err.textContent = 'Poné el nombre.'; return; }
+    var mail = v('mail'); if (mail && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(mail).trim())) { err.textContent = 'Revisá el mail.'; return; }
     b.disabled = true; err.textContent = '';
-    api({ accion: 'panel_ho_profe', fila: p.fila || '', original: p.nombre, nombre: nombre, esp: v('esp'), com: v('com'), dep: v('dep'), activo: v('activo'), dias: dias }).then(function (r) {
+    api({ accion: 'panel_ho_profe', fila: p.fila || '', original: p.nombre, nombre: nombre, esp: v('esp'), com: v('com'), dep: v('dep'), mail: mail, activo: v('activo'), dias: dias }).then(function (r) {
       b.disabled = false; if (!r.ok) { err.textContent = r.error; return; }
-      S.abiertos[nombre] = false; aviso('Horario guardado'); cargar(); if (typeof cargar0 === 'function') cargar0();
+      S.abiertos[nombre] = false; aviso(mail && String(mail).trim().toLowerCase() !== String(p.mail || '').toLowerCase() ? 'Guardado. En unos minutos le llega el mail de Google con sus turnos' : 'Horario guardado'); cargar(); if (typeof cargar0 === 'function') cargar0();
     }).catch(function () { b.disabled = false; err.textContent = 'Sin conexión. Probá de nuevo.'; });
   }
   var cargar0 = typeof window.cargar === 'function' ? window.cargar : null;

@@ -11,6 +11,7 @@ Archivo: `Calendario.gs` (prefijo `gc`) en el proyecto Apps Script Nodelico_Setu
   - Ventana: 7 días atrás a 120 adelante. Solo toca los eventos que creó (etiqueta `nid`); lo que el dueño agregue a mano queda.
   - Si la planilla de un local no cambió, no toca el calendario (huella por local). Hasta 250 cambios por local por vuelta; el resto sigue en la próxima.
 - **El dueño lo ve en su Google Calendar**: en el panel, pestaña **Calendario** (turnos, canchas, clases) o la tarjeta arriba de **Reservas** (restaurantes), escribe su Gmail y toca Conectar. Se comparte solo lectura y Google le manda el aviso. Solo el dueño ve esa pestaña.
+- **Cada profesional ve sus turnos** (10/12): si la persona tiene **Mail** en Profesionales, se le arma un calendario "Turnos · <persona> · <local>" con solo sus turnos (o sus clases), compartido solo lectura (Google le manda el mail). El mail se carga en el alta (opcional, por persona), en Horarios (campo "Mail de Google") o en la pestaña Calendario ("Cada persona, con sus turnos en su celular"). Cambia el mail → se le saca al viejo y se comparte al nuevo. Se renombra → mismo calendario. Sin mail → se le quita el acceso y se borra su calendario. Canchas y lavaderos no lo muestran. Estado en `GC_E_<slug>.p`.
 - Desde el editor: `gcCompartir('slug', 'mail')`, `gcSincronizarLocal('slug')`, `gcEstado()`.
 - Necesita el servicio avanzado **Google Calendar API** (identificador `Calendar`) para compartir.
 
@@ -19,8 +20,10 @@ Archivo: `Calendario.gs` (prefijo `gc`) en el proyecto Apps Script Nodelico_Setu
 | Archivo | Qué |
 |---|---|
 | Horarios.gs | `hoManejar_` atiende `panel_gc_ver` / `panel_gc` (solo dueño) · `hoUi_` agrega `gcUi_` |
+| Horarios.gs | campo Mail en la tarjeta de cada persona (`hoVer_`/`hoProfe_` usan `gcColMail_`) |
+| Alta.gs | `profes` lleva `m` (mail) y después de `alFilas_(…'Profesionales'…)` llama `gcAltaMails_` |
 | Resto_Plus.gs | `RP_ACC.salon_calendario` (solo dueño, con historial) · `rpPanel_` agrega `gcPanelResto_` |
 
 ## Pruebas
 
-`node pruebas/calendario/gc.test.js`: 37 pruebas con planillas y calendario ficticios.
+`node pruebas/calendario/gc.test.js`, capturas `node pruebas/calendario/ui.js /tmp/gc`: 64 pruebas con planillas y calendario ficticios.
