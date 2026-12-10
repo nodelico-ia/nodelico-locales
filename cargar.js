@@ -8,6 +8,23 @@
   // En nombre.nodelico.com el Worker está en el mismo sitio; desde local.nodelico.com (GitHub Pages) se usa rapido.nodelico.com.
   var BORDE = (/\.nodelico\.com$/.test(host) && host !== 'local.nodelico.com') ? '' : 'https://rapido.nodelico.com';
   window.NL_BORDE = BORDE;
+
+  // Lecturas del panel (agenda, clientes, números, alquileres) por Cloudflare (/_n/api): las contesta en menos de medio segundo
+  // leyendo las planillas directo; si no puede, el mismo Worker se las pide a Apps Script. Si el Worker no responde, va directo como antes.
+  // Va primero: los demás ganchos de fetch (datos guardados, aviso de cambios) quedan por encima y siguen viendo la URL de Apps Script.
+  (function () {
+    var LEC = { panel_agenda: 1, panel_clientes: 1, panel_numeros: 1, panel_aq_todo: 1 }, f0 = window.fetch;
+    if (!f0) return;
+    window.fetch = function (u, o) {
+      var acc = '';
+      if (o && o.method === 'POST' && typeof o.body === 'string' && String(u).indexOf('script.google.com/macros/') >= 0) try { acc = String(JSON.parse(o.body).accion || ''); } catch (e) {}
+      if (!LEC[acc]) return f0.apply(this, arguments);
+      var self = this, args = arguments;
+      return f0(BORDE + '/_n/api', { method: 'POST', body: o.body, headers: { 'content-type': 'text/plain;charset=utf-8' } })
+        .then(function (r) { if (!r.ok) throw new Error('borde ' + r.status); return r; })
+        .catch(function () { return f0.apply(self, args); });
+    };
+  })();
   var PUBLICOS = { l: 1, t: 1, a: 1 };
 
   function limpiar(params) {

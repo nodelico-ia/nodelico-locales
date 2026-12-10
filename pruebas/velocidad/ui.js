@@ -18,6 +18,7 @@ const panelAlq = k => '<!doctype html><html><head><title>Panel</title></head><bo
   '<script>(function(){var D={slug:"alq",k:"' + k + '",api:"https://script.google.com/macros/s/X/exec"};' +
   'function api(b){b.slug=D.slug;b.k=D.k;return fetch(D.api,{method:"POST",body:JSON.stringify(b)}).then(function(r){return r.json()})}' +
   'api({accion:"panel_aq_todo",mes:"2026-12"}).then(function(r){document.getElementById("agenda").textContent="alq v"+r.v})})();</script>' + 'x'.repeat(6000) + '</body></html>';
+const pedidosBorde = [];
 const CAT = { planes: [{ k: 'n2', n: 'Nivel 2', precio: 160000, servicios: ['bot'] }], servicios: [{ k: 'bot', n: 'Bot', d: 'WhatsApp' }] };
 
 (async () => {
@@ -29,6 +30,10 @@ const CAT = { planes: [{ k: 'n2', n: 'Nivel 2', precio: 160000, servicios: ['bot
   await cx.route('https://rapido.nodelico.com/**', async r => {
     const u = new URL(r.request().url()), q = u.searchParams;
     if (u.pathname === '/_n/panel') return r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ html: q.get('l') === 'alq' ? panelAlq(q.get('k')) : panelTurnos(q.get('k')) }) });
+    if (u.pathname === '/_n/api' && r.request().method() === 'POST') { // lecturas por el motor de Cloudflare (rápidas)
+      const q2 = JSON.parse(r.request().postData() || '{}'); pedidosBorde.push(q2.accion); await espera(300);
+      if (q2.accion === 'panel_agenda' || q2.accion === 'panel_aq_todo') return r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ ok: true, v: VERSION_DATOS }) });
+    }
     r.fulfill({ status: 404, body: '{}', headers: { 'access-control-allow-origin': '*' } });
   });
   await cx.route('https://script.google.com/**', async r => {
@@ -55,6 +60,7 @@ const CAT = { planes: [{ k: 'n2', n: 'Nivel 2', precio: 160000, servicios: ['bot
   res.panel1 = await medir(pg, base + 'panel.html?l=bruma&k=K1', '#ok');
   res.panel1Datos = res.panel1 + await (async () => { const t = Date.now(); await pg.waitForFunction(() => /turnos v1/.test(document.getElementById('agenda').textContent)); return Date.now() - t; })();
   assert(res.panel1 < 800, 'equipo nuevo: el panel sale de Cloudflare sin esperar a Google (' + res.panel1 + ' ms)');
+  assert(res.panel1Datos < 800 && pedidosBorde.includes('panel_agenda'), 'equipo nuevo: los datos salen de Cloudflare (' + res.panel1Datos + ' ms)');
   await espera(LENTO + 500); // llega la pantalla de Google (igual) y se guarda
   pg = await cx.newPage();
   res.panel2 = await medir(pg, base + 'panel.html?l=bruma&k=K1', '#agenda', 'turnos v1');
