@@ -6,6 +6,9 @@
 //    precio noche y precio finde. Escribe en la pestaña Servicios, en las mismas columnas que se usaban a mano.
 // 2. Packs de sesiones (pestaña Packs, si el local la tiene).
 // 3. Seña y consentimiento (Configuración: sena_alias, sena_link, sena_minutos, sena_auto, sena_desde_min, consentimiento_texto).
+// 4. Promos de la semana (10/12, pedido de Facu: "unificamos todo en el panel"): pestaña Promos (Promo, Días, Detalle, Activa),
+//    se crea sola con la primera promo. Las muestra la portada de la página (Portada.gs › ptDatos_). Acciones panel_sv_promo*
+//    (no las lee el motor del Worker: van directo a Apps Script).
 // Sin ganchos propios: lo llaman Horarios.gs (hoManejar_ con acciones panel_sv_* y hoUi_ para la interfaz).
 // ─────────────────────────────────────────────────────────────
 
@@ -18,10 +21,12 @@ const SV_SENA = [
   ['sena_desde_min', 'Seña solo para servicios de (minutos o más)', 6],
   ['consentimiento_texto', 'Texto del consentimiento', 1500]
 ];
-const SV_QUE = { panel_sv_guardar: 'Servicio', panel_sv_borrar: 'Borró un servicio', panel_sv_pack: 'Pack', panel_sv_pack_borrar: 'Borró un pack', panel_sv_sena: 'Seña y consentimiento' };
+const SV_PROMO_COLS = ['Promo', 'Días', 'Detalle', 'Activa'];
+const SV_DIAS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+const SV_QUE = { panel_sv_promo: 'Promo', panel_sv_promo_borrar: 'Borró una promo', panel_sv_guardar: 'Servicio', panel_sv_borrar: 'Borró un servicio', panel_sv_pack: 'Pack', panel_sv_pack_borrar: 'Borró un pack', panel_sv_sena: 'Seña y consentimiento' };
 
 function svAccion_(accion, b, ss, D, lock) {
-  try { if (typeof CJ_LEE === 'object') CJ_LEE.panel_sv_ver = 1; if (typeof CJ_QUE === 'object') Object.keys(SV_QUE).forEach(k => { CJ_QUE[k] = SV_QUE[k]; }); } catch (e) {}
+  try { if (typeof CJ_LEE === 'object') { CJ_LEE.panel_sv_ver = 1; CJ_LEE.panel_sv_promos = 1; } if (typeof CJ_QUE === 'object') Object.keys(SV_QUE).forEach(k => { CJ_QUE[k] = SV_QUE[k]; }); } catch (e) {}
   switch (accion) {
     case 'panel_sv_ver': return svVer_(ss, D);
     case 'panel_sv_guardar': return lock(() => svGuardar_(ss, D, b));
@@ -29,6 +34,9 @@ function svAccion_(accion, b, ss, D, lock) {
     case 'panel_sv_pack': return lock(() => svPack_(ss, b));
     case 'panel_sv_pack_borrar': return lock(() => svPackBorrar_(ss, b));
     case 'panel_sv_sena': return lock(() => svSena_(ss, D, b));
+    case 'panel_sv_promos': return { ok: true, promos: svPromos_(ss) };
+    case 'panel_sv_promo': return lock(() => svPromo_(ss, b));
+    case 'panel_sv_promo_borrar': return lock(() => svPromoBorrar_(ss, b));
   }
   return { ok: false, error: 'Acción desconocida.' };
 }
@@ -133,6 +141,48 @@ function svPackBorrar_(ss, b) {
   return { ok: true };
 }
 
+// ── Promos de la semana (pestaña Promos) ──
+function svPromos_(ss) {
+  if (!ss.getSheetByName('Promos')) return [];
+  return nlLeer_(ss, 'Promos').filter(r => String(r.Promo || '').trim()).map(r => ({ fila: r.row_number, promo: String(r.Promo).trim(),
+    dias: String(r['Días'] || '').trim() || 'Todos', det: String(r.Detalle || ''), activa: r.Activa === '' || r.Activa === undefined ? true : svSi_(r.Activa) }));
+}
+// "Lun, Mar" / "Todos": solo días conocidos, en orden.
+function svDias_(v) {
+  const nd = x => String(x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').slice(0, 3);
+  const p = String(v || '').split(/[\s,;]+/).map(nd).filter(Boolean);
+  if (!p.length || p.indexOf('tod') >= 0) return 'Todos';
+  const d = SV_DIAS.filter(x => p.indexOf(nd(x)) >= 0);
+  return !d.length || d.length === 7 ? 'Todos' : d.join(', ');
+}
+function svPromoHoja_(ss) {
+  let sh = ss.getSheetByName('Promos');
+  if (sh) return sh;
+  if (typeof ppHoja_ === 'function') return ppHoja_(ss, 'Promos', SV_PROMO_COLS, 'Promos de la semana. Las carga el panel (Servicios) y salen en la página. Días: Todos o Lun, Mar…');
+  sh = ss.insertSheet('Promos'); sh.getRange(1, 1).setValue('Promos').setFontWeight('bold');
+  sh.getRange(3, 1, 1, SV_PROMO_COLS.length).setValues([SV_PROMO_COLS]).setFontWeight('bold'); sh.setFrozenRows(3);
+  return sh;
+}
+function svPromoCache_(b) { try { if (b.slug) CacheService.getScriptCache().remove('pt_' + String(b.slug)); } catch (e) {} }
+function svPromo_(ss, b) {
+  const promo = hoTxt_(b.promo, 70); if (!promo) return { ok: false, error: 'Escribí la promo. Ej.: 2x1 en corte de barba.' };
+  const sh = svPromoHoja_(ss), h = nlEncabezados_(sh), filas = nlLeer_(ss, 'Promos');
+  let actual = null;
+  if (b.fila) { actual = filas.find(r => r.row_number === +b.fila); if (!actual || String(actual.Promo || '').trim() !== hoTxt_(b.original, 70)) return { ok: false, error: 'La lista cambió. Actualizá y probá de nuevo.' }; }
+  else if (filas.filter(r => String(r.Promo || '').trim()).length >= 12) return { ok: false, error: 'Llegaste a 12 promos. Borrá alguna vieja antes de sumar otra.' };
+  const obj = { Promo: promo, 'Días': svDias_(b.dias), Detalle: hoTxt_(b.det, 90), Activa: filas.length ? hoBool_(filas, 'Activa', b.activa !== false) : (b.activa !== false ? 'Sí' : 'No') };
+  if (actual) nlEscribirFila_(sh, h, actual.row_number, obj); else nlAgregar_(ss, 'Promos', obj, 'Promo');
+  svPromoCache_(b);
+  return { ok: true };
+}
+function svPromoBorrar_(ss, b) {
+  const sh = ss.getSheetByName('Promos'), r = sh ? nlLeer_(ss, 'Promos').find(x => x.row_number === +b.fila) : null;
+  if (!r || String(r.Promo || '').trim() !== hoTxt_(b.original, 70)) return { ok: false, error: 'La lista cambió. Actualizá y probá de nuevo.' };
+  sh.deleteRow(r.row_number);
+  svPromoCache_(b);
+  return { ok: true };
+}
+
 // ── Seña y consentimiento (Configuración) ──
 function svSena_(ss, D, b) {
   const out = {};
@@ -206,13 +256,47 @@ function svJs_() {
         (V.cols.cons ? '<label style="display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--hm);font-weight:600">Texto del consentimiento (vacío = texto general)<textarea id="sv-z-consentimiento_texto" rows="3" maxlength="1500">' + esc(Z.consentimiento_texto) + '</textarea></label>' : '') +
         '<div class="ho-pie"><button class="ho-btn" type="button" id="sv-z-ok">Guardar</button><span class="ho-err" id="sv-z-err"></span></div></div></div>';
     }
+    h += '<h2>Promos de la semana <button class="ho-btn sec" type="button" id="sv-pr-n" disabled>+ Nueva promo</button></h2><p class="ho-ay">Salen en tu página, debajo de los botones, con el día de cada una. Pausala cuando no corra.</p><div id="sv-prs"><div class="ho-vac">Cargando promos…</div></div>';
     sec.innerHTML = h;
+    cargarPromos();
     qa('.ho-card[data-s]', sec).forEach(function (el) { var s = V.servicios[+el.dataset.s]; q('.ho-cab', el).onclick = function () { if (!q('.ho-body', el).innerHTML) formServ(el, s); el.classList.toggle('ab'); S.abiertos[s.nombre] = el.classList.contains('ab'); }; if (S.abiertos[s.nombre]) { formServ(el, s); el.classList.add('ab'); } });
     q('#sv-nuevo').onclick = function () { var d = nuevaCard('#sv-lista', V.cancha ? 'Tipo de turno nuevo' : 'Servicio nuevo'); formServ(d, { nuevo: true, nombre: '', cat: '', desc: '', dur: V.cancha ? 60 : 30, precio: '', desde: false, profes: 'Todos', online: true, disp: true, volver: '', ficha: '', antes: '', cuidados: '', sena: '', cons: false, dep: '', pn: '', pf: '' }); this.disabled = true; };
     if (V.packs) { qa('.ho-card[data-p]', sec).forEach(function (el) { var p = V.packs[+el.dataset.p]; q('.ho-cab', el).onclick = function () { if (!q('.ho-body', el).innerHTML) formPack(el, p); el.classList.toggle('ab'); }; });
       q('#sv-pk-n').onclick = function () { var d = nuevaCard('#sv-pks', 'Pack nuevo'); formPack(d, { nuevo: true, pack: '', servicio: '', sesiones: 4, precio: '', vence: 90, desc: '', activo: true }); this.disabled = true; }; }
     if (V.sena) q('#sv-z-ok').onclick = function () { var b = this, o = { accion: 'panel_sv_sena' }; qa('[id^="sv-z-"]', sec).forEach(function (i) { if (i.tagName !== 'BUTTON' && i.tagName !== 'SPAN') o[i.id.slice(5)] = i.value; });
       b.disabled = true; q('#sv-z-err').textContent = ''; api(o).then(function (r) { b.disabled = false; q('#sv-z-err').innerHTML = r.ok ? '<span class="ho-okm">Guardado</span>' : esc(r.error); }).catch(function () { b.disabled = false; q('#sv-z-err').textContent = 'Sin conexión.'; }); };
+  }
+  // ── Promos de la semana ──
+  var DIAS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+  function diasTxt(d) { if (!d || /todos/i.test(d)) return 'Todos los días'; var p = d.split(/\s*,\s*/); if (p.length === 5 && p[0] === 'Lun' && p[4] === 'Vie') return 'Lun a Vie'; if (p.length === 2 && p[0] === 'Sáb' && p[1] === 'Dom') return 'Fin de semana'; return p.length > 1 ? p.slice(0, -1).join(', ') + ' y ' + p[p.length - 1] : p[0]; }
+  function cargarPromos() {
+    api({ accion: 'panel_sv_promos' }).then(function (r) { var l = q('#sv-prs', sec); if (!l) return; if (!r.ok) { l.innerHTML = '<div class="ho-err">' + esc(r.error) + '</div>'; return; } S.promos = r.promos || []; pintarPromos(); })
+      .catch(function () { var l = q('#sv-prs', sec); if (l) l.innerHTML = '<div class="ho-err">No pudimos cargar las promos.</div>'; });
+  }
+  function pintarPromos() {
+    var l = q('#sv-prs', sec), P = S.promos; if (!l) return;
+    l.innerHTML = P.length ? P.map(function (p, i) { return '<div class="ho-card" data-pr="' + i + '"><div class="ho-cab"><div class="q"><b>' + esc(p.promo) + '</b>' + (!p.activa ? '<span class="ho-tag">Pausada</span>' : '') +
+      '<small>' + esc(diasTxt(p.dias)) + (p.det ? ' · ' + esc(p.det) : '') + '</small></div><span class="fl">›</span></div><div class="ho-body"></div></div>'; }).join('') : '<div class="ho-vac">Todavía no hay promos. Ej.: "Martes: 2x1 en perfilado de cejas".</div>';
+    qa('.ho-card[data-pr]', l).forEach(function (el) { var p = P[+el.dataset.pr]; q('.ho-cab', el).onclick = function () { if (!q('.ho-body', el).innerHTML) formPromo(el, p); el.classList.toggle('ab'); }; });
+    var n = q('#sv-pr-n', sec); n.disabled = false; n.onclick = function () { var d = nuevaCard('#sv-prs', 'Promo nueva'); formPromo(d, { nuevo: true, promo: '', dias: 'Todos', det: '', activa: true }); this.disabled = true; };
+  }
+  function formPromo(el, p) {
+    var bd = q('.ho-body', el), todos = !p.dias || /todos/i.test(p.dias), sel = todos ? [] : p.dias.split(/\s*,\s*/);
+    bd.innerHTML = '<div class="ho-f">' + campo('Promo', 'promo', p.promo, ' maxlength="70" placeholder="Ej.: 2x1 en perfilado de cejas"') + campo('Detalle (opcional)', 'det', p.det, ' maxlength="90" placeholder="Ej.: de 10 a 14 h, con turno"') + '</div>' +
+      '<div style="margin-bottom:10px"><div style="font-size:12.5px;color:var(--hm);font-weight:600;margin-bottom:6px">Qué días</div><div class="ho-chips" data-di><button type="button" data-v="Todos"' + (todos ? ' class="on"' : '') + '>Todos los días</button>' +
+      DIAS.map(function (d) { return '<button type="button" data-v="' + d + '"' + (sel.indexOf(d) >= 0 ? ' class="on"' : '') + '>' + d + '</button>'; }).join('') + '</div></div>' +
+      ck('Activa (se muestra en la página)', 'activa', p.activa) +
+      '<div class="ho-pie"><button class="ho-btn" type="button" data-ok>Guardar</button>' + (p.nuevo ? '<button class="ho-btn sec" type="button" data-cancel>Cancelar</button>' : '<button class="ho-btn sec" type="button" data-borrar>Borrar</button>') + '<span class="ho-err"></span></div>';
+    var di = q('[data-di]', bd), err = q('.ho-err', bd), v = function (k) { var i = q('[data-k="' + k + '"]', bd); return i.type === 'checkbox' ? i.checked : i.value; };
+    qa('button', di).forEach(function (b) { b.onclick = function () { if (b.dataset.v === 'Todos') { qa('button', di).forEach(function (x) { x.classList.toggle('on', x === b); }); return; }
+      b.classList.toggle('on'); var alguno = qa('button.on', di).some(function (x) { return x.dataset.v !== 'Todos'; }); q('[data-v="Todos"]', di).classList.toggle('on', !alguno); }; });
+    function listo() { cargarPromos(); try { var u = (window.NL_BORDE || '') + '/_n/refrescar?l=' + encodeURIComponent(C.slug); fetch(u); fetch(u + '&t=local'); } catch (z) {} }
+    q('[data-ok]', bd).onclick = function () { var b = this, ds = qa('button.on', di).map(function (x) { return x.dataset.v; }).filter(function (x) { return x !== 'Todos'; });
+      b.disabled = true; err.textContent = '';
+      api({ accion: 'panel_sv_promo', fila: p.fila || '', original: p.promo, promo: v('promo'), det: v('det'), dias: ds.length ? ds.join(', ') : 'Todos', activa: v('activa') }).then(function (r) {
+        b.disabled = false; if (!r.ok) { err.textContent = r.error; return; } aviso('Promo guardada. En unos minutos se ve en tu página.'); listo(); }).catch(function () { b.disabled = false; err.textContent = 'Sin conexión.'; }); };
+    var ca = q('[data-cancel]', bd); if (ca) ca.onclick = function () { el.remove(); q('#sv-pr-n').disabled = false; };
+    var bo = q('[data-borrar]', bd); if (bo) bo.onclick = function () { dos(bo, '¿Borrar seguro?', function () { api({ accion: 'panel_sv_promo_borrar', fila: p.fila, original: p.promo }).then(function (r) { if (!r.ok) { bo.disabled = false; bo.textContent = 'Borrar'; err.textContent = r.error; return; } listo(); }).catch(function () { bo.disabled = false; }); }); };
   }
   function nuevaCard(lista, tit) { var d = document.createElement('div'); d.className = 'ho-card ho-nuevo ab'; d.innerHTML = '<div class="ho-cab"><div class="q"><b>' + esc(tit) + '</b></div></div><div class="ho-body"></div>'; var l = q(lista, sec); l.insertBefore(d, l.firstChild); return d; }
   function campo(t, k, v, extra) { return '<label>' + esc(t) + '<input data-k="' + k + '" value="' + esc(v == null ? '' : v) + '"' + (extra || '') + '></label>'; }

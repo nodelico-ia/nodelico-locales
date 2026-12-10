@@ -50,6 +50,8 @@ function xtBotContexto_(ss, D, lineas) {
   } catch (e) { console.log('xt packs: ' + e); }
   if (xtFilaActiva_(D)) out.push('FILA SIN TURNO\nTambién se puede venir sin turno: se anotan en la fila virtual desde ' + nlLinkLocal_(nlProp_('PUB_URL'), D.cfg.__slug || '', 'fila=1') +
     ' y ven cuántos tienen adelante. Ofrecelo si quiere venir ya y no hay turnos.');
+  if (typeof svPromos_ === 'function' && ss.getSheetByName('Promos')) try { const ps = svPromos_(ss).filter(p => p.activa); // panel › Servicios › Promos de la semana
+    if (ps.length) out.push('PROMOS DE LA SEMANA (nombrá la que corresponda si preguntan precios o qué hay; una sola vez y sin insistir)\n' + ps.map(p => '- ' + p.promo + ' — ' + (p.dias === 'Todos' ? 'todos los días' : p.dias) + (p.det ? ' — ' + p.det : '')).join('\n')); } catch (e) { console.log('xt promos: ' + e); }
   if (out.length) lineas.push('\n' + out.join('\n\n'));
 }
 function xtBotTurno_(r, D, serv) {
