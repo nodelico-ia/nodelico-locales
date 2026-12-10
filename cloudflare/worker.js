@@ -4,7 +4,7 @@
 //    Se sirve al instante y se actualiza sola: cron cada 10 min + al visitar si pasaron 10 min + /_n/refrescar.
 //    Solo páginas públicas (parámetros l, t, a). Mesa y "mi turno" siguen yendo directo a Apps Script.
 //    /_n/panel: lo mismo para la pantalla del panel (ver 2b).
-import { apiPanel, motorCron } from './motor/api.js';
+import { apiPanel, motorCron, motorEstado } from './motor/api.js';
 const API = 'https://script.google.com/macros/s/AKfycbx7qBAbwg5OuGm5tDULg-ppLI8558DyZEJayItlEAmviXvdeGHoxf6yCFvrkpmOX-AAfQ/exec';
 const CLAVES = ['l', 't', 'a'];
 const DIEZ_MIN = 600;
@@ -262,6 +262,7 @@ export default {
     // 5) Lecturas del panel desde acá (motor/api.js); lo demás pasa a Apps Script.
     if (u.pathname === '/_n/api') {
       if (req.method === 'OPTIONS') return new Response(null, { headers: Object.assign({ 'access-control-allow-methods': 'POST', 'access-control-allow-headers': 'content-type' }, CORS) });
+      if (req.method === 'GET') return json(await motorEstado(env));
       if (req.method !== 'POST') return new Response('POST', { status: 405, headers: CORS });
       const cuerpo = await req.text();
       if (cuerpo.length > 200000) return new Response('grande', { status: 413, headers: CORS });
