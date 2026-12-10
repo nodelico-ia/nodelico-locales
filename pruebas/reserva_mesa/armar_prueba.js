@@ -9,7 +9,7 @@ if(i===0)hs=hs.filter(function(x){return x.m>1260});
 o.push({iso:iso,d:i===0?'Hoy':i===1?'Mañana':DS[w],n:d.getDate(),mes:M[d.getMonth()],largo:L[w]+' '+d.getDate()+' de '+MM[d.getMonth()],cerrado:'',horarios:hs})}return o}
 window.fetch=function(u,o){var b={};try{b=JSON.parse(o&&o.body||'{}')}catch(e){}
 if(b.accion==='reserva_mesa_ver'){return real(u,{method:'POST',body:JSON.stringify({accion:'salon_plano',slug:'la-esquina',k:window.__K})}).then(function(r){return r.json()}).then(function(p){
-var pl=p.plano;pl.items.forEach(function(x){if(x.tipo==='Mesa')x.reservable=!/barra/i.test(x.sector)});
+var pl=window.__PLANO||p.plano;pl.items.forEach(function(x){if(x.tipo==='Mesa')x.reservable=!/barra/i.test(x.sector)});
 if(window.__EXTRA)pl.items=pl.items.concat(window.__EXTRA);
 var ds=dias(),d2=ds[2].iso;
 var r={ok:true,nombre:'Cantina La Esquina',hoy:ds[0].iso,ahora:1250,dias:ds,plano:pl,ocupadas:[{f:d2,h:1260,m:2,p:4},{f:d2,h:1290,m:5,p:2}],abiertas:[],dur:90,cap:60,max:8,tol:15,holgura:3,wa:'5491100000000',direccion:'Av. Ficticia 123',mapa:''};

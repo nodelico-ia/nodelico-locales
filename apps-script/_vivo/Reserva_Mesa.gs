@@ -308,7 +308,7 @@ var RVM_CSS_ = [
   '.rv-sp i{width:20px;height:20px;border-radius:50%;border:2px solid var(--line,#D9CFC3);flex:none;display:grid;place-items:center}.rv-sp.on{border-color:var(--acc)}.rv-sp.on i{border-color:var(--acc);background:var(--acc);box-shadow:inset 0 0 0 3px var(--card,#fff)}',
   '.rv-sp b{display:block;font-size:14.5px}.rv-sp small{display:block;font-size:12.5px;color:var(--mut)}',
   '.rv-pie{position:fixed;left:0;right:0;bottom:0;z-index:4;background:color-mix(in srgb,var(--bg,#FBF7F1) 92%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line,#E7DDD1);padding:12px 16px calc(12px + env(safe-area-inset-bottom))}',
-  '.rv-pie .in{max-width:620px;margin:0 auto;display:flex;gap:12px;align-items:center}',
+  '.rv-pie .in{max-width:588px;margin:0 auto;display:flex;gap:12px;align-items:center}',
   '.rv-pie .rs{flex:1;min-width:0}.rv-pie .rs b{display:block;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rv-pie .rs small{display:block;font-size:12.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
   '.rv-btn{font:inherit;font-size:15px;font-weight:700;padding:14px 22px;border-radius:14px;border:0;background:var(--acc);color:var(--onacc,#fff);cursor:pointer;flex:none}.rv-btn:disabled{opacity:.4;cursor:default}',
   '.rv-btn.full{width:100%;display:block;text-align:center;text-decoration:none;margin-top:10px}.rv-btn.sec{background:var(--card,#fff);color:var(--ink);border:1px solid var(--line,#E7DDD1)}',
