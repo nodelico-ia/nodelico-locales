@@ -607,7 +607,9 @@
     var kit = kitLink(o); $('lnkKit').href = kit;
     $('kitWa').href = 'https://wa.me/?text=' + encodeURIComponent('Mi kit de Nodelico (' + o.nombre + '): página, panel, guía y ayuda en un solo link.\n' + kit);
     $('qr').innerHTML = '';
-    if (window.QRCode) new QRCode($('qr'), { text: o.pagina, width: 512, height: 512, colorDark: '#2B2622', colorLight: '#FFFFFF', correctLevel: QRCode.CorrectLevel.M });
+    // QR impreso = adentro del local (WiFi, carta, tarjeta, opinión). El link (sin t=) es para Instagram y WhatsApp.
+    var qrTxt = alq || /[?&]a=/.test(o.pagina) ? o.pagina : o.pagina + (o.pagina.indexOf('?') < 0 ? '?' : '&') + 't=local';
+    if (window.QRCode) new QRCode($('qr'), { text: qrTxt, width: 512, height: 512, colorDark: '#2B2622', colorLight: '#FFFFFF', correctLevel: QRCode.CorrectLevel.M });
     var sig = alq ? [
       'Cargá tus propiedades, contratos e inquilinos desde el panel (o importalos desde un Excel).',
       'Compartí el link de tu página con los interesados: ahí ven las propiedades disponibles y piden visita.',
