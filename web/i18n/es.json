@@ -1174,7 +1174,7 @@
       ],
       [
         "Ajuste de precio: 10% el 1 de enero y el 1 de julio",
-        "El abono sube 10% dos veces por año, siempre en esas fechas. Lo sabés desde el primer día, no hay aumentos sorpresa en el medio y está pensado para quedar por debajo de la inflación. Si arrancaste en los 3 meses anteriores, el primer ajuste te toca en la fecha siguiente. Y sigue sin haber permanencia: si no te conviene, te das de baja antes del próximo cobro."
+        "El abono sube 10% dos veces por año, siempre en esas fechas. Lo sabés desde el primer día, no hay aumentos sorpresa en el medio y está pensado para quedar por debajo de la inflación. El primer ajuste es proporcional: si llegás a esa fecha con menos de 3 meses en Nodelico, no se ajusta y esperás a la siguiente; si llevás 3 meses o más, sube solo 5%. Desde ahí, 10% en cada fecha. Y sigue sin haber permanencia: si no te conviene, te das de baja antes del próximo cobro."
       ]
     ]
   },
