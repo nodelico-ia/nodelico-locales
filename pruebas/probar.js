@@ -52,7 +52,7 @@ const json = (r, o) => r.fulfill({ status: 200, contentType: 'application/json',
     await p.waitForFunction(() => !document.getElementById('empezar').disabled);
     ok(/Peluquería Ficticia/.test(await p.textContent('#estadoInv')), 'muestra para quién es la invitación');
     await p.click('#empezar');
-    await p.click('[data-paso="rubro"] [data-sig]');
+    if (await p.isVisible('[data-paso="rubro"]')) await p.click('[data-paso="rubro"] [data-sig]'); // con rubro en la invitación se saltea
     ok(await p.isVisible('[data-paso="negocio"]'), 'el rubro vino elegido desde la invitación');
     ok(await p.inputValue('#nombre') === 'Peluquería Ficticia', 'el nombre vino de la invitación');
     await p.click('[data-paso="negocio"] [data-sig]');
@@ -99,7 +99,7 @@ const json = (r, o) => r.fulfill({ status: 200, contentType: 'application/json',
     await p.click('#empezar');
     ok(await p.evaluate(() => document.querySelector('[data-tipo="Cancha / complejo"]').classList.contains('on')), 'la invitación marca Cancha o complejo');
     ok(await p.evaluate(() => !document.querySelector('[data-tipo="Peluquería"]').classList.contains('on')), 'no marca peluquería');
-    await p.click('[data-paso="rubro"] [data-sig]');
+    if (await p.isVisible('[data-paso="rubro"]')) await p.click('[data-paso="rubro"] [data-sig]'); // con rubro en la invitación se saltea
     await p.fill('#whatsapp_local', '11 5555 0001');
     await p.click('[data-paso="negocio"] [data-sig]');
     await p.click('[data-paso="horario"] [data-sig]');
@@ -138,7 +138,7 @@ const json = (r, o) => r.fulfill({ status: 200, contentType: 'application/json',
     await p.click('#empezar');
     ok(await p.evaluate(() => document.querySelector('[data-tipo="Clases / estudio"]').classList.contains('on')), 'la invitación de yoga marca Clases, estudio o masajes');
     ok(await p.evaluate(() => [].map.call(document.querySelectorAll('#tipo option'), o => o.value).join(',')) === 'Clases / estudio,Masajes / terapias', 'ofrece clases o masajes');
-    await p.click('[data-paso="rubro"] [data-sig]');
+    if (await p.isVisible('[data-paso="rubro"]')) await p.click('[data-paso="rubro"] [data-sig]'); // con rubro en la invitación se saltea
     await p.fill('#whatsapp_local', '11 5555 0002');
     await p.click('[data-paso="negocio"] [data-sig]');
     await p.click('[data-paso="horario"] [data-sig]');
@@ -184,7 +184,7 @@ const json = (r, o) => r.fulfill({ status: 200, contentType: 'application/json',
     await p.click('#empezar');
     await p.click('[data-tipo="Opiniones y tarjeta"]');
     ok(await p.isHidden('#campoTipo'), 'no pide elegir otro tipo');
-    await p.click('[data-paso="rubro"] [data-sig]');
+    if (await p.isVisible('[data-paso="rubro"]')) await p.click('[data-paso="rubro"] [data-sig]'); // con rubro en la invitación se saltea
     await p.fill('#whatsapp_local', '11 5555 0002');
     await p.click('[data-paso="negocio"] [data-sig]');
     await p.click('[data-paso="horario"] [data-sig]');
@@ -231,7 +231,7 @@ const json = (r, o) => r.fulfill({ status: 200, contentType: 'application/json',
     await p.waitForFunction(() => !document.getElementById('empezar').disabled);
     await p.click('#empezar');
     await p.click('.opcion[data-rubro="restaurante"]:not([data-tipo])');
-    await p.click('[data-paso="rubro"] [data-sig]');
+    if (await p.isVisible('[data-paso="rubro"]')) await p.click('[data-paso="rubro"] [data-sig]'); // con rubro en la invitación se saltea
     await p.fill('#whatsapp_local', '11 5555 0003');
     await p.click('[data-paso="negocio"] [data-sig]');
     await p.click('[data-paso="horario"] [data-sig]');

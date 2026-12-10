@@ -786,21 +786,32 @@ function ppEdicionPlanilla(e) {
   } catch (err) { console.log('Historial planilla: ' + err); }
 }
 // Correr una vez desde el editor. Pone el activador en cada planilla de restaurante y se revisa solo todos los días
-// para sumar los locales nuevos. Ojo: Google permite 20 activadores por persona en este proyecto.
+// para sumar los locales nuevos. Ojo: Google permite 20 activadores por persona en este proyecto, y los del sistema
+// (facturación automática, backups por tandas, Calendar) también los necesitan: se dejan siempre PP_HIST_LIBRES libres.
+// También saca el activador de las planillas de locales pausados o eliminados (Activo = No), para no gastar lugares.
+var PP_HIST_LIBRES = 4;
 function instalarHistorialPlanillas() {
-  var tr = ScriptApp.getProjectTriggers(), ya = {}, diario = false;
-  tr.forEach(function (t) { if (t.getHandlerFunction() === 'ppEdicionPlanilla') ya[t.getTriggerSourceId()] = 1; if (t.getHandlerFunction() === 'instalarHistorialPlanillas') diario = true; });
-  var locs = nlLocales_(), hechos = [], saltados = [];
+  var tr = ScriptApp.getProjectTriggers(), ya = {}, diario = false, sacados = [];
+  var locs = nlLocales_(), vivas = {};
+  Object.keys(locs).forEach(function (slug) { if (locs[slug].sheet) vivas[locs[slug].sheet] = slug; });
+  tr = tr.filter(function (t) {
+    if (t.getHandlerFunction() !== 'ppEdicionPlanilla') { if (t.getHandlerFunction() === 'instalarHistorialPlanillas') diario = true; return true; }
+    var id = t.getTriggerSourceId();
+    if (nlProp_('LOCALES_ID') && Object.keys(vivas).length > 3 && (!vivas[id] || ya[id])) { try { ScriptApp.deleteTrigger(t); sacados.push(id); return false; } catch (x) {} }
+    ya[id] = 1; return true;
+  });
+  var hechos = [], saltados = [];
   Object.keys(locs).forEach(function (slug) {
     var id = locs[slug].sheet; if (!id || ya[id]) return;
     try {
       var ss = SpreadsheetApp.openById(id); if (!ss.getSheetByName('Pedidos')) return; // solo restaurantes
-      if (tr.length + hechos.length + (diario ? 0 : 1) >= 20) { saltados.push(slug); return; }
+      if (tr.length + hechos.length + (diario ? 0 : 1) >= 20 - PP_HIST_LIBRES) { saltados.push(slug); return; }
       ScriptApp.newTrigger('ppEdicionPlanilla').forSpreadsheet(id).onEdit().create(); ya[id] = 1; hechos.push(slug);
     } catch (x) { saltados.push(slug + ' (' + x.message + ')'); }
   });
   if (!diario) ScriptApp.newTrigger('instalarHistorialPlanillas').timeBased().everyDays(1).atHour(5).create();
-  var msg = 'Historial a mano activado en: ' + (hechos.join(', ') || 'ninguno nuevo') + (saltados.length ? '. Sin activar: ' + saltados.join(', ') : '');
+  var msg = 'Historial a mano activado en: ' + (hechos.join(', ') || 'ninguno nuevo') + (saltados.length ? '. Sin activar (sin lugar): ' + saltados.join(', ') : '') +
+    (sacados.length ? '. Sacado de ' + sacados.length + ' planilla(s) de locales pausados o eliminados' : '') + '. Activadores en uso: ' + ScriptApp.getProjectTriggers().length + ' de 20.';
   console.log(msg); return msg;
 }
 // Nodelico · Panel Pro: diseño nuevo del panel del restaurante (menú lateral, Inicio, Cocina, Caja, Promos, Costos, Clientes, Ajustes).
