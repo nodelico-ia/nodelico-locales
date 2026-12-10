@@ -353,9 +353,10 @@ function alCrear_(b) {
       });
       catAplicar_(ss, tipo); resumen.items = alFilas_(ss, 'Servicios', ['Categoría', 'Servicio', 'Descripción', 'Duración (min)', 'Precio', 'Precio desde', 'Profesionales', 'Online', 'Disponible', 'Volver cada (días)', 'Ficha'], servs);
       const franja = AL_DIAS.map(x => hor[x].abre ? hor[x].t.map(p => p[0].replace(':00', '') + '-' + p[1].replace(':00', '')).join(', ') : '');
-      let profes = (Array.isArray(d.profesionales) ? d.profesionales : []).map(p => ({ n: alTxt_(p && p.nombre, 40), e: alTxt_(p && p.especialidad, 60) })).filter(p => p.n).slice(0, 15);
+      let profes = (Array.isArray(d.profesionales) ? d.profesionales : []).map(p => ({ n: alTxt_(p && p.nombre, 40), e: alTxt_(p && p.especialidad, 60), m: alTxt_(p && p.mail, 80) })).filter(p => p.n).slice(0, 15);
       if (!profes.length) profes = [{ n: alTxt_(d.responsable, 40).split(' ')[0] || nombre, e: '' }];
       resumen.profesionales = alFilas_(ss, 'Profesionales', ['Profesional', 'Especialidad'].concat(AL_DIAS).concat(['Activo']), profes.map(p => [p.n, p.e].concat(franja).concat([true])));
+      if (typeof gcAltaMails_ === 'function') gcAltaMails_(ss, profes); // Calendario.gs: cada profesional ve sus turnos
       if (typeof clAlta_ === 'function') { resumen.clases = clAlta_(ss, tipo, d); Object.assign(cfg, clAltaConfig_(tipo, d)); } // Clases.gs
       if (typeof tmAlta_ === 'function') Object.assign(cfg, tmAlta_(d)); // Temas.gs
       if (typeof lvAlta_ === 'function') lvAlta_(ss, tipo, d, cfg); // Lavadero.gs
