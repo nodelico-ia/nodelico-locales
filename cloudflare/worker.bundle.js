@@ -1,6 +1,6 @@
 // GENERADO por cloudflare/motor/construir.js: worker.js + motor. Pegar este archivo en el editor del Worker.
-// GENERADO por construir.js desde apps-script/_vivo (no editar a mano). Huella 061b042a9f5b.
-const GAS_HUELLA = "061b042a9f5b";
+// GENERADO por construir.js desde apps-script/_vivo (no editar a mano). Huella 36cb6d691e04.
+const GAS_HUELLA = "36cb6d691e04";
 function crearGas(G) {
   const { SpreadsheetApp, PropertiesService, CacheService, LockService, Utilities, ScriptApp, ContentService, HtmlService, UrlFetchApp, DriveApp, MailApp, GmailApp, Session, Logger, Calendar, CalendarApp, Sheets, DocumentApp, Maps, MimeType, LanguageApp, console } = G;
 // ── Alta.gs ──
@@ -10555,21 +10555,32 @@ function ppEdicionPlanilla(e) {
   } catch (err) { console.log('Historial planilla: ' + err); }
 }
 // Correr una vez desde el editor. Pone el activador en cada planilla de restaurante y se revisa solo todos los días
-// para sumar los locales nuevos. Ojo: Google permite 20 activadores por persona en este proyecto.
+// para sumar los locales nuevos. Ojo: Google permite 20 activadores por persona en este proyecto, y los del sistema
+// (facturación automática, backups por tandas, Calendar) también los necesitan: se dejan siempre PP_HIST_LIBRES libres.
+// También saca el activador de las planillas de locales pausados o eliminados (Activo = No), para no gastar lugares.
+var PP_HIST_LIBRES = 4;
 function instalarHistorialPlanillas() {
-  var tr = ScriptApp.getProjectTriggers(), ya = {}, diario = false;
-  tr.forEach(function (t) { if (t.getHandlerFunction() === 'ppEdicionPlanilla') ya[t.getTriggerSourceId()] = 1; if (t.getHandlerFunction() === 'instalarHistorialPlanillas') diario = true; });
-  var locs = nlLocales_(), hechos = [], saltados = [];
+  var tr = ScriptApp.getProjectTriggers(), ya = {}, diario = false, sacados = [];
+  var locs = nlLocales_(), vivas = {};
+  Object.keys(locs).forEach(function (slug) { if (locs[slug].sheet) vivas[locs[slug].sheet] = slug; });
+  tr = tr.filter(function (t) {
+    if (t.getHandlerFunction() !== 'ppEdicionPlanilla') { if (t.getHandlerFunction() === 'instalarHistorialPlanillas') diario = true; return true; }
+    var id = t.getTriggerSourceId();
+    if (nlProp_('LOCALES_ID') && Object.keys(vivas).length > 3 && (!vivas[id] || ya[id])) { try { ScriptApp.deleteTrigger(t); sacados.push(id); return false; } catch (x) {} }
+    ya[id] = 1; return true;
+  });
+  var hechos = [], saltados = [];
   Object.keys(locs).forEach(function (slug) {
     var id = locs[slug].sheet; if (!id || ya[id]) return;
     try {
       var ss = SpreadsheetApp.openById(id); if (!ss.getSheetByName('Pedidos')) return; // solo restaurantes
-      if (tr.length + hechos.length + (diario ? 0 : 1) >= 20) { saltados.push(slug); return; }
+      if (tr.length + hechos.length + (diario ? 0 : 1) >= 20 - PP_HIST_LIBRES) { saltados.push(slug); return; }
       ScriptApp.newTrigger('ppEdicionPlanilla').forSpreadsheet(id).onEdit().create(); ya[id] = 1; hechos.push(slug);
     } catch (x) { saltados.push(slug + ' (' + x.message + ')'); }
   });
   if (!diario) ScriptApp.newTrigger('instalarHistorialPlanillas').timeBased().everyDays(1).atHour(5).create();
-  var msg = 'Historial a mano activado en: ' + (hechos.join(', ') || 'ninguno nuevo') + (saltados.length ? '. Sin activar: ' + saltados.join(', ') : '');
+  var msg = 'Historial a mano activado en: ' + (hechos.join(', ') || 'ninguno nuevo') + (saltados.length ? '. Sin activar (sin lugar): ' + saltados.join(', ') : '') +
+    (sacados.length ? '. Sacado de ' + sacados.length + ' planilla(s) de locales pausados o eliminados' : '') + '. Activadores en uso: ' + ScriptApp.getProjectTriggers().length + ' de 20.';
   console.log(msg); return msg;
 }
 // Nodelico · Panel Pro: diseño nuevo del panel del restaurante (menú lateral, Inicio, Cocina, Caja, Promos, Costos, Clientes, Ajustes).
@@ -18455,13 +18466,15 @@ function gcFecha_(iso, min, tz) { return Utilities.parseDate(iso + ' ' + tuHora_
 function gcSincLocal_(L, forzar) {
   // Velocidad: abrir y leer cada planilla tarda 1-3 s y esto corre cada 10 minutos para todos los locales (40-70 s por vuelta,
   // le sacaba tiempo a páginas y paneles). Si la planilla no cambió desde la última vez, en el mismo día, no se abre.
+  // También los locales sin turnos ni calendario (vacio): antes se abrían en cada vuelta (10/12: 50-100 s por vuelta, más de
+  // los 90 min por día de activadores que da Google a una cuenta gratis).
   var est = gcLeerEstado_(L.slug), mod = gcModificada_(L.sheet), dia = tuHoy_();
-  if (!forzar && mod && est.mod === mod && est.dia === dia && est.huella && est.cal && !est.error) return { cambios: 0, igual: true, sinAbrir: true };
+  if (!forzar && mod && est.mod === mod && est.dia === dia && est.huella && (est.cal || est.vacio) && !est.error) return { cambios: 0, igual: true, sinAbrir: true };
   var ss = SpreadsheetApp.openById(L.sheet), tz = ss.getSpreadsheetTimeZone() || NL_TZ;
   var des = gcDeseados_(ss), profes = gcProfes_(ss), conProfes = profes.length || Object.keys(est.p || {}).length;
   var huella = gcHash_(tuHoy_() + '|' + des.map(function (x) { return x.id + x.h; }).join(',') + '|' + profes.map(function (p) { return p.nombre + '=' + p.mail; }).join(','));
   if (!forzar && est.huella === huella && est.cal && !est.error) { gcGuardarEstado_(L.slug, { mod: mod, dia: dia }); return { cambios: 0, igual: true }; }
-  if (!des.length && !est.cal && !conProfes) { gcGuardarEstado_(L.slug, { huella: huella, n: 0, cuando: Date.now() }); return { cambios: 0, vacio: true }; }
+  if (!des.length && !est.cal && !conProfes) { gcGuardarEstado_(L.slug, { huella: huella, n: 0, cuando: Date.now(), mod: mod, dia: dia, vacio: true }); return { cambios: 0, vacio: true }; }
 
   var cal = gcCalendario_(L, ss, tz), hoy = tuHoy_();
   var ini = gcFecha_(tuSumarDias_(hoy, -GC_ATRAS), 0, tz), fin = gcFecha_(tuSumarDias_(hoy, GC_ADELANTE + 1), 0, tz);
@@ -18471,7 +18484,7 @@ function gcSincLocal_(L, forzar) {
   var tope = r.creados + r.cambiados + r.borrados >= GC_MAX_CAMBIOS;
   r.cambios = r.creados + r.cambiados + r.borrados;
   // Si se llegó al tope (o falló el calendario de alguien), no se guarda la huella: sigue en la próxima vuelta.
-  gcGuardarEstado_(L.slug, { cal: cal.getId(), huella: tope || P.error ? '' : huella, n: des.length, cuando: Date.now(), error: '', mod: mod, dia: dia, p: P.p, perr: P.error });
+  gcGuardarEstado_(L.slug, { vacio: false, cal: cal.getId(), huella: tope || P.error ? '' : huella, n: des.length, cuando: Date.now(), error: '', mod: mod, dia: dia, p: P.p, perr: P.error });
   return r;
 }
 

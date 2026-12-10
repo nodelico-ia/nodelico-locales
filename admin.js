@@ -240,6 +240,8 @@
       bt.disabled = false; bt.textContent = txt;
       if (!o.ok) { aviso(o.error || 'No se pudo guardar.'); return; }
       reemplazar(o.local); aviso(ok);
+      // Pausar, activar o eliminar cambia la página pública: se pide al Worker que renueve su copia ya (si no, tarda hasta 10 min).
+      if ('activo' in datos || 'archivado' in datos) fetch(BORDE + '/_n/refrescar?l=' + encodeURIComponent(l.slug)).catch(function () {});
     }).catch(function () { bt.disabled = false; bt.textContent = txt; aviso('Se cortó la conexión.'); });
   }
   function pausar(l, bt) {
