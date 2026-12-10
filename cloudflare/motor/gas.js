@@ -1,5 +1,5 @@
-// GENERADO por construir.js desde apps-script/_vivo (no editar a mano). Huella 798e2d1bf658.
-export const GAS_HUELLA = "798e2d1bf658";
+// GENERADO por construir.js desde apps-script/_vivo (no editar a mano). Huella 061b042a9f5b.
+export const GAS_HUELLA = "061b042a9f5b";
 export function crearGas(G) {
   const { SpreadsheetApp, PropertiesService, CacheService, LockService, Utilities, ScriptApp, ContentService, HtmlService, UrlFetchApp, DriveApp, MailApp, GmailApp, Session, Logger, Calendar, CalendarApp, Sheets, DocumentApp, Maps, MimeType, LanguageApp, console } = G;
 // ── Alta.gs ──
@@ -23094,7 +23094,7 @@ function apCodigosReenvio_(adm) {
 
 var AC_HOJA = 'Accesos';
 var AC_COLS = ['Slug', 'Usuario', 'Nombre', 'Rol', 'Código', 'Clave', 'Versión', 'Activo', 'Email', 'Creado', 'Último ingreso'];
-var AC_VUELTAS = 2000;            // vueltas del HMAC al guardar una contraseña (queda anotado en cada una)
+var AC_VUELTAS = 600;             // vueltas del HMAC al guardar (anotado en cada una). 2000 tardaba 1,5 s en Apps Script; la pimienta secreta suma la protección
 var AC_DIAS_RECORDAR = 90;        // "Mantener la sesión iniciada en este equipo"
 var AC_HORAS_CORTA = 12;          // sin tildar
 var AC_ROLES_RESTO = ['Encargado', 'Mozo', 'Cocina'];

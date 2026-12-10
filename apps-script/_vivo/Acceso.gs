@@ -18,7 +18,7 @@
 
 var AC_HOJA = 'Accesos';
 var AC_COLS = ['Slug', 'Usuario', 'Nombre', 'Rol', 'Código', 'Clave', 'Versión', 'Activo', 'Email', 'Creado', 'Último ingreso'];
-var AC_VUELTAS = 2000;            // vueltas del HMAC al guardar una contraseña (queda anotado en cada una)
+var AC_VUELTAS = 600;             // vueltas del HMAC al guardar (anotado en cada una). 2000 tardaba 1,5 s en Apps Script; la pimienta secreta suma la protección
 var AC_DIAS_RECORDAR = 90;        // "Mantener la sesión iniciada en este equipo"
 var AC_HORAS_CORTA = 12;          // sin tildar
 var AC_ROLES_RESTO = ['Encargado', 'Mozo', 'Cocina'];

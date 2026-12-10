@@ -56,7 +56,7 @@ t('crear: pide contraseña segura y el link correcto', () => {
   T = r.t;
   const fila = B.LOC.getSheetByName('Accesos').v[3];
   assert.ok(!fila.join('|').includes('Salvia-2026!'), 'la contraseña no queda escrita');
-  assert.ok(/^h1\$2000\$[0-9a-f]{16}\$[0-9a-f]{64}$/.test(fila[5]), fila[5]);
+  assert.ok(/^h1\$600\$[0-9a-f]{16}\$[0-9a-f]{64}$/.test(fila[5]), fila[5]);
   const r2 = post({ accion: 'ac_crear', slug: 'prueba', k: 'DUENO12345', usuario: 'otro', clave: 'Salvia-2026!' }); assert.ok(r2.activo, 'no se crea dos veces ' + JSON.stringify(r2) + JSON.stringify(B.LOC.getSheetByName('Accesos').v));
 });
 t('con usuario: el link viejo ya no abre (pedidos y pantalla)', () => {
