@@ -44,10 +44,11 @@ var p=document.querySelector(".pt-portada");if(p&&!document.querySelector('a[hre
   function salir() { if (location.hash === '#reservar') history.back(); else cerrar(); }
 
   function cargar() {
+    // cargar.js la manda por el Worker de Cloudflare (motor, medio segundo); si no puede, va a Apps Script.
     cargando = pedir({ accion: 'reserva_mesa_ver' }).then(function (r) {
       cargando = null;
       if (!r || !r.ok) { R = { error: (r && r.error) || 'No pudimos cargar las reservas.' }; dibujar(); return; }
-      R = r;
+      R = r; R.ahora = (function (h) { var m = String(h || '').match(/(\d+):(\d+)/); return m ? +m[1] * 60 + +m[2] : 0; })(r.ahora);
       S.per = Math.min(S.per, r.max);
       var d = r.dias.filter(function (x) { return libresDia(x).length; })[0]; S.dia = d ? d.iso : (r.dias[0] || {}).iso;
       dibujar();

@@ -42,5 +42,6 @@
 "Lectura_Rapida.gs",
 "Motor.gs",
 "AlquileresMail.gs",
-"Acceso.gs"
+"Acceso.gs",
+"Reserva_Mesa.gs"
 ]

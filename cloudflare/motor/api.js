@@ -15,7 +15,7 @@ export const MOTOR_ACCIONES = {};
   'panel_cl_semana', 'panel_cl_alumnos', 'panel_cl_alumno', 'panel_cl_cobros', 'panel_cl_numeros', 'panel_aq_todo', 'panel_aq_ficha', 'panel_aq_ev_ver', 'panel_aq_servicios',
   'panel_ap_actas', 'panel_ap_acta', 'panel_ap_duenios', 'panel_ap_facturas', 'panel_ap_vencimientos', 'panel_ca_caja', 'panel_ca_fijos', 'panel_gc_ver', 'panel_ho_ver',
   'panel_ho_clases', 'panel_lv_tablero', 'panel_sv_ver', 'panel_espera',
-  'salon_datos', 'salon_resumen', 'salon_reservas', 'salon_caja', 'salon_promos', 'salon_costos', 'salon_clientes', 'salon_ajustes', 'salon_horario', 'salon_numeros', 'salon_equipo', 'salon_historial'
+  'reserva_mesa_ver', 'salon_datos', 'salon_resumen', 'salon_reservas', 'salon_caja', 'salon_promos', 'salon_costos', 'salon_clientes', 'salon_ajustes', 'salon_horario', 'salon_numeros', 'salon_equipo', 'salon_historial'
 ].forEach(a => { MOTOR_ACCIONES[a] = 1; });
 const MT_PRIMERAS = 5; // las primeras respuestas de cada acción (por servidor) se comparan todas con Apps Script
 const MT_MUESTRA = 10;

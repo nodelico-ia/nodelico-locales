@@ -71,6 +71,8 @@ ok(r.ok && !r.mesa && r.sector === '', 'sin preferencia de mesa');
 ok(RS({ fecha: dia, hora: '21:00', personas: 3, wa: '11 5555 1111', nombre: 'Otro Ficticio' }).lleno, 'capacidad del salón');
 // Apagado
 S.getSheetByName('Configuración').v.push(['reserva_mesa_online', '', 'No']);
+ok(V({}).ok, 'en caché 5 min');
+ctx.CacheService.getScriptCache().remove('rvm_e_la-esquina');
 ok(V({}).apagado, 'reserva_mesa_online = No lo apaga');
 
 // Página: la fila se inyecta antes de la portada

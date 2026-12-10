@@ -148,20 +148,39 @@ function rvmPersonasEn_(ocup, iso, min, R) {
 }
 
 // ── reserva_mesa_ver: todo lo que la página necesita en un solo pedido ──
+// Lo que casi no cambia (configuración, horarios, espacios y plano) queda 5 minutos en caché: así la pantalla
+// abre leyendo solo Reservas y Códigos de mesa.
+function rvmEstatico_(slug) {
+  slug = String(slug || '').toLowerCase().trim();
+  var cache = CacheService.getScriptCache(), k = 'rvm_e_' + slug, v = null;
+  try { v = cache.get(k); } catch (e) {}
+  if (v) return JSON.parse(v);
+  var c = rvmLocal_(slug); if (c.error) return { error: c.error };
+  var no = rvmEncendido_(c), o;
+  if (no) o = { apagado: no, wa: String(c.cfg.whatsapp_local || '').replace(/\D/g, '') };
+  else {
+    var R = rvmReglas_(c), cfg = c.cfg;
+    o = { sheet: c.L.sheet, R: R, plano: rvmPlano_(c.ss, R), nombre: String(cfg.nombre_local || ''), wa: String(cfg.whatsapp_local || '').replace(/\D/g, ''),
+      direccion: String(cfg.direccion || '').replace(/\s*\(.*?\)/g, ''), mapa: String(cfg.link_maps || '') };
+  }
+  try { var t = JSON.stringify(o); if (t.length < 90000) cache.put(k, t, 300); } catch (e) {}
+  return o;
+}
+
 function rvmVer_(b) {
-  var c = rvmLocal_(b.slug); if (c.error) return { ok: false, error: c.error };
-  var no = rvmEncendido_(c); if (no) return { ok: false, apagado: true, error: no };
-  var R = rvmReglas_(c), hoy = rvmHoy_(), ahora = rvmAhoraMin_(), hasta = rvmSumar_(hoy, RVM_DIAS - 1);
+  var E = rvmEstatico_(b.slug); if (E.error) return { ok: false, error: E.error };
+  if (E.apagado) return { ok: false, apagado: true, error: E.apagado, wa: E.wa };
+  var ss = SpreadsheetApp.openById(E.sheet), c = { ss: ss };
+  var R = E.R, hoy = rvmHoy_(), ahora = rvmAhoraMin_(), hasta = rvmSumar_(hoy, RVM_DIAS - 1);
   var dias = [];
   for (var i = 0; i < RVM_DIAS; i++) {
     var iso = rvmSumar_(hoy, i), p = iso.split('-'), ds = rvmDiaSem_(iso);
     dias.push({ iso: iso, d: i === 0 ? 'Hoy' : i === 1 ? 'Mañana' : RVM_CORTO[ds], n: +p[2], mes: RVM_MES[+p[1] - 1], largo: rvmEtiqueta_(iso),
       cerrado: R.cerr[iso] ? R.cerr[iso] : '', horarios: rvmHorarios_(R, iso, hoy, ahora) });
   }
-  var cfg = c.cfg;
-  return { ok: true, nombre: String(cfg.nombre_local || ''), hoy: hoy, ahora: ahora, dias: dias, plano: rvmPlano_(c.ss, R),
+  return { ok: true, nombre: E.nombre, hoy: hoy, ahora: rvmHora_(ahora), dias: dias, plano: E.plano,
     ocupadas: rvmOcupadas_(c.ss, hoy, hasta), abiertas: rvmAbiertas_(c.ss), dur: R.dur, cap: R.cap, max: R.max, tol: R.tol, holgura: RVM_HOLGURA,
-    wa: String(cfg.whatsapp_local || '').replace(/\D/g, ''), direccion: String(cfg.direccion || '').replace(/\s*\(.*?\)/g, ''), mapa: String(cfg.link_maps || '') };
+    wa: E.wa, direccion: E.direccion, mapa: E.mapa };
 }
 
 // ── reserva_mesa: valida todo de nuevo en el servidor y guarda ──
@@ -357,10 +376,11 @@ function rvmCliente_() {
   function salir() { if (location.hash === '#reservar') history.back(); else cerrar(); }
 
   function cargar() {
+    // cargar.js la manda por el Worker de Cloudflare (motor, medio segundo); si no puede, va a Apps Script.
     cargando = pedir({ accion: 'reserva_mesa_ver' }).then(function (r) {
       cargando = null;
       if (!r || !r.ok) { R = { error: (r && r.error) || 'No pudimos cargar las reservas.' }; dibujar(); return; }
-      R = r;
+      R = r; R.ahora = (function (h) { var m = String(h || '').match(/(\d+):(\d+)/); return m ? +m[1] * 60 + +m[2] : 0; })(r.ahora);
       S.per = Math.min(S.per, r.max);
       var d = r.dias.filter(function (x) { return libresDia(x).length; })[0]; S.dia = d ? d.iso : (r.dias[0] || {}).iso;
       dibujar();
