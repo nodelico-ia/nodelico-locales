@@ -390,7 +390,8 @@
     $('profes').innerHTML = S.profes.map(function (p, i) {
       var deporte = esCancha() ? '<select data-k="deporte" aria-label="Deporte"><option value="">Deporte</option>' + DEPORTES.map(function (d) { return '<option' + (d === p.deporte ? ' selected' : '') + '>' + d + '</option>'; }).join('') + '</select>' : '';
       return '<div class="profe" data-i="' + i + '"><input data-k="nombre" placeholder="' + (esCancha() ? 'Cancha ' + (i + 1) : esLavadero() ? 'Box ' + (i + 1) : 'Nombre') + '" maxlength="40" value="' + esc(p.nombre) + '">' + deporte + '<input data-k="' + (esCancha() ? 'detalle' : 'especialidad') + '" placeholder="' + (esCancha() ? 'Detalle (techada, césped…)' : esLavadero() ? 'Qué se hace (ej: lavado, detailing)' : esAlquileres() ? 'Ej: visitas, tasaciones' : 'Qué hace (ej: uñas y pies)') + '" maxlength="60" value="' + esc(esCancha() ? (p.detalle || '') : p.especialidad) + '">' +
-        '<button type="button" aria-label="Quitar"' + (S.profes.length < 2 ? ' hidden' : '') + '>×</button></div>';
+        '<button type="button" aria-label="Quitar"' + (S.profes.length < 2 ? ' hidden' : '') + '>×</button>' +
+        (esCancha() || esLavadero() ? '' : '<input data-k="mail" type="email" autocomplete="off" maxlength="80" placeholder="Mail de Google (opcional): ve sus turnos en su calendario" aria-label="Mail de Google (opcional)" value="' + esc(p.mail || '') + '">') + '</div>';
     }).join('');
   }
   // Canchas: el deporte va primero en la especialidad (ej. "Pádel, techada") y de ahí sale el deporte de cada cancha.
@@ -469,6 +470,8 @@
       if (esClases() && cls.mal) return cls.mal;
       if (S.tipo === 'Clases / estudio' && !nServ && !cls.n) return 'Cargá al menos una clase.';
       if (!nServ && S.tipo !== 'Clases / estudio') return esAlquileres() ? 'Cargá al menos un tipo de visita.' : S.rubro === 'turnos' ? 'Cargá al menos un servicio.' : 'Cargá al menos un plato.';
+      var mailMal = S.profes.filter(function (x) { return x.nombre.trim() && x.mail && x.mail.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(x.mail.trim()); })[0];
+      if (S.rubro === 'turnos' && mailMal && !esCancha() && !esLavadero()) return 'Revisá el mail de ' + mailMal.nombre.trim() + '.';
       if (S.rubro === 'turnos' && nServ && !S.profes.some(function (x) { return x.nombre.trim(); })) return esCancha() ? 'Poné al menos una cancha.' : esLavadero() ? 'Poné al menos un box.' : esAlquileres() ? 'Poné al menos una persona que muestre las propiedades.' : 'Poné al menos una persona que atienda.';
     }
     if (p === 'funciones') {

@@ -152,4 +152,87 @@ ok(ctx.gcPanelResto_('<html><body></body></html>', { ok: true }, {}).indexOf("('
   ok(abiertas.filter(x => x !== props.LOCALES_ID).length === n1 - 1 || abiertas.length > 1, 'cambió la planilla: la vuelve a leer');
   ctx.SpreadsheetApp.openById = sa;
 }
+
+// 10. Cada profesional con mail recibe su propio calendario con solo sus turnos (10/12).
+{
+  const PRO = ['Profesional', 'Especialidad', 'Lunes', 'Activo'];
+  const T2 = libro('T2', {
+    'Configuración': H('C', ['Clave', 'Opción', 'Valor'], [['nombre_local', '', 'Salvia Prueba']]),
+    Profesionales: H('P', PRO, [['Ana', 'Uñas', '10-18', 'TRUE'], ['Beto', 'Cejas', '10-18', 'TRUE']]),
+    Turnos: H('T', TUR, [
+      ['X', 'E-1', dmy(d2), '10:00', '60', 'Kapping', 'Ana', 'Lola Prueba', '5491100000001', '', 'Confirmado', 'Página', ''],
+      ['X', 'E-2', dmy(d2), '11:00', '30', 'Perfilado', 'Beto', 'Memo Prueba', '', '', 'Confirmado', 'Bot', ''],
+      ['X', 'E-3', dmy(d5), '12:00', '30', 'Esculpidas', 'ana', 'Nina Prueba', '', '', 'Seña pendiente', 'Bot', '']])
+  });
+  T2.getSpreadsheetTimeZone = () => 'America/Argentina/Buenos_Aires';
+  ctx.SpreadsheetApp.openById = (o => id => id === 'T2' ? T2 : o(id))(ctx.SpreadsheetApp.openById);
+  LOC.getSheetByName('Locales').v.push(['equipo', 'Salvia Prueba', 'T2', 'Turnos', 'Sí', '']);
+  Object.values(cals).forEach(c => { c.setName = x => { c.nombre = x; }; });
+  const crear0 = ctx.CalendarApp.createCalendar;
+  ctx.CalendarApp.createCalendar = (nm, o) => { const c = crear0(nm, o); c.setName = x => { c.nombre = x; }; c.deleteCalendar = () => { delete cals[c.id]; }; return c; };
+  const est = () => JSON.parse(props.GC_E_equipo);
+  let modN = 1800000000000; ctx.DriveApp = { getFileById: () => ({ getLastUpdated: () => new Date(modN += 1000) }) }; // cada vuelta: planilla cambiada
+  acl.length = 0;
+
+  // Sin mails: solo el calendario del local.
+  ctx.gcSincronizarLocal('equipo');
+  ok(!Object.keys(est().p || {}).length && !acl.length, 'sin mails no se arma nada por persona');
+
+  // Mail desde la pestaña Calendario: se agrega la columna Mail y se comparte en el momento.
+  let q = ctx.gcPanelTurnos_({ op: 'profe', nombre: 'Ana', email: ' Ana@Ejemplo.com', equipo: 1 }, { slug: 'equipo' });
+  ok(q.ok && T2.getSheetByName('Profesionales').v[2].indexOf('Mail') >= 0, 'columna Mail creada ' + JSON.stringify(q.error || ''));
+  const pa = est().p.ana; ok(pa && pa.mail === 'ana@ejemplo.com' && cals[pa.cal], 'Ana tiene su calendario');
+  ok(cals[pa.cal].nombre === 'Turnos · Ana · Salvia Prueba', 'nombre: ' + cals[pa.cal].nombre);
+  ok(acl.length === 1 && acl[0][0] === 'ana@ejemplo.com' && acl[0][1] === pa.cal && acl[0][2] === 'reader' && acl[0][3] === true, 'se le comparte solo lectura con aviso de Google ' + JSON.stringify(acl));
+  let evA = cals[pa.cal].evs;
+  ok(evA.length === 2 && evA.every(e => /^t:E-[13]$/.test(e.tags.nid)), 'solo sus turnos (E-1 y E-3, sin importar mayúsculas): ' + evA.map(e => e.tags.nid));
+  ok(evA.find(e => e.tags.nid === 't:E-1').t === 'Lola Prueba · Kapping' && /^⏳ /.test(evA.find(e => e.tags.nid === 't:E-3').t), 'título sin su nombre y con estado');
+  ok(calDe('equipo').evs.length === 3, 'el calendario del dueño sigue con todos');
+  ok(q.equipo.length === 2 && q.equipo[0].listo && q.equipo[0].n === 2 && !q.equipo[1].mail, 'equipo para el panel: ' + JSON.stringify(q.equipo));
+  q = ctx.gcPanelTurnos_({ op: 'profe', nombre: 'Ana', email: 'mal', equipo: 1 }, { slug: 'equipo' }); ok(!q.ok, 'mail inválido no se guarda');
+  q = ctx.gcPanelTurnos_({ op: 'profe', nombre: 'Nadie', email: 'x@ejemplo.com' }, { slug: 'equipo' }); ok(!q.ok, 'persona que no existe: ' + q.error);
+
+  // Sin cambios: no comparte de nuevo. Turno nuevo de Ana: aparece en los dos calendarios.
+  ctx.gcSincronizarLocal('equipo'); ok(acl.length === 1, 'no comparte dos veces');
+  T2.getSheetByName('Turnos').v.push(['X', 'E-4', dmy(d5), '15:00', '30', 'Kapping', 'Ana', 'Oli Prueba', '', '', 'Confirmado', 'Bot', '']);
+  ctx.gcSincronizar();
+  ok(cals[pa.cal].evs.some(e => e.tags.nid === 't:E-4') && calDe('equipo').evs.some(e => e.tags.nid === 't:E-4'), 'turno nuevo en su calendario y en el del dueño');
+  // Lo pasan a Beto: sale del de Ana.
+  T2.getSheetByName('Turnos').v.find(x => x[1] === 'E-4')[6] = 'Beto'; ctx.gcSincronizar();
+  ok(!cals[pa.cal].evs.some(e => e.tags.nid === 't:E-4'), 'turno pasado a otra persona: sale de su calendario');
+
+  // Mail desde la planilla/Horarios para Beto: lo toma la sincronización automática.
+  const filaP = nm => T2.getSheetByName('Profesionales').v.find(x => x[0] === nm), cM = T2.getSheetByName('Profesionales').v[2].indexOf('Mail');
+  filaP('Beto')[cM] = 'beto@ejemplo.com'; ctx.gcSincronizar();
+  const pb = est().p.beto; ok(pb && acl.some(x => x[0] === 'beto@ejemplo.com' && x[1] === pb.cal), 'Beto compartido por la vuelta automática');
+  ok(cals[pb.cal].evs.map(e => e.tags.nid).sort().join() === 't:E-2,t:E-4', 'Beto ve E-2 y E-4');
+
+  // Cambio de mail: se le saca al viejo y se comparte al nuevo, mismo calendario.
+  filaP('Ana')[cM] = 'ana.nueva@ejemplo.com'; ctx.gcSincronizar();
+  ok(acl.some(x => x[0] === '-user:ana@ejemplo.com' && x[1] === pa.cal) && acl.some(x => x[0] === 'ana.nueva@ejemplo.com' && x[1] === pa.cal) && est().p.ana.cal === pa.cal, 'cambio de mail: saca al viejo, comparte al nuevo');
+
+  // Le cambian el nombre (mismo mail): se reusa el calendario y se renombra, sin compartir de nuevo.
+  const n0 = acl.length; filaP('Ana')[0] = 'Anita'; T2.getSheetByName('Turnos').v.filter(x => String(x[6] || '').toLowerCase() === 'ana').forEach(x => { x[6] = 'Anita'; });
+  ctx.gcSincronizar();
+  ok(est().p.anita && est().p.anita.cal === pa.cal && !est().p.ana && cals[pa.cal].nombre === 'Turnos · Anita · Salvia Prueba' && acl.length === n0, 'renombre: mismo calendario, sin otro mail de Google');
+  ok(cals[pa.cal].evs.length === 2, 'sigue con sus turnos');
+
+  // Borran el mail: se le saca el acceso y se borra su calendario.
+  q = ctx.gcPanelTurnos_({ op: 'profe', nombre: 'Beto', email: '', equipo: 1 }, { slug: 'equipo' });
+  ok(q.ok && !est().p.beto && !cals[pb.cal] && acl.some(x => x[0] === '-user:beto@ejemplo.com'), 'sin mail: se quita el acceso y se borra su calendario');
+
+  // Si falla compartir (sin servicio avanzado), queda el error y se reintenta en la próxima vuelta.
+  const sinApi2 = ctx.Calendar; ctx.Calendar = undefined; filaP('Beto')[cM] = 'beto@ejemplo.com'; ctx.gcSincronizar();
+  ok(/Google Calendar API/.test(est().p.beto.error) && !est().huella, 'error a la vista y sin huella: ' + est().perr);
+  q = ctx.gcPanelTurnos_({ op: 'ver', equipo: 1 }, { slug: 'equipo' }); ok(q.equipo.find(x => x.nombre === 'Beto').error, 'el panel muestra el error');
+  ctx.Calendar = sinApi2; ctx.gcSincronizar();
+  ok(est().p.beto.mail === 'beto@ejemplo.com' && !est().p.beto.error && est().huella, 'se arregla solo en la vuelta siguiente');
+
+  // Alta: los mails que puso el dueño quedan en Profesionales.
+  T2.getSheetByName('Profesionales').v.push(['Caro', '', '', 'TRUE']);
+  ok(ctx.gcAltaMails_(T2, [{ n: 'Caro', m: 'caro@ejemplo.com' }, { n: 'Anita', m: 'no' }]) === 1 && filaP('Caro')[cM] === 'caro@ejemplo.com', 'alta: guarda el mail válido');
+
+  // Canchas no muestran la sección de equipo; el JS compila.
+  new Function(ctx.gcUi_('turnos').replace(/^<script>|<\/script>$/g, '')); ok(true, 'JS con equipo compila');
+}
 console.log(n + ' pruebas OK');

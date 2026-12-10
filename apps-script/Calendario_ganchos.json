@@ -28,5 +28,15 @@
   "Resto_Plus",
   "    return html;\n  } catch (e) { console.log('rpPanel_: ' + e); return html; }",
   "    if (typeof gcPanelResto_ === 'function') html = gcPanelResto_(html, V, L); // Calendario.gs\n    return html;\n  } catch (e) { console.log('rpPanel_: ' + e); return html; }"
+ ],
+ [
+  "Alta",
+  "map(p => ({ n: alTxt_(p && p.nombre, 40), e: alTxt_(p && p.especialidad, 60) }))",
+  "map(p => ({ n: alTxt_(p && p.nombre, 40), e: alTxt_(p && p.especialidad, 60), m: alTxt_(p && p.mail, 80) }))"
+ ],
+ [
+  "Alta",
+  "profes.map(p => [p.n, p.e].concat(franja).concat([true])));",
+  "profes.map(p => [p.n, p.e].concat(franja).concat([true])));\n      if (typeof gcAltaMails_ === 'function') gcAltaMails_(ss, profes); // Calendario.gs: cada profesional ve sus turnos"
  ]
 ]

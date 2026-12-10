@@ -43,6 +43,12 @@ ok(r.ok, 'guardar ' + JSON.stringify(r));
 let a = fila('Profesionales', 'Ana');
 ok(a.Martes === '9:30-13, 14-18' && a.Lunes === '' && a.Viernes === '10-24' && a['Comisión %'] === '45' && a.Especialidad === 'Color y mechas', 'escribe como a mano ' + JSON.stringify(a));
 ok(ctx.tuRangos_(a.Martes).length === 2 && ctx.tuRangos_(a.Viernes)[0][1] === 1440, 'lo entiende el motor de turnos');
+// Mail para Google Calendar (10/12): sin columna Mail, la suma (Calendario.gs) y guarda; mail inválido no.
+ctx.gcColMail_ = ss => { const sh = ss.getSheetByName('Profesionales'); sh.getRange(3, ctx.nlEncabezados_(sh).length + 1).setValue('Mail'); };
+ok(/mail/i.test(A({ accion: 'panel_ho_profe', fila: v.profes[0].fila, original: 'Ana', nombre: 'Ana', mail: 'ana@', dias: semana }).error), 'mail inválido');
+r = A({ accion: 'panel_ho_profe', fila: v.profes[0].fila, original: 'Ana', nombre: 'Ana', mail: ' Ana@Ejemplo.com ', dias: semana });
+ok(r.ok && fila('Profesionales', 'Ana').Mail === 'ana@ejemplo.com' && A({ accion: 'panel_ho_ver' }).profes[0].mail === 'ana@ejemplo.com', 'guarda el mail en minúscula ' + JSON.stringify(fila('Profesionales', 'Ana')));
+r = A({ accion: 'panel_ho_profe', fila: v.profes[0].fila, original: 'Ana', nombre: 'Ana', mail: '', dias: semana }); ok(r.ok && fila('Profesionales', 'Ana').Mail === '', 'borrar el mail');
 ok(A({ accion: 'panel_ho_profe', fila: v.profes[0].fila, original: 'Ana', nombre: 'Ana', dias: [[['10:00', '14:00'], ['13:00', '18:00']]] }).error === 'Lunes: los horarios se pisan.', 'pisados');
 ok(/después/.test(A({ accion: 'panel_ho_profe', fila: v.profes[0].fila, original: 'Ana', nombre: 'Ana', dias: [[['14:00', '10:00']]] }).error), 'al revés');
 ok(/turno/.test(A({ accion: 'panel_ho_profe', fila: v.profes[0].fila, original: 'Ana', nombre: 'Ana María', dias: semana }).error), 'no renombra con turnos próximos');
