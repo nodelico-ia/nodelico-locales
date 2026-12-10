@@ -12,7 +12,7 @@
 
 var MPL_HOJA = 'Plano de mesas';
 var MPL_COLS = ['Tipo', 'Mesa', 'Sector', 'X', 'Y', 'Forma', 'Lugares', 'Ancho', 'Alto', 'Texto', 'Giro'];
-var MPL_TIPOS = ['Mesa', 'Barra', 'Planta', 'Zona', 'Pared', 'Puerta', 'Sector'];
+var MPL_TIPOS = ['Mesa', 'Barra', 'Planta', 'Zona', 'Pared', 'Puerta', 'Ventana', 'Baño', 'Sector']; // 10/12: ventanas y baños (los ve el cliente al reservar, Reserva_Mesa.gs)
 var MPL_FORMAS = ['Redonda', 'Cuadrada', 'Larga'];
 // Puertas: Simple (hoja a la izquierda), Simple espejada (a la derecha), Doble o Corrediza. Giro: hacia dónde abre (0, 90, 180, 270).
 var MPL_PUERTAS = ['Simple', 'Simple espejada', 'Doble', 'Corrediza'];
@@ -72,7 +72,8 @@ function mplLimpiar_(pl) {
     var it = { tipo: tipo, sector: sec, x: mplNum_(x.x, 0, 4000, 0), y: mplNum_(x.y, 0, 4000, 0), w: mplNum_(x.w, 8, 1200, 80), h: mplNum_(x.h, 8, 1200, 80),
       lugares: mplNum_(x.lugares, 0, 40, 0), forma: MPL_FORMAS.indexOf(x.forma) >= 0 ? x.forma : '', texto: ppTxt_(x.texto, 30), mesa: '', giro: 0 };
     if (tipo === 'Puerta') { it.forma = MPL_PUERTAS.indexOf(x.forma) >= 0 ? x.forma : 'Simple'; it.giro = mplGiro_(x.giro); it.lugares = 0; }
-    if (tipo === 'Pared') { it.forma = ''; it.lugares = 0; }
+    if (tipo === 'Pared' || tipo === 'Ventana') { it.forma = ''; it.lugares = 0; }
+    if (tipo === 'Baño') { it.forma = ''; it.lugares = 0; it.texto = it.texto || 'Baños'; }
     if (tipo === 'Mesa') {
       var m = mplNum_(x.mesa, 0, 999, 0);
       if (!m) return { error: 'Hay una mesa sin número.' };
@@ -219,6 +220,8 @@ var MPL_CSS_ = [
   '.mpl-planta::before{content:"";position:absolute;inset:22%;border-radius:50%;background:radial-gradient(circle at 40% 40%,#B9DAB6,#77A874)}',
   '.mpl-zona{border:1.5px dashed #CDBFAF;border-radius:14px;background:rgba(237,229,219,.45);color:#8A7B6C;display:flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;text-align:center;padding:4px;z-index:0}',
   '.mpl-pared{background:#3E342D;border-radius:3px;box-shadow:0 2px 6px -3px rgba(0,0,0,.5);z-index:1}',
+  '.mpl-ventana{background:#E6F1F9;border:1.5px solid #86ABC8;border-radius:3px;z-index:1}.mpl-ventana::after{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:#86ABC8;pointer-events:none}.mpl-ventana.v::after{left:50%;right:auto;top:0;bottom:0;width:1px;height:auto}',
+  '.mpl-bano{border:1.5px solid #C9D3DA;border-radius:12px;background-color:#F2F6F8;background-image:linear-gradient(#E2E9EE 1px,transparent 1px),linear-gradient(90deg,#E2E9EE 1px,transparent 1px);background-size:14px 14px;color:#5D7181;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;text-align:center;z-index:0}.mpl-bano svg{fill:currentColor;pointer-events:none}',
   '.mpl-puerta{z-index:1;color:#6B5B4E}.mpl-puerta svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}',
   '.mpl-puerta .tx{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#8A7B6C;white-space:nowrap;pointer-events:none;background:rgba(251,249,246,.85);padding:1px 5px;border-radius:5px}',
   '.mpl-vacio{padding:46px 20px;text-align:center;color:var(--mut);font-weight:600}',
@@ -226,7 +229,7 @@ var MPL_CSS_ = [
   '.mpl-sueltas{margin-top:10px;font-size:13px;color:var(--mut);font-weight:600}.mpl-sueltas button{font:inherit;font-size:12.5px;font-weight:700;border:1px solid var(--line);background:#fff;border-radius:99px;padding:5px 11px;margin:4px 4px 0 0;cursor:pointer;color:var(--ink)}',
   // Edición
   '.mpl-ed .mpl-it{cursor:grab;touch-action:none}.mpl-ed .mpl-it.sel{outline:2px solid var(--acc);outline-offset:4px;z-index:6}.mpl-ed .mpl-m:hover{transform:none}',
-  '.mpl-ed .mpl-puerta.sel,.mpl-ed .mpl-pared.sel{outline-offset:2px}',
+  '.mpl-ed .mpl-puerta.sel,.mpl-ed .mpl-pared.sel,.mpl-ed .mpl-ventana.sel{outline-offset:2px}',
   // Manijas para agrandar o achicar (como en Paint o Photoshop): el área que se toca es más grande que el puntito.
   '.mpl-h{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;box-sizing:border-box;background:#fff;border:2px solid var(--acc);border-radius:4px;z-index:8;touch-action:none;box-shadow:0 1px 4px rgba(0,0,0,.25)}',
   '.mpl-h::before{content:"";position:absolute;inset:-10px}',
@@ -271,7 +274,8 @@ function mplCliente_() {
   var ICO = { red: SVG('<circle cx="12" cy="12" r="6.5"/>'), cua: SVG('<rect x="6" y="6" width="12" height="12" rx="2"/>'), lar: SVG('<rect x="3" y="8" width="18" height="8" rx="2"/>'),
     bar: SVG('<path d="M3 9h18v4H3z"/><circle cx="6" cy="17" r="1.6"/><circle cx="12" cy="17" r="1.6"/><circle cx="18" cy="17" r="1.6"/>'), pla: SVG('<path d="M12 21v-7"/><path d="M12 14c-4 0-6-3-6-7 4 0 6 3 6 7zM12 14c4 0 6-3 6-7-4 0-6 3-6 7z"/>'),
     zon: SVG('<rect x="3.5" y="5" width="17" height="14" rx="2" stroke-dasharray="3 2.5"/>'),
-    pue: SVG('<path d="M3 20h4M17 20h4"/><path d="M7 20V6"/><path d="M7 6a14 14 0 0 1 14 14" stroke-dasharray="2.5 2"/>'), par: SVG('<rect x="3" y="10" width="18" height="4" rx="1" fill="currentColor"/>'), lapiz: SVG('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>') };
+    pue: SVG('<path d="M3 20h4M17 20h4"/><path d="M7 20V6"/><path d="M7 6a14 14 0 0 1 14 14" stroke-dasharray="2.5 2"/>'), par: SVG('<rect x="3" y="10" width="18" height="4" rx="1" fill="currentColor"/>'),
+    ven: SVG('<rect x="3" y="9.5" width="18" height="5" rx="1"/><path d="M3 12h18"/>'), ban: SVG('<circle cx="8" cy="5.5" r="1.6"/><path d="M6.5 9h3l.8 5H9v5H7v-5H5.7z"/><circle cx="16" cy="5.5" r="1.6"/><path d="M14.5 9h3l1.6 6h-2v4h-2v-4h-2z"/>'), lapiz: SVG('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>') };
 
   var R = null, SECT = '', MODO = 'ver', ED = null, SEL = -1, VISTA = 'plano', TIMER = null, SUCIO = false;
   try { VISTA = localStorage.getItem('mp_vista') || 'plano'; } catch (x) {}
@@ -382,7 +386,7 @@ function mplCliente_() {
 
   function herramientas() {
     var b = function (id, ico, t) { return '<button data-add="' + id + '" title="' + t + '">' + ico + '<span>' + t + '</span></button>'; };
-    return '<div class="mpl-herr">' + b('Redonda', ICO.red, 'Mesa redonda') + b('Cuadrada', ICO.cua, 'Mesa cuadrada') + b('Larga', ICO.lar, 'Mesa larga') + b('Barra', ICO.bar, 'Barra') + b('Planta', ICO.pla, 'Planta') + b('Zona', ICO.zon, 'Zona') + b('Puerta', ICO.pue, 'Puerta') + b('Pared', ICO.par, 'Pared') + '</div>';
+    return '<div class="mpl-herr">' + b('Redonda', ICO.red, 'Mesa redonda') + b('Cuadrada', ICO.cua, 'Mesa cuadrada') + b('Larga', ICO.lar, 'Mesa larga') + b('Barra', ICO.bar, 'Barra') + b('Planta', ICO.pla, 'Planta') + b('Zona', ICO.zon, 'Zona') + b('Puerta', ICO.pue, 'Puerta') + b('Ventana', ICO.ven, 'Ventana') + b('Pared', ICO.par, 'Pared') + b('Baño', ICO.ban, 'Baños') + '</div>';
   }
 
   // Dibuja el sector elegido. En vista se encuadra a lo que hay; editando, deja lugar alrededor para acomodar.
@@ -415,6 +419,8 @@ function mplCliente_() {
     var st = 'left:' + L + 'px;top:' + T + 'px;width:' + W + 'px;height:' + H + 'px';
     if (x.tipo === 'Planta') return '<div class="mpl-it mpl-planta" data-i="' + x._i + '" style="' + st + '"></div>';
     if (x.tipo === 'Pared') return '<div class="mpl-it mpl-pared" data-i="' + x._i + '" style="' + st + '"></div>';
+    if (x.tipo === 'Ventana') return '<div class="mpl-it mpl-ventana' + (x.h > x.w ? ' v' : '') + '" data-i="' + x._i + '" style="' + st + '" title="Ventana"></div>';
+    if (x.tipo === 'Baño') { var tb2 = Math.round(Math.min(24, 20 * s + 4)); return '<div class="mpl-it mpl-bano" data-i="' + x._i + '" style="' + st + ';font-size:' + Math.max(9, Math.min(12, 11 * s)) + 'px">' + (Math.min(W, H) > 34 ? '<svg viewBox="0 0 24 24" width="' + tb2 + '" height="' + tb2 + '" aria-hidden="true"><circle cx="7" cy="4.5" r="2"/><path d="M5 8h4l1 7H8.5v6h-3v-6H4z"/><circle cx="17" cy="4.5" r="2"/><path d="M15 8h4l2 8h-2.5v5h-3v-5H13z"/></svg>' : '') + (W > 60 && H > 44 ? '<span>' + e(x.texto || 'Baños') + '</span>' : '') + '</div>'; }
     if (x.tipo === 'Puerta') return '<div class="mpl-it mpl-puerta" data-i="' + x._i + '" style="' + st + '">' + puerta(x, W, H) + (x.texto && Math.max(W, H) >= 56 ? '<span class="tx"' + (x.giro % 180 ? ' style="writing-mode:vertical-rl"' : '') + '>' + e(x.texto) + '</span>' : '') + '</div>';
     if (x.tipo === 'Zona') return '<div class="mpl-it mpl-zona" data-i="' + x._i + '" style="' + st + ';font-size:' + Math.max(9, Math.min(13, 12 * s)) + 'px">' + e(x.texto || 'Zona') + '</div>';
     if (x.tipo === 'Barra') {
@@ -530,6 +536,8 @@ function mplCliente_() {
     else if (que === 'Zona') it = { tipo: 'Zona', w: 180, h: 110, texto: 'Cocina' };
     else if (que === 'Puerta') it = { tipo: 'Puerta', forma: 'Simple', giro: 0, w: 80, h: 80, texto: 'Entrada' };
     else if (que === 'Pared') it = { tipo: 'Pared', w: 300, h: 12 };
+    else if (que === 'Ventana') it = { tipo: 'Ventana', w: 160, h: 12 };
+    else if (que === 'Baño') it = { tipo: 'Baño', w: 120, h: 100, texto: 'Baños' };
     else { var t = tam(que, que === 'Larga' ? 6 : 4); it = { tipo: 'Mesa', forma: que, lugares: que === 'Larga' ? 6 : 4, w: t.w, h: t.h, mesa: siguienteSuelta() || proxima() }; }
     var p = libre(it.w, it.h); it.x = p.x; it.y = p.y; it.sector = SECT;
     ED.items.push(it); SEL = ED.items.length - 1; SUCIO = true; dibujar();
@@ -561,13 +569,13 @@ function mplCliente_() {
 
   // Manijas en las esquinas y los lados de lo elegido: se arrastran para agrandar o achicar.
   // Mesas redondas y plantas mantienen la proporción; en las demás, las esquinas con Shift también.
-  var MIN = { Mesa: 40, Barra: 40, Planta: 24, Zona: 40, Pared: 8, Puerta: 30 };
+  var MIN = { Mesa: 40, Barra: 40, Planta: 24, Zona: 40, Pared: 8, Puerta: 30, Ventana: 8, 'Baño': 40 };
   function manijas(el, i) {
     var x = ED.items[i]; if (!x) return;
     el.querySelectorAll('.mpl-h,.mpl-medida').forEach(function (z) { z.remove(); });
     var fija = (x.tipo === 'Mesa' && x.forma === 'Redonda') || x.tipo === 'Planta';
     var lados = fija ? ['nw', 'ne', 'se', 'sw'] : ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'];
-    if (x.tipo === 'Pared') lados = x.w >= x.h ? ['w', 'e'] : ['n', 's'];
+    if (x.tipo === 'Pared' || x.tipo === 'Ventana') lados = x.w >= x.h ? ['w', 'e'] : ['n', 's'];
     var pos = { nw: [0, 0], n: [50, 0], ne: [100, 0], e: [100, 50], se: [100, 100], s: [50, 100], sw: [0, 100], w: [0, 50] };
     lados.forEach(function (d) {
       var h = document.createElement('span'); h.className = 'mpl-h ' + d; h.setAttribute('aria-label', 'Agrandar o achicar');
@@ -593,8 +601,9 @@ function mplCliente_() {
       var izq = d.indexOf('w') >= 0, der = d.indexOf('e') >= 0, arr = d.indexOf('n') >= 0, aba = d.indexOf('s') >= 0;
       var w = ini.w + (der ? dx : izq ? -dx : 0), hh = ini.h + (aba ? dy : arr ? -dy : 0);
       if ((fija || ev.shiftKey) && d.length === 2) { var f = Math.max(w / ini.w, hh / ini.h); w = ini.w * f; hh = ini.h * f; }
-      w = Math.max(min, Math.min(1200, x.tipo === 'Pared' && !(izq || der) ? ini.w : r10(w) || min));
-      hh = Math.max(min, Math.min(1200, x.tipo === 'Pared' && !(arr || aba) ? ini.h : r10(hh) || min));
+      var lin = x.tipo === 'Pared' || x.tipo === 'Ventana';
+      w = Math.max(min, Math.min(1200, lin && !(izq || der) ? ini.w : r10(w) || min));
+      hh = Math.max(min, Math.min(1200, lin && !(arr || aba) ? ini.h : r10(hh) || min));
       if (fija) { var m = Math.max(w, hh); w = m; hh = m; }
       x.w = w; x.h = hh;
       x.x = Math.max(0, izq ? ini.x + ini.w - w : ini.x);
@@ -623,7 +632,7 @@ function mplCliente_() {
       h += '<div><label>Forma</label><div class="mpl-seg" id="mpl-fo">' + ['Redonda', 'Cuadrada', 'Larga'].map(function (f) { return '<button data-f="' + f + '"' + (x.forma === f ? ' class="on"' : '') + '>' + f + '</button>'; }).join('') + '</div></div>';
     } else if (x.tipo === 'Barra') {
       h += '<div><label>Banquetas</label>' + paso('lug', x.lugares) + '</div><div><label>Largo</label>' + paso('lar', Math.round(Math.max(x.w, x.h) / 10)) + '</div>';
-    } else if (x.tipo === 'Zona') {
+    } else if (x.tipo === 'Zona' || x.tipo === 'Baño') {
       h += '<div><label for="mpl-tx">Nombre</label><input class="in" id="mpl-tx" maxlength="24" value="' + e(x.texto) + '" style="width:140px"></div><div><label>Ancho</label>' + paso('an', Math.round(x.w / 10)) + '</div><div><label>Alto</label>' + paso('al', Math.round(x.h / 10)) + '</div>';
     } else if (x.tipo === 'Puerta') {
       var simple = x.forma === 'Simple' || x.forma === 'Simple espejada';
@@ -631,7 +640,7 @@ function mplCliente_() {
       h += '<div><label>Tipo</label><div class="mpl-seg" id="mpl-pt">' + [['Simple', 'Simple'], ['Doble', 'Doble'], ['Corrediza', 'Corrediza']].map(function (f) { return '<button data-pt="' + f[0] + '"' + ((f[0] === 'Simple' ? simple : x.forma === f[0]) ? ' class="on"' : '') + '>' + f[1] + '</button>'; }).join('') + '</div></div>';
       h += '<div><label>Ancho</label>' + paso('pan', Math.round((x.giro % 180 ? x.h : x.w) / 10)) + '</div>';
       if (simple) h += '<div><button class="btn sec chico" id="mpl-es">Cambiar bisagra</button></div>';
-    } else if (x.tipo === 'Pared') {
+    } else if (x.tipo === 'Pared' || x.tipo === 'Ventana') {
       h += '<div><label>Largo</label>' + paso('lar', Math.round(Math.max(x.w, x.h) / 10)) + '</div><div><label>Grosor</label>' + paso('gro', Math.round(Math.min(x.w, x.h))) + '</div>';
     } else h += '<div><label>Planta</label><span style="font-size:14px;color:var(--mut)">Decoración</span></div>';
     var otros = ED.sectores.filter(function (s) { return s !== SECT; });
