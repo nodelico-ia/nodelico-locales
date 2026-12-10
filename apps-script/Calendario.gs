@@ -157,13 +157,15 @@ function gcFecha_(iso, min, tz) { return Utilities.parseDate(iso + ' ' + tuHora_
 function gcSincLocal_(L, forzar) {
   // Velocidad: abrir y leer cada planilla tarda 1-3 s y esto corre cada 10 minutos para todos los locales (40-70 s por vuelta,
   // le sacaba tiempo a páginas y paneles). Si la planilla no cambió desde la última vez, en el mismo día, no se abre.
+  // También los locales sin turnos ni calendario (vacio): antes se abrían en cada vuelta (10/12: 50-100 s por vuelta, más de
+  // los 90 min por día de activadores que da Google a una cuenta gratis).
   var est = gcLeerEstado_(L.slug), mod = gcModificada_(L.sheet), dia = tuHoy_();
-  if (!forzar && mod && est.mod === mod && est.dia === dia && est.huella && est.cal && !est.error) return { cambios: 0, igual: true, sinAbrir: true };
+  if (!forzar && mod && est.mod === mod && est.dia === dia && est.huella && (est.cal || est.vacio) && !est.error) return { cambios: 0, igual: true, sinAbrir: true };
   var ss = SpreadsheetApp.openById(L.sheet), tz = ss.getSpreadsheetTimeZone() || NL_TZ;
   var des = gcDeseados_(ss), profes = gcProfes_(ss), conProfes = profes.length || Object.keys(est.p || {}).length;
   var huella = gcHash_(tuHoy_() + '|' + des.map(function (x) { return x.id + x.h; }).join(',') + '|' + profes.map(function (p) { return p.nombre + '=' + p.mail; }).join(','));
   if (!forzar && est.huella === huella && est.cal && !est.error) { gcGuardarEstado_(L.slug, { mod: mod, dia: dia }); return { cambios: 0, igual: true }; }
-  if (!des.length && !est.cal && !conProfes) { gcGuardarEstado_(L.slug, { huella: huella, n: 0, cuando: Date.now() }); return { cambios: 0, vacio: true }; }
+  if (!des.length && !est.cal && !conProfes) { gcGuardarEstado_(L.slug, { huella: huella, n: 0, cuando: Date.now(), mod: mod, dia: dia, vacio: true }); return { cambios: 0, vacio: true }; }
 
   var cal = gcCalendario_(L, ss, tz), hoy = tuHoy_();
   var ini = gcFecha_(tuSumarDias_(hoy, -GC_ATRAS), 0, tz), fin = gcFecha_(tuSumarDias_(hoy, GC_ADELANTE + 1), 0, tz);
@@ -173,7 +175,7 @@ function gcSincLocal_(L, forzar) {
   var tope = r.creados + r.cambiados + r.borrados >= GC_MAX_CAMBIOS;
   r.cambios = r.creados + r.cambiados + r.borrados;
   // Si se llegó al tope (o falló el calendario de alguien), no se guarda la huella: sigue en la próxima vuelta.
-  gcGuardarEstado_(L.slug, { cal: cal.getId(), huella: tope || P.error ? '' : huella, n: des.length, cuando: Date.now(), error: '', mod: mod, dia: dia, p: P.p, perr: P.error });
+  gcGuardarEstado_(L.slug, { vacio: false, cal: cal.getId(), huella: tope || P.error ? '' : huella, n: des.length, cuando: Date.now(), error: '', mod: mod, dia: dia, p: P.p, perr: P.error });
   return r;
 }
 

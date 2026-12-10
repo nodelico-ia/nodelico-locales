@@ -153,6 +153,20 @@ ok(ctx.gcPanelResto_('<html><body></body></html>', { ok: true }, {}).indexOf("('
   ctx.SpreadsheetApp.openById = sa;
 }
 
+// 9b. Local sin turnos ni calendario (demos, locales nuevos): tampoco se abre en cada vuelta si la planilla no cambió (10/12).
+{
+  const sa = ctx.SpreadsheetApp.openById, abiertas = [];
+  const V = libro('V0', { 'Configuración': H('C', ['Clave', 'Opción', 'Valor'], [['nombre_local', '', 'Vacío Prueba']]), Turnos: H('T', TUR, []) });
+  V.getSpreadsheetTimeZone = () => 'America/Argentina/Buenos_Aires';
+  ctx.DriveApp = { getFileById: () => ({ getLastUpdated: () => new Date(1700000000000) }) };
+  ctx.SpreadsheetApp.openById = id => { abiertas.push(id); return id === 'V0' ? V : sa(id); };
+  LOC.getSheetByName('Locales').v.push(['vacio-prueba', 'Vacío Prueba', 'V0', 'Turnos', 'Sí', '']);
+  ctx.gcSincronizar(); ok(abiertas.includes('V0') && JSON.parse(props['GC_E_vacio-prueba']).vacio, 'local vacío: la primera vez se lee y queda marcado');
+  abiertas.length = 0; ctx.gcSincronizar(); ok(!abiertas.includes('V0'), 'local vacío sin cambios: no se abre (' + abiertas.join(',') + ')');
+  ok(!Object.values(cals).some(c => /Vacío Prueba/.test(c.nombre || '')), 'no se le crea calendario');
+  LOC.getSheetByName('Locales').v.pop(); ctx.SpreadsheetApp.openById = sa;
+}
+
 // 10. Cada profesional con mail recibe su propio calendario con solo sus turnos (10/12).
 {
   const PRO = ['Profesional', 'Especialidad', 'Lunes', 'Activo'];
