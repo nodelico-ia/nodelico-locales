@@ -1,6 +1,6 @@
 // GENERADO por cloudflare/motor/construir.js: worker.js + motor. Pegar este archivo en el editor del Worker.
-// GENERADO por construir.js desde apps-script/_vivo (no editar a mano). Huella ab77441230d2.
-const GAS_HUELLA = "ab77441230d2";
+// GENERADO por construir.js desde apps-script/_vivo (no editar a mano). Huella a34a3c99fe6b.
+const GAS_HUELLA = "a34a3c99fe6b";
 function crearGas(G) {
   const { SpreadsheetApp, PropertiesService, CacheService, LockService, Utilities, ScriptApp, ContentService, HtmlService, UrlFetchApp, DriveApp, MailApp, GmailApp, Session, Logger, Calendar, CalendarApp, Sheets, DocumentApp, Maps, MimeType, LanguageApp, console } = G;
 // ── Alta.gs ──
@@ -4836,7 +4836,7 @@ function cxPaginaJs_() {
 
 ;
 // ── Cobros_MP.gs ──
-// Nodelico · Cobros automáticos con Mercado Pago (2/12/2026) 
+// Nodelico · Cobros automáticos con Mercado Pago (2/12/2026)
 // Cuando el cliente paga con QR, link de pago o el posnet Point de Mercado Pago (tarjeta, débito, dinero en cuenta o cuotas),
 // el cobro se carga solo en la caja del panel, baja el stock y, si era un turno, queda cobrado. La plata va directo a la cuenta
 // del local: Nodelico nunca la toca.
@@ -4855,8 +4855,14 @@ function cxPaginaJs_() {
 //     de ese turno. Cuando se paga, el turno pasa a Confirmado y la seña queda en la caja.
 //   · Point: el cobro aparece en la pantalla del Point elegido (modo integrado).
 //
-// Confirmación: Mercado Pago avisa a ?ml=mpc&l=<slug> y, además, el panel pregunta cada pocos segundos mientras espera.
-// Nunca se confía en el aviso: siempre se consulta el pago a Mercado Pago con el token del local.
+// API de Orders (10/12/2026): los cobros nuevos se arman con POST /v1/orders (Checkout Pro type online y Point type point),
+// porque Preferences y la API de intención de pago del Point quedaron como legado. Lo viejo se sigue leyendo (cobros
+// pendientes armados antes del cambio).
+// Confirmación: Mercado Pago avisa al Webhook de la app de Nodelico (tópico "Order (Mercado Pago)", URL ?ml=mpc) con el
+// user_id de la cuenta del local; el panel además pregunta cada pocos segundos mientras espera. Lo viejo avisaba a
+// ?ml=mpc&l=<slug>. Nunca se confía en el aviso: siempre se consulta la order a Mercado Pago con el token del local.
+// Referencia externa: <slug>__<cobro> (Orders solo acepta letras, números, - y _). Alquileres: <slug>__aq__<cobro>.
+// Pedidos de restaurante (bot o mesa desde el panel): <slug>__pe__<pedido> o el cobro MP-… con las referencias adentro.
 //
 // Ganchos (ver Cobros_MP_ganchos.json): mlInterceptar_ (aviso y vuelta de OAuth), tuManejar_ (acciones panel_mp_*),
 // tu_reservar (link de seña), panel (mpPanelUi_), Extras_Turnos.gs (link de seña en el bot) y Caja_Turnos.gs (window.CJX).
@@ -4892,8 +4898,8 @@ function mpOauth_(extra) {
   if (r.getResponseCode() >= 300) { console.log('MP oauth ' + r.getResponseCode() + ': ' + r.getContentText().slice(0, 300)); return null; }
   return JSON.parse(r.getContentText());
 }
-function mpFetch_(tok, metodo, ruta, body, idem) {
-  const o = { method: metodo, muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + tok } };
+function mpFetch_(tok, metodo, ruta, body, idem, extra) {
+  const o = { method: metodo, muteHttpExceptions: true, headers: Object.assign({ Authorization: 'Bearer ' + tok }, extra || {}) };
   if (body) { o.contentType = 'application/json'; o.payload = JSON.stringify(body); }
   if (idem) o.headers['X-Idempotency-Key'] = idem;
   const r = UrlFetchApp.fetch(MP_API + ruta, o), c = r.getResponseCode();
@@ -4906,8 +4912,71 @@ function mpCargarToken(slug, token) {
   slug = String(slug || '').toLowerCase().trim(); token = String(token || '').trim();
   if (!slug || !/^(TEST|APP_USR)-/.test(token)) throw new Error('Pasá el slug y un Access Token que empiece con TEST- o APP_USR-.');
   mpProps_().setProperty('MP_TOKEN_' + slug, token);
-  ['MP_REFRESH_', 'MP_EXP_'].forEach(k => mpProps_().deleteProperty(k + slug));
+  ['MP_REFRESH_', 'MP_EXP_', 'MP_USER_'].forEach(k => mpProps_().deleteProperty(k + slug));
+  try { const u = mpFetch_(token, 'get', '/users/me'); if (u.c < 300 && u.j.id) mpProps_().setProperty('MP_USER_' + slug, String(u.j.id)); } catch (e) {}
   Logger.log('Listo: ' + slug + (mpPrueba_(token) ? ' (modo prueba)' : ''));
+}
+
+// Solo editor: muestra las dos direcciones que hay que cargar en la app de Mercado Pago (no muestra claves).
+function mpDatosApp() {
+  Logger.log('URL de redireccionamiento (OAuth): ' + mpRedirect_());
+  const api = String(nlProp_('API_URL') || ScriptApp.getService().getUrl());
+  Logger.log('Webhooks › URL (producción y prueba), evento "Order (Mercado Pago)": ' + api + (api.indexOf('?') < 0 ? '?' : '&') + 'ml=mpc');
+  Logger.log('MP_CLIENT_ID ' + (nlProp_('MP_CLIENT_ID') ? 'cargado' : 'FALTA') + ' · MP_CLIENT_SECRET ' + (nlProp_('MP_CLIENT_SECRET') ? 'cargado' : 'FALTA'));
+}
+
+// ── Locales: turnos (tuLocales_) y restaurantes (nlLocales_) ──
+function mpSheetDe_(slug) {
+  const T = typeof tuLocales_ === 'function' ? tuLocales_()[slug] : null; if (T && T.sheet) return T.sheet;
+  const R = typeof nlLocales_ === 'function' ? nlLocales_()[slug] : null; return R && R.sheet ? R.sheet : '';
+}
+function mpEsTurnos_(slug) { return typeof tuLocales_ === 'function' && !!tuLocales_()[slug]; }
+// Qué local es la cuenta de Mercado Pago que avisa (user_id del Webhook).
+function mpSlugDeUsuario_(uid) {
+  uid = String(uid || '').trim(); if (!uid) return '';
+  const all = mpProps_().getProperties();
+  const k = Object.keys(all).find(x => /^MP_USER_/.test(x) && String(all[x]) === uid);
+  return k ? k.slice(8) : '';
+}
+
+// ── API de Orders ──
+const MP_SEP = '__';
+function mpRef_() { return Array.prototype.slice.call(arguments).map(String).join(MP_SEP).slice(0, 64); }
+// Separa una referencia nueva (a__b) o vieja (a|b).
+function mpRefPartes_(ref) { ref = String(ref || ''); return ref.indexOf(MP_SEP) > 0 ? ref.split(MP_SEP) : ref.split('|'); }
+function mpMonto_(n) { return (Math.round((+n || 0) * 100) / 100).toFixed(2); }
+function mpDuracion_(min) { min = Math.max(15, Math.round(+min || 60)); return min % 1440 === 0 ? 'P' + (min / 1440) + 'D' : 'PT' + min + 'M'; }
+// Link de pago (Checkout Pro con Orders). o: { ref, items: [{ title, quantity, unit_price }], minutos, descripcion, volver, idem }
+function mpOrdenOnline_(tok, o) {
+  const items = (o.items || []).map(x => ({ title: String(x.title || 'Cobro').slice(0, 120), quantity: Math.max(1, parseInt(x.quantity, 10) || 1), unit_price: mpMonto_(x.unit_price) }));
+  const total = items.reduce((t, x) => t + (+x.unit_price) * x.quantity, 0);
+  const body = { type: 'online', processing_mode: 'manual', capture_mode: 'automatic', external_reference: o.ref, total_amount: mpMonto_(total), items,
+    expiration_time: mpDuracion_(o.minutos), description: String(o.descripcion || items.map(x => x.title).join(', ')).slice(0, 150) };
+  if (o.volver) body.config = { online: { success_url: o.volver, auto_return: 'approved' } };
+  const r = mpFetch_(tok, 'post', '/v1/orders', body, o.idem || Utilities.getUuid());
+  if (r.c >= 300 || !r.j.id) return { ok: false, error: 'Mercado Pago no armó el cobro' + (r.j.message ? ' (' + r.j.message + ')' : '') + '. Probá de nuevo en un momento.' };
+  if (!r.j.checkout_url) return { ok: false, error: 'Mercado Pago no devolvió el link.' };
+  return { ok: true, id: String(r.j.id), link: String(r.j.checkout_url) };
+}
+function mpOrden_(tok, id) { const r = mpFetch_(tok, 'get', '/v1/orders/' + encodeURIComponent(id)); return r.c < 300 && r.j && r.j.id ? r.j : null; }
+function mpBuscarOrdenes_(tok, ref) {
+  const iso = ms => new Date(ms).toISOString().replace(/\.\d{3}Z$/, 'Z');
+  const r = mpFetch_(tok, 'get', '/v1/orders?limit=10&external_reference=' + encodeURIComponent(ref) + '&begin_date=' + encodeURIComponent(iso(Date.now() - 29 * 864e5)) + '&end_date=' + encodeURIComponent(iso(Date.now() + 6e4)));
+  return (r.c < 300 && r.j && r.j.data) || [];
+}
+// Order → el mismo formato de "pago" que usa el resto del código (status 'approved' cuando está acreditada).
+function mpPagoDeOrden_(o) {
+  if (!o) return null;
+  const p = ((o.transactions && o.transactions.payments) || [])[0] || {}, pm = p.payment_method || {};
+  const st = String(o.status || ''), det = String(o.status_detail || p.status_detail || '');
+  const ok = st === 'processed' && (!det || det === 'accredited');
+  return { id: String(p.reference_id || p.id || o.id), orden: String(o.id), status: ok ? 'approved' : st, estadoOrden: st,
+    transaction_amount: +(o.total_paid_amount || p.paid_amount || p.amount || o.total_amount || 0), currency_id: o.currency || 'ARS',
+    payment_type_id: String(pm.type || ''), payment_method_id: String(pm.id || ''), installments: +pm.installments || 1,
+    external_reference: String(o.external_reference || ''), date_approved: String(o.last_updated_date || o.created_date || '') };
+}
+function mpOrdenCancelar_(tok, id) {
+  return mpFetch_(tok, 'post', '/v1/orders/' + encodeURIComponent(id) + '/cancel', null, Utilities.getUuid(), { 'x-allow-cancelable-status': 'at_terminal' });
 }
 
 // ── Conectar la cuenta del local (OAuth) ──
@@ -4928,7 +4997,7 @@ function mpCallback_(q) {
   const html = (t, x, ok) => HtmlService.createHtmlOutput(mpPaginaSimple_(t, x, ok)).setTitle('Mercado Pago').addMetaTag('viewport', 'width=device-width, initial-scale=1');
   const p = String(q.state || '').split('.');
   if (p.length !== 4 || p[0] !== 'mpc' || mpFirma_(p.slice(0, 3).join('.')) !== p[3] || Date.now() - +p[2] > 36e5) return html('El link venció', 'Volvé al panel y tocá Conectar Mercado Pago otra vez.');
-  const slug = p[1]; if (!tuLocales_()[slug]) return html('No encontramos el local', 'Escribinos y lo vemos.');
+  const slug = p[1]; if (!mpSheetDe_(slug)) return html('No encontramos el local', 'Escribinos y lo vemos.');
   if (q.error || !q.code) return html('No se conectó', 'Mercado Pago no dio el permiso. Podés probar de nuevo desde el panel.');
   const r = mpOauth_({ grant_type: 'authorization_code', code: String(q.code), redirect_uri: mpRedirect_() });
   if (!r || !r.access_token) return html('No se pudo conectar', 'Probá de nuevo en un rato desde el panel.');
@@ -4941,17 +5010,21 @@ function mpInterceptar_(e, b) {
   const q = (e && e.parameter) || {};
   if (q.ml === 'mpc') return mpWebhook_(q, b || {});
   if ((q.code || q.error) && /^mpc\./.test(String(q.state || ''))) return mpCallback_(q);
+  if (b && /^panel_mp_/.test(String(b.accion || '')) && b.k && !mpEsTurnos_(String(b.slug || '').toLowerCase().trim())) return mpResto_(b); // panel de restaurantes
   return null;
 }
 function mpWebhook_(q, b) {
   const out = o => ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
-  const slug = String(q.l || '').toLowerCase().trim(), T = slug ? tuLocales_()[slug] : null;
-  if (!T || !mpConectado_(slug)) return out({ ok: true, ignorado: true });
   const tipo = String(q.type || q.topic || b.type || b.topic || b.action || '');
   const id = String(q['data.id'] || q.id || (b.data && b.data.id) || b.id || '').trim();
+  let slug = String(q.l || '').toLowerCase().trim();
+  if (!slug && /order/i.test(tipo)) slug = mpSlugDeUsuario_(b.user_id || q.user_id) || String(CacheService.getScriptCache().get('mpord_' + id) || '');
+  const sheet = slug ? mpSheetDe_(slug) : '';
+  if (!sheet || !mpConectado_(slug)) return out({ ok: true, ignorado: true });
   try {
-    const ss = SpreadsheetApp.openById(T.sheet);
-    if (/point/i.test(tipo) && id) mpRevisar_(ss, slug, '', { intent: id });
+    const ss = SpreadsheetApp.openById(sheet);
+    if (/order/i.test(tipo) && /^ORD/i.test(id)) mpRevisar_(ss, slug, '', { orden: id });
+    else if (/point/i.test(tipo) && id) mpRevisar_(ss, slug, '', { intent: id });
     else if (/payment/.test(tipo) && /^\d+$/.test(id)) mpRevisar_(ss, slug, '', { pago: id });
   } catch (err) { console.log('MP aviso: ' + (err && err.stack || err)); }
   return out({ ok: true });
@@ -5021,36 +5094,32 @@ function mpNuevo_(ss, D, L, b, origen) {
   }
   if (!total) return { ok: false, error: 'Elegí qué cobrar.' };
   if (total > 20000000) return { ok: false, error: 'Revisá el monto.' };
-  const id = mpIdNuevo_(), ref = slug + '|' + id, cfg = D.cfg;
-  let api = String(L.api || nlProp_('API_URL') || ScriptApp.getService().getUrl());
-  let link = '', point = '';
-  if (b.via === 'point') {
-    const dev = String(cfg.mp_point || '').trim();
-    if (!dev) return { ok: false, error: 'Elegí el Point en Caja › Mercado Pago.' };
-    const r = mpFetch_(tok, 'post', '/point/integration-api/devices/' + encodeURIComponent(dev) + '/payment-intents',
-      { amount: Math.round(total * 100), additional_info: { external_reference: ref, print_on_terminal: true } }, id);
-    if (r.c >= 300 || !r.j.id) return { ok: false, error: 'El Point no tomó el cobro' + (r.j.message ? ' (' + r.j.message + ')' : '') + '. Fijate que esté prendido y en modo integrado.' };
-    point = String(r.j.id);
-  } else {
-    const pref = {
-      items: prefItems.map(x => Object.assign({ currency_id: 'ARS' }, x, { title: String(x.title).slice(0, 120) })),
-      external_reference: ref,
-      notification_url: api + (api.indexOf('?') < 0 ? '?' : '&') + 'ml=mpc&l=' + encodeURIComponent(slug),
-      binary_mode: true,
-      statement_descriptor: String(cfg.nombre_local || '').normalize('NFD').replace(/[^A-Za-z0-9 ]/g, '').slice(0, 22) || undefined,
-      metadata: { nodelico: slug, cobro: id }
-    };
-    const min = origen === 'Seña' ? Math.max(15, tuNum_(b.minutos) || 60) : 24 * 60;
-    pref.expires = true; pref.expiration_date_from = mpFechaIso_(Date.now() - 6e4); pref.expiration_date_to = mpFechaIso_(Date.now() + min * 6e4);
-    const r = mpFetch_(tok, 'post', '/checkout/preferences', pref, id);
-    if (r.c >= 300) return { ok: false, error: 'Mercado Pago no armó el cobro. Probá de nuevo en un momento.' };
-    link = String((mpPrueba_(tok) && r.j.sandbox_init_point) || r.j.init_point || '');
-    if (!link) return { ok: false, error: 'Mercado Pago no devolvió el link.' };
-  }
+  const id = mpIdNuevo_(), cfg = D.cfg;
+  const r = mpArmar_(slug, tok, id, total, prefItems, b.via, cfg, origen === 'Seña' ? Math.max(15, tuNum_(b.minutos) || 60) : 24 * 60);
+  if (!r.ok) return r;
+  const link = r.link, point = r.point;
   mpHoja_(ss);
   nlAgregar_(ss, 'Cobros_MP', { ID: id, Fecha: Utilities.formatDate(new Date(), NL_TZ, 'dd/MM/yyyy'), Hora: Utilities.formatDate(new Date(), NL_TZ, 'HH:mm'), Origen: origen,
-    Turno: tid, Detalle: det.join(', ').slice(0, 300), Items: JSON.stringify({ tm, it }), Total: total, Estado: 'Pendiente', Link: link, Point: point, Cargado: '', Notas: '' }, 'ID');
+    Turno: tid, Detalle: det.join(', ').slice(0, 300), Items: JSON.stringify({ tm, it, ord: r.ord }), Total: total, Estado: 'Pendiente', Link: link, Point: point, Cargado: '', Notas: '' }, 'ID');
   return { ok: true, id, total, link, point: !!point, detalle: det.join(', '), prueba: mpPrueba_(tok) };
+}
+
+// Arma la order en Mercado Pago: link (Checkout Pro, también se muestra como QR) o Point. Devuelve { ok, ord, link, point }.
+function mpArmar_(slug, tok, id, total, items, via, cfg, minutos) {
+  const ref = mpRef_(slug, id), cache = CacheService.getScriptCache();
+  if (via === 'point') {
+    const dev = String(cfg.mp_point || '').trim();
+    if (!dev) return { ok: false, error: 'Elegí el Point en Mercado Pago (botón Ver).' };
+    const r = mpFetch_(tok, 'post', '/v1/orders', { type: 'point', external_reference: ref, expiration_time: 'PT15M', description: String(cfg.nombre_local || 'Cobro').slice(0, 150),
+      transactions: { payments: [{ amount: mpMonto_(total) }] }, config: { point: { terminal_id: dev, print_on_terminal: 'no_ticket' } } }, id);
+    if (r.c >= 300 || !r.j.id) return { ok: false, error: 'El Point no tomó el cobro' + (r.j.message ? ' (' + r.j.message + ')' : '') + '. Fijate que esté prendido y en modo integrado.' };
+    cache.put('mpord_' + r.j.id, slug, 21600);
+    return { ok: true, ord: String(r.j.id), link: '', point: String(r.j.id) };
+  }
+  const o = mpOrdenOnline_(tok, { ref, items: items.map(x => ({ title: x.title, quantity: x.quantity, unit_price: x.unit_price })), minutos, descripcion: String(cfg.nombre_local || '').slice(0, 60) + ' · ' + items.map(x => x.title).join(', '), idem: id });
+  if (!o.ok) return o;
+  cache.put('mpord_' + o.id, slug, 21600);
+  return { ok: true, ord: o.id, link: o.link, point: '' };
 }
 
 // ── Seña online: link propio del turno (desde tu_reservar) ──
@@ -5066,17 +5135,19 @@ function mpSenaLink_(ss, D, L, S, id, nombre, interno) {
 // ── Confirmar: busca el pago aprobado y lo carga ──
 function mpRevisar_(ss, slug, cid, hint) {
   const tok = mpToken_(slug); if (!tok) return { ok: false, error: 'Mercado Pago no está conectado.' };
-  let pago = null;
+  let pago = null, orden = null;
+  if (hint && hint.orden) { orden = mpOrden_(tok, hint.orden); pago = mpPagoDeOrden_(orden); }
   if (hint && hint.pago) { const r = mpFetch_(tok, 'get', '/v1/payments/' + hint.pago); if (r.c < 300) pago = r.j; }
-  if (hint && hint.intent) {
+  if (hint && hint.intent) { // Point viejo (API de intención de pago)
     const r = mpFetch_(tok, 'get', '/point/integration-api/payment-intents/' + encodeURIComponent(hint.intent));
     const ref = r.j && r.j.additional_info && r.j.additional_info.external_reference;
-    if (ref && !cid) { const k = String(ref).split('|'); if (k[0] === slug) cid = k[1]; }
+    if (ref && !cid) { const k = mpRefPartes_(ref); if (k[0] === slug) cid = k[1]; }
     if (r.c < 300 && r.j.payment && r.j.payment.id) { const p = mpFetch_(tok, 'get', '/v1/payments/' + r.j.payment.id); if (p.c < 300) pago = p.j; }
   }
   if (pago) {
-    const k = String(pago.external_reference || '').split('|');
-    if (k[0] === slug && k[1] === 'aq' && typeof apMpPago_ === 'function') return apMpPago_(ss, slug, k.slice(2).join('|'), pago);
+    const k = mpRefPartes_(pago.external_reference);
+    if (k[0] === slug && k[1] === 'aq' && typeof apMpPago_ === 'function') return apMpPago_(ss, slug, k.slice(2).join(MP_SEP), pago);
+    if (k[0] === slug && k[1] === 'pe') return mpPedidosPagados_(ss, slug, k.slice(2), pago);
     if (k[0] === slug && k[1]) cid = k[1];
     else if (!cid) return { ok: true, ignorado: true };
   }
@@ -5084,15 +5155,27 @@ function mpRevisar_(ss, slug, cid, hint) {
   const fila = mpFila_(ss, cid); if (!fila) return { ok: false, error: 'No encontré ese cobro.' };
   if (/^pagado/i.test(fila.Estado || '')) return mpEstado_(fila);
   if (/cancel|venc/i.test(fila.Estado || '')) return mpEstado_(fila);
+  let X = {}; try { X = JSON.parse(fila.Items || '{}'); } catch (e) {}
   if (!pago || pago.status !== 'approved') {
     pago = null;
-    const r = mpFetch_(tok, 'get', '/v1/payments/search?sort=date_created&criteria=desc&limit=10&external_reference=' + encodeURIComponent(slug + '|' + cid));
-    pago = ((r.j && r.j.results) || []).filter(p => p.status === 'approved')[0] || null;
-    if (!pago && fila.Point) {
-      const pi = mpFetch_(tok, 'get', '/point/integration-api/payment-intents/' + encodeURIComponent(fila.Point));
-      const st = String((pi.j && pi.j.state) || '');
-      if (pi.j && pi.j.payment && pi.j.payment.id) { const p = mpFetch_(tok, 'get', '/v1/payments/' + pi.j.payment.id); if (p.c < 300 && p.j.status === 'approved') pago = p.j; }
-      if (!pago && /CANCELED|ERROR|ABANDONED/.test(st)) { nlActualizar_(ss, 'Cobros_MP', 'ID', { ID: cid, Estado: 'Cancelado', Notas: 'El Point lo canceló (' + st + ')' }, false); return { ok: true, estado: 'Cancelado' }; }
+    if (X.ord) { // cobro armado con la API de Orders
+      if (!orden || String(orden.id) !== String(X.ord)) orden = mpOrden_(tok, X.ord);
+      const p = mpPagoDeOrden_(orden);
+      if (p && p.status === 'approved') pago = p;
+      else if (p && /^(canceled|expired)$/.test(p.estadoOrden) || (p && fila.Point && p.estadoOrden === 'failed')) {
+        const est = p.estadoOrden === 'expired' ? 'Vencido' : 'Cancelado';
+        nlActualizar_(ss, 'Cobros_MP', 'ID', { ID: cid, Estado: est, Notas: fila.Point ? 'El Point no lo cobró (' + p.estadoOrden + ')' : '' }, false);
+        return { ok: true, estado: est };
+      }
+    } else { // cobro viejo (Preferences o Point con intención de pago)
+      const r = mpFetch_(tok, 'get', '/v1/payments/search?sort=date_created&criteria=desc&limit=10&external_reference=' + encodeURIComponent(slug + '|' + cid));
+      pago = ((r.j && r.j.results) || []).filter(p => p.status === 'approved')[0] || null;
+      if (!pago && fila.Point) {
+        const pi = mpFetch_(tok, 'get', '/point/integration-api/payment-intents/' + encodeURIComponent(fila.Point));
+        const st = String((pi.j && pi.j.state) || '');
+        if (pi.j && pi.j.payment && pi.j.payment.id) { const p = mpFetch_(tok, 'get', '/v1/payments/' + pi.j.payment.id); if (p.c < 300 && p.j.status === 'approved') pago = p.j; }
+        if (!pago && /CANCELED|ERROR|ABANDONED/.test(st)) { nlActualizar_(ss, 'Cobros_MP', 'ID', { ID: cid, Estado: 'Cancelado', Notas: 'El Point lo canceló (' + st + ')' }, false); return { ok: true, estado: 'Cancelado' }; }
+      }
     }
   }
   if (!pago || pago.status !== 'approved') return mpEstado_(fila);
@@ -5124,14 +5207,19 @@ function mpAplicar_(ss, slug, cid, p) {
       nlActualizar_(ss, 'Cobros_MP', 'ID', { ID: cid, Notas: ('Llegó el pago ' + p.id + ' por ' + monto + ' y no coincide con el total. Revisalo en Mercado Pago.').slice(0, 240) }, false);
       return { ok: true, estado: f.Estado || 'Pendiente' };
     }
-    const D = tuDatos_(ss), T = tuLocales_()[slug] || {}, L = { slug, cid: D.cfg.comercio_id || T.cid };
-    let err = '';
-    try { err = mpCargar_(ss, D, L, f, mpMedio_(D, p)) || ''; } catch (e) { console.log('MP cargar: ' + (e && e.stack || e)); err = 'Error al cargar en la caja.'; }
+    let X = {}; try { X = JSON.parse(f.Items || '{}'); } catch (e) {}
+    let err = '', L = { slug };
+    if (X.resto) { // mesa o pedido de restaurante: se marcan pagados los pedidos
+      try { err = mpMarcarPedidos_(ss, X.refs || [], p) || ''; } catch (e) { console.log('MP pedidos: ' + (e && e.stack || e)); err = 'Error al marcar los pedidos.'; }
+    } else {
+      const D = tuDatos_(ss), T = tuLocales_()[slug] || {}; L = { slug, cid: D.cfg.comercio_id || T.cid };
+      try { err = mpCargar_(ss, D, L, f, mpMedio_(D, p)) || ''; } catch (e) { console.log('MP cargar: ' + (e && e.stack || e)); err = 'Error al cargar en la caja.'; }
+    }
     const medio = mpMedioTxt_(p);
     cache.put(marca, '1', 21600);
     nlActualizar_(ss, 'Cobros_MP', 'ID', { ID: cid, Estado: 'Pagado', 'Pago MP': String(p.id), 'Medio MP': medio, Cargado: err ? 'No' : 'Sí',
       Notas: err ? ('No se cargó solo: ' + err + '. Cargalo a mano en la caja.').slice(0, 240) : '' }, false);
-    if (f.Origen !== 'Caja') nlAvisar_(L, 'pago_mp', { id: cid, origen: f.Origen, detalle: f.Detalle, total: monto, medio, error: err });
+    if (f.Origen !== 'Caja' && f.Origen !== 'Mesa') nlAvisar_(L, 'pago_mp', { id: cid, origen: f.Origen, detalle: f.Detalle, total: monto, medio, error: err });
     return { ok: true, estado: 'Pagado', medio, error: err };
   } finally { try { SpreadsheetApp.flush(); } catch (e) {} lk.releaseLock(); }
 }
@@ -5174,8 +5262,8 @@ function mpCuenta_(ss, D, L) {
   const slug = L.slug, tok = mpToken_(slug), out = { ok: true, conectado: !!tok, prueba: mpPrueba_(tok), puede: !!nlProp_('MP_CLIENT_ID'), point: String(D.cfg.mp_point || ''), devices: [], cobros: [] };
   if (tok) {
     try {
-      const r = mpFetch_(tok, 'get', '/point/integration-api/devices?limit=50');
-      out.devices = ((r.j && r.j.devices) || []).map(d => ({ id: d.id, modo: d.operating_mode || '', pos: d.pos_id || '' }));
+      const r = mpFetch_(tok, 'get', '/terminals/v1/list?limit=50');
+      out.devices = ((r.j && r.j.data && r.j.data.terminals) || []).map(d => ({ id: d.id, modo: d.operating_mode || '', pos: d.pos_id || '' }));
     } catch (e) { console.log('MP devices: ' + e); }
     const hoy = Utilities.formatDate(new Date(), NL_TZ, 'dd/MM/yyyy');
     out.cobros = ss.getSheetByName('Cobros_MP') ? nlLeer_(ss, 'Cobros_MP').filter(r => r.ID && (r.Fecha === hoy || /pendiente/i.test(r.Estado || ''))).slice(-25).reverse().map(r => ({
@@ -5187,7 +5275,7 @@ function mpElegirPoint_(ss, D, L, b) {
   const tok = mpToken_(L.slug); if (!tok) return { ok: false, error: 'Primero conectá Mercado Pago.' };
   const dev = String(b.device || '').trim();
   if (dev) {
-    const r = mpFetch_(tok, 'patch', '/point/integration-api/devices/' + encodeURIComponent(dev), { operating_mode: 'PDV' });
+    const r = mpFetch_(tok, 'patch', '/terminals/v1/setup', { terminals: [{ id: dev, operating_mode: 'PDV' }] });
     if (r.c >= 300) return { ok: false, error: 'No pude pasar el Point a modo integrado. Probá de nuevo.' };
   }
   nlActualizar_(ss, 'Configuración', 'Clave', { Clave: 'mp_point', Valor: dev }, true);
@@ -5197,13 +5285,143 @@ function mpCancelar_(ss, D, L, b) {
   const f = mpFila_(ss, b.id); if (!f) return { ok: false, error: 'No encontré ese cobro.' };
   if (/^pagado/i.test(f.Estado || '')) return { ok: false, error: 'Ese cobro ya se pagó. Si hace falta, anulalo en la caja y devolvé desde Mercado Pago.' };
   const tok = mpToken_(L.slug), dev = String(D.cfg.mp_point || '').trim();
-  if (tok && f.Point && dev) { try { mpFetch_(tok, 'delete', '/point/integration-api/devices/' + encodeURIComponent(dev) + '/payment-intents/' + encodeURIComponent(f.Point)); } catch (e) {} }
+  let X = {}; try { X = JSON.parse(f.Items || '{}'); } catch (e) {}
+  if (tok && X.ord) { // Orders: si ya se pagó mientras tanto, no se cancela
+    const p = mpPagoDeOrden_(mpOrden_(tok, X.ord));
+    if (p && p.status === 'approved') { const r = mpRevisar_(ss, L.slug, f.ID, null); return { ok: false, error: 'Ese cobro ya se pagó' + (r && r.estado === 'Pagado' ? ' y quedó cargado.' : '.') }; }
+    try { mpOrdenCancelar_(tok, X.ord); } catch (e) {}
+  } else if (tok && f.Point && dev) { try { mpFetch_(tok, 'delete', '/point/integration-api/devices/' + encodeURIComponent(dev) + '/payment-intents/' + encodeURIComponent(f.Point)); } catch (e) {} }
   nlActualizar_(ss, 'Cobros_MP', 'ID', { ID: f.ID, Estado: 'Cancelado' }, false);
   return { ok: true };
 }
 function mpDesconectar_(L) {
   ['MP_TOKEN_', 'MP_REFRESH_', 'MP_EXP_', 'MP_USER_'].forEach(k => mpProps_().deleteProperty(k + L.slug));
   return { ok: true };
+}
+
+// ── Restaurantes: link de pago del bot, cobro de una mesa desde el panel y pedidos pagados ──
+// Link de pago de un pedido del bot (lo llama mlLinkPago_ de MiLocal_Ideas.gs). Vence en 24 h.
+function mpLinkPedido_(slug, cfg, id, total, detalle) {
+  const tok = mpToken_(slug); if (!tok || !(total > 0)) return '';
+  const o = mpOrdenOnline_(tok, { ref: mpRef_(slug, 'pe', id), items: [{ title: String((cfg.nombre_local || 'Pedido') + ' · ' + id).slice(0, 120), quantity: 1, unit_price: Math.round(total) }],
+    minutos: 24 * 60, descripcion: String(detalle || '').slice(0, 150), idem: 'pe-' + slug + '-' + id });
+  if (!o.ok) { console.log('MP pedido ' + slug + ' ' + id + ': ' + o.error); return ''; }
+  CacheService.getScriptCache().put('mpord_' + o.id, slug, 21600);
+  return o.link;
+}
+// Marca pagados los pedidos (columnas Pago y Pagado de Pedidos). Devuelve '' o el problema.
+function mpMarcarPedidos_(ss, refs, p) {
+  const sh = ss.getSheetByName('Pedidos'); if (!sh) return 'No encontré la hoja Pedidos.';
+  if (typeof mlColumnas_ === 'function') mlColumnas_(sh, ['Pagado']);
+  const ids = (refs || []).map(String).filter(Boolean), filas = nlLeer_(ss, 'Pedidos'), falt = [];
+  ids.forEach(id => {
+    const f = filas.find(r => String(r.ID) === id); if (!f) { falt.push(id); return; }
+    if (/^s[ií]/i.test(String(f.Pagado || ''))) return;
+    nlActualizar_(ss, 'Pedidos', 'ID', { ID: id, Pago: 'Mercado Pago', Pagado: 'Sí · MP ' + p.id }, false);
+  });
+  return falt.length ? 'No encontré ' + (falt.length > 1 ? 'los pedidos ' : 'el pedido ') + falt.join(', ') : '';
+}
+// Pago del link del bot (referencia slug__pe__pedido).
+function mpPedidosPagados_(ss, slug, ids, p) {
+  if (!p || p.status !== 'approved') return { ok: true, estado: p ? p.status : '' };
+  const lk = LockService.getScriptLock(); lk.waitLock(20000);
+  let nuevos = [];
+  try {
+    const filas = ss.getSheetByName('Pedidos') ? nlLeer_(ss, 'Pedidos') : [];
+    nuevos = ids.filter(id => { const f = filas.find(r => String(r.ID) === String(id)); return f && !/^s[ií]/i.test(String(f.Pagado || '')); });
+    if (nuevos.length) mpMarcarPedidos_(ss, nuevos, p);
+  } finally { try { SpreadsheetApp.flush(); } catch (e) {} lk.releaseLock(); }
+  if (nuevos.length) {
+    const R = typeof nlLocales_ === 'function' ? nlLocales_()[slug] || {} : {};
+    try { nlAvisar_({ slug, cid: R.cid }, 'pago_mp', { id: nuevos.join(', '), texto: 'Pagado con Mercado Pago: $' + Math.round(+p.transaction_amount || 0).toLocaleString('es-AR') + ' · pedido ' + nuevos.join(', ') }); } catch (e) {}
+  }
+  return { ok: true, estado: 'Pagado', pedidos: nuevos };
+}
+// Cuenta de una mesa abierta (o un pedido suelto) que todavía no está pagada.
+function mpCuentaResto_(ss, slug, cfg, b) {
+  let refs = [], mesa = parseInt(b.mesa, 10) || 0, titulo = '';
+  if (mesa) {
+    if (typeof feCuenta_ !== 'function') return { ok: false, error: 'Falta actualizar el panel.' };
+    const c = feCuenta_(ss, { slug, tipo: 'resto' }, cfg, mesa); if (!c.ok) return c;
+    refs = c.refs; titulo = 'Mesa ' + mesa;
+  } else if (b.pedido) { refs = [String(b.pedido)]; titulo = 'Pedido ' + b.pedido; }
+  else return { ok: false, error: 'Elegí la mesa.' };
+  const filas = nlLeer_(ss, 'Pedidos'), num = v => +String(v == null ? '' : v).replace(/[^\d,]/g, '').replace(',', '.') || 0;
+  const pend = refs.map(id => filas.find(r => String(r.ID) === id)).filter(f => f && !/cancel/i.test(String(f.Estado || '')) && !/^s[ií]/i.test(String(f.Pagado || '')));
+  const total = Math.round(pend.reduce((t, f) => t + num(f.Total), 0) * 100) / 100;
+  if (!pend.length || !total) return { ok: false, error: refs.length ? 'Ya está todo pagado.' : 'No encontré ese pedido.' };
+  return { ok: true, mesa, titulo, refs: pend.map(f => String(f.ID)), total, detalle: titulo + ' · ' + pend.length + (pend.length > 1 ? ' pedidos' : ' pedido') };
+}
+function mpNuevoResto_(ss, D, L, b) {
+  const tok = mpToken_(L.slug); if (!tok) return { ok: false, error: 'Primero conectá Mercado Pago.' };
+  const c = mpCuentaResto_(ss, L.slug, D.cfg, b); if (!c.ok) return c;
+  if (c.total > 20000000) return { ok: false, error: 'Revisá el monto.' };
+  const id = mpIdNuevo_(), r = mpArmar_(L.slug, tok, id, c.total, [{ title: String((D.cfg.nombre_local || '') + ' · ' + c.titulo).slice(0, 120), quantity: 1, unit_price: c.total }], b.via, D.cfg, 24 * 60);
+  if (!r.ok) return r;
+  mpHoja_(ss);
+  nlAgregar_(ss, 'Cobros_MP', { ID: id, Fecha: Utilities.formatDate(new Date(), NL_TZ, 'dd/MM/yyyy'), Hora: Utilities.formatDate(new Date(), NL_TZ, 'HH:mm'), Origen: 'Mesa',
+    Turno: '', Detalle: (c.detalle + ' (' + c.refs.join(', ') + ')').slice(0, 300), Items: JSON.stringify({ resto: 1, mesa: c.mesa, refs: c.refs, ord: r.ord }), Total: c.total, Estado: 'Pendiente', Link: r.link, Point: r.point, Cargado: '', Notas: '' }, 'ID');
+  return { ok: true, id, total: c.total, link: r.link, point: !!r.point, detalle: c.detalle, prueba: mpPrueba_(tok) };
+}
+// Quién puede cobrar en el panel de restaurantes: el dueño (código del salón) o alguien del equipo con permiso de caja.
+function mpAccesoResto_(b) {
+  const slug = String(b.slug || '').toLowerCase().trim(), R = typeof nlLocales_ === 'function' ? nlLocales_()[slug] : null;
+  if (!R || !R.sheet) return { error: 'No encontré el local.' };
+  const ss = SpreadsheetApp.openById(R.sheet), cfg = {}, k = String(b.k || '').trim();
+  nlLeer_(ss, 'Configuración').forEach(r => { if (r.Clave) cfg[r.Clave] = r.Valor; });
+  let rol = '';
+  if (k && k === String(cfg.codigo_salon || '').trim()) rol = 'Dueño';
+  else if (k && typeof ppEquipoDatos_ === 'function') {
+    try { const d = ppEquipoDatos_(slug), p = d && d.eq.filter(x => x.k === k && x.activo)[0]; if (p && (p.rol === 'Dueño' || ((p.rol === 'Encargado' || p.rol === 'Mozo') && (p.perms || []).indexOf('caja') >= 0))) rol = p.rol; } catch (e) { console.log('mp equipo: ' + e); }
+  }
+  if (!rol) return { error: 'Tu acceso no incluye cobrar. Pedíselo al dueño del local.' };
+  return { slug, ss, cfg, rol, R };
+}
+function mpResto_(b) {
+  const out = o => ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+  let r;
+  try {
+    const A = mpAccesoResto_(b);
+    if (A.error) r = { ok: false, error: A.error };
+    else {
+      const acc = String(b.accion || ''), D = { cfg: A.cfg, resto: true }, L = { slug: A.slug, api: nlProp_('API_URL') }, ss = A.ss, dueno = A.rol === 'Dueño';
+      const lock = f => { const lk = LockService.getScriptLock(); lk.waitLock(20000); try { return f(); } finally { lk.releaseLock(); } };
+      if (acc === 'panel_mp_cuenta') r = mpCuenta_(ss, D, L);
+      else if (acc === 'panel_mp_cobro') r = mpNuevoResto_(ss, D, L, b);
+      else if (acc === 'panel_mp_ver') r = mpRevisar_(ss, L.slug, String(b.id || ''), null);
+      else if (acc === 'panel_mp_cancelar') r = lock(() => mpCancelar_(ss, D, L, b));
+      else if (!dueno) r = { ok: false, error: 'Solo el dueño puede cambiar la conexión con Mercado Pago.' };
+      else if (acc === 'panel_mp_point') r = lock(() => mpElegirPoint_(ss, D, L, b));
+      else if (acc === 'panel_mp_desconectar') r = mpDesconectar_(L);
+      else r = { ok: false, error: 'Acción desconocida.' };
+    }
+  } catch (err) { console.error(err && err.stack || err); r = { ok: false, error: 'Algo falló. Probá de nuevo en un momento.' }; }
+  return out(r);
+}
+// Panel de restaurantes: botón "Cobrar con Mercado Pago" en cada mesa abierta (al lado de Imprimir cuenta y Cerrar mesa).
+function mpPanelResto_(html, V, L) {
+  try {
+    if (!V || !V.ok || V.vista === 'cocina' || !L || !L.slug || html.lastIndexOf('</body>') < 0) return html;
+    const cfg = {}; try { nlLeer_(SpreadsheetApp.openById(L.sheet), 'Configuración').forEach(r => { if (r.Clave) cfg[r.Clave] = r.Valor; }); } catch (e) {}
+    const ui = mpPanelUi_({ cfg, resto: true }, L, ''), i = html.lastIndexOf('</body>');
+    const js = '<script>(function(){var R=window.PP_ROL||{rol:"Dueño",perms:["caja"]};if(R.rol==="Cocina"||(R.rol!=="Dueño"&&(R.perms||[]).indexOf("caja")<0))return;(' + mpRestoMesas_.toString() + ')()})();</script>';
+    return html.slice(0, i) + ui + js + html.slice(i); // sin String.replace: el código tiene '$'
+  } catch (e) { console.log('mpPanelResto_: ' + e); return html; }
+}
+// Corre en el navegador del panel de restaurantes.
+function mpRestoMesas_() {
+  if (!window.NLMP) return;
+  function marcar() {
+    document.querySelectorAll('button[data-cobrar]').forEach(function (b) {
+      if (b.dataset.mp || (b.getAttribute('data-op') && b.getAttribute('data-op') !== 'cerrar')) return;
+      b.dataset.mp = '1'; var mesa = b.getAttribute('data-cobrar');
+      var m = document.createElement('button'); m.type = 'button'; m.className = 'btn sec mp-mesa'; m.textContent = 'Cobrar con MP';
+      m.onclick = function (ev) { ev.stopPropagation(); window.NLMP.cobrar({ titulo: 'Mesa ' + mesa, datos: { mesa: mesa } }, function () { try { if (typeof cargarAhora === 'function') cargarAhora(); } catch (x) {} }); };
+      b.parentNode.insertBefore(m, b);
+    });
+  }
+  try { new MutationObserver(marcar).observe(document.body, { childList: true, subtree: true }); } catch (x) {}
+  marcar();
 }
 
 // ── Router (desde tuManejar_, antes de Canchas) ──
@@ -5222,7 +5440,7 @@ function mpManejar_(q, b, T, ss, D, L, lock) {
 
 // ── Panel: ventana de cobro y estado de la cuenta ──
 function mpPanelUi_(D, L, k) {
-  const datos = { on: mpConectado_(L.slug), point: !!String(D.cfg.mp_point || '').trim(), cancha: !!D.cancha };
+  const datos = { on: mpConectado_(L.slug), point: !!String((D.cfg && D.cfg.mp_point) || '').trim(), cancha: !!D.cancha, resto: !!D.resto };
   const css = `<style>
 .mp-m{position:fixed;inset:0;background:rgba(20,32,26,.5);display:none;align-items:flex-end;justify-content:center;z-index:60}.mp-m.on{display:flex}@media(min-width:700px){.mp-m{align-items:center}}
 .mp-c{background:var(--bg,#F4EFE9);width:100%;max-width:440px;border-radius:20px 20px 0 0;padding:20px 18px 24px;max-height:94vh;overflow:auto;text-align:center}@media(min-width:700px){.mp-c{border-radius:20px}}
@@ -5317,7 +5535,7 @@ function mpClientePanel_() {
     }, n < 40 ? 3000 : 7000);
   }
   function listo(a, r) {
-    pintar('<div class="mp-ok">✓</div><h3>Pagado</h3><p class="mp-s">' + e(r.medio || 'Mercado Pago') + (r.error ? '' : ' · ya está en la caja') + '</p>' +
+    pintar('<div class="mp-ok">✓</div><h3>Pagado</h3><p class="mp-s">' + e(r.medio || 'Mercado Pago') + (r.error ? '' : MPC.resto ? ' · los pedidos quedaron pagados' : ' · ya está en la caja') + '</p>' +
       (r.error ? '<p class="mp-err">' + e(r.error) + '</p>' : '') + '<button class="mp-b" data-x>Listo</button>');
     act = null; if (a.fin) { try { a.fin(r); } catch (x) {} }
   }
@@ -6022,6 +6240,8 @@ function xtBotContexto_(ss, D, lineas) {
   } catch (e) { console.log('xt packs: ' + e); }
   if (xtFilaActiva_(D)) out.push('FILA SIN TURNO\nTambién se puede venir sin turno: se anotan en la fila virtual desde ' + nlLinkLocal_(nlProp_('PUB_URL'), D.cfg.__slug || '', 'fila=1') +
     ' y ven cuántos tienen adelante. Ofrecelo si quiere venir ya y no hay turnos.');
+  if (typeof svPromos_ === 'function' && ss.getSheetByName('Promos')) try { const ps = svPromos_(ss).filter(p => p.activa); // panel › Servicios › Promos de la semana
+    if (ps.length) out.push('PROMOS DE LA SEMANA (nombrá la que corresponda si preguntan precios o qué hay; una sola vez y sin insistir)\n' + ps.map(p => '- ' + p.promo + ' — ' + (p.dias === 'Todos' ? 'todos los días' : p.dias) + (p.det ? ' — ' + p.det : '')).join('\n')); } catch (e) { console.log('xt promos: ' + e); }
   if (out.length) lineas.push('\n' + out.join('\n\n'));
 }
 function xtBotTurno_(r, D, serv) {
@@ -7671,6 +7891,7 @@ function mlTokenMp_(slug) { return nlProp_('MP_TOKEN_' + slug); }
 // Devuelve el link de pago o '' si el local no cobra con Mercado Pago.
 function mlLinkPago_(R, cfg, id, total, detalle) {
   if (!tuSi_(cfg.mp_cobro) || !(total > 0)) return '';
+  if (typeof mpLinkPedido_ === 'function') return mpLinkPedido_(R.slug, cfg, id, total, detalle); // Cobros_MP.gs (API de Orders)
   const token = mlTokenMp_(R.slug); if (!token) { console.log('MP sin token para ' + R.slug); return ''; }
   const api = nlProp_('API_URL') || ScriptApp.getService().getUrl();
   const body = {
@@ -7830,7 +8051,7 @@ function lpHtml_(D, clases, slug) {
     '<p class="pie">Precios en pesos, actualizados al ' + Utilities.formatDate(new Date(), NL_TZ, 'dd/MM/yyyy') + '.' + (link ? ' Reservá online en ' + esc(link) : '') + '</p></body></html>';
 }
 // Botón en la página pública del local: "Lista de precios en PDF" (turnos) o "Carta en PDF" (restaurantes y pedidos).
-function lpBoton_(html, q) { html = typeof wfBoton_ === 'function' ? wfBoton_(html, q) : html; return typeof dgPagina_ === 'function' ? dgPagina_(html, q) : html; } // + logo del local y marca de demo (Demos.gs) // 1/12: el PDF ya no va en la página (lo manda el bot); en su lugar, WiFi (código abajo, igual que apps-script/Wifi.gs del repo)
+function lpBoton_(html, q) { html = typeof wfBoton_ === 'function' ? wfBoton_(html, typeof ptSinT_ === 'function' ? ptSinT_(q) : q) : html; html = typeof dgPagina_ === 'function' ? dgPagina_(html, q) : html; return typeof ptPagina_ === 'function' ? ptPagina_(html, q) : html; } // + logo del local y marca de demo (Demos.gs) + portada nueva (abajo, Portada) // 1/12: el PDF ya no va en la página (lo manda el bot); en su lugar, WiFi (código abajo, igual que apps-script/Wifi.gs del repo)
 
 
 // Nodelico · WiFi del local en la página pública (1/12/2026)
@@ -7909,6 +8130,285 @@ function wifiDemos() {
     CacheService.getScriptCache().remove('wifi_' + x[0]);
     console.log('WiFi cargado: ' + x[0]);
   });
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// Nodelico · Portada nueva de la página del local (10/12/2026)
+// La página que abre el cliente (QR, NFC, link, nombre.nodelico.com) pasa de una lista de filas
+// a una portada más limpia: logo o iniciales, nombre, rubro · zona, estado, la acción principal
+// (sacar turno / reservar), tarjetas grandes de a dos (carta, WiFi, tarjeta de visitas, reseña,
+// servicios, packs, cómo llegar…), las promos de la semana y abajo WhatsApp e Instagram.
+// Muestra solo lo que el local ya tiene (las filas las arma cada rubro según lo contratado):
+// acá solo se reordena y se le da forma. Usa los colores y letras del tema de cada local.
+//
+// Gancho: lpBoton_ (MiLocal_Ideas.gs) → ptPagina_(html, q), después del WiFi (wfBoton_ con ptSinT_(q)) y del logo de demos.
+// Configuración (opcional, por local):
+//   portada        → "Lista" vuelve al diseño anterior. Vacío = portada nueva.
+//   zona           → barrio o ciudad que sale al lado del rubro (si no, se toma de la dirección).
+//   promos_semana  → promos para mostrar (una por línea o separadas con ;) con el formato
+//                    "Martes y miércoles: Parrillada para 2 + vino". En restaurantes también se
+//                    muestran las de la pestaña Promociones (las que maneja el panel); en turnos/canchas/lavadero/estética
+//                    las de la pestaña Promos (panel › Servicios › Promos de la semana, Servicios_Panel.gs).
+// Dos vistas (pedido de Facu 10/12):
+//   · Link público (Instagram, WhatsApp, web: sin t=) → toda la info: acción principal, carta/servicios,
+//     cómo llegar, horarios, promos y contacto. Sin WiFi, sin tarjeta de visitas y sin opinión.
+//   · QR o NFC adentro del local (con t=: t=local en el QR impreso del kit, o el código NFC de caja)
+//     → lo útil ahí: WiFi, carta, tarjeta de visitas, opinión y promos. Sin "cómo llegar".
+//   Si afuera no quedaría nada (local "Opiniones y tarjeta"), se muestra todo igual.
+//   t=local NO suma visitas: eso sigue siendo solo con el código NFC de caja (Pagina_Local.gs).
+// Reseñas: la tarjeta de opinión es la misma de siempre (sin filtro por estrellas ni premio por reseñar en Google).
+// ════════════════════════════════════════════════════════════════════════════
+
+const PT_CACHE_SEG = 600;
+const PT_DIAS_LARGO = { lun: 'Lunes', mar: 'Martes', mie: 'Miércoles', jue: 'Jueves', vie: 'Viernes', sab: 'Sábado', dom: 'Domingo' };
+
+// Datos del local que la página no trae: zona, promos y si el local prefiere el diseño anterior.
+function ptDatos_(slug) {
+  const cache = CacheService.getScriptCache(), k = 'pt_' + slug, c = cache.get(k);
+  if (c) return JSON.parse(c);
+  let d = { zona: '', promos: [], lista: false };
+  try {
+    const TU = tuLocales_()[slug], L = TU ? null : nlLocales_()[slug], id = TU ? TU.sheet : (L && L.sheet);
+    if (id) {
+      const ss = SpreadsheetApp.openById(id), cfg = botCfg_(ss);
+      d.lista = /^(lista|cl[aá]sic[ao]|anterior)$/i.test(String(cfg.portada || '').trim());
+      d.zona = ptZona_(cfg);
+      d.promos = ptPromosTexto_(cfg.promos_semana);
+      if (!TU && ss.getSheetByName('Promociones') && typeof ppPromosTodas_ === 'function') {
+        ppPromosTodas_(ss).filter(p => p.activa).forEach(p => {
+          d.promos.push({ dia: ptDiasTxt_(p.dias), txt: p.nombre, det: typeof ppDescPromo_ === 'function' && p.tipo !== 'Combo' ? ppDescPromo_(p) : (p.tipo === 'Combo' && p.precio ? '$' + String(p.precio).replace(/\B(?=(\d{3})+(?!\d))/g, '.') : '') });
+        });
+      }
+      if (TU && ss.getSheetByName('Promos') && typeof svPromos_ === 'function') { // turnos, canchas, lavadero, estética, barbería: panel › Servicios
+        svPromos_(ss).filter(p => p.activa).forEach(p => { d.promos.push({ dia: ptDiasTxt_(p.dias), txt: p.promo, det: p.det }); });
+      }
+      d.promos = d.promos.slice(0, 5);
+    }
+  } catch (e) { console.log('ptDatos_ ' + e); }
+  cache.put(k, JSON.stringify(d), PT_CACHE_SEG);
+  return d;
+}
+
+// Barrio/ciudad: Configuración zona o barrio; si no, lo último de la dirección ("Av. X 742, Palermo" → Palermo).
+function ptZona_(cfg) {
+  const z = String(cfg.zona || cfg.barrio || '').trim();
+  if (z) return z.slice(0, 30);
+  const dir = String(cfg.direccion || '').replace(/\(.*?\)/g, '').trim(), p = dir.split(',').map(s => s.trim()).filter(Boolean);
+  if (p.length < 2) return '';
+  const u = p[p.length - 1].replace(/\b(CABA|Argentina)\b/gi, '').trim() || (p.length > 2 ? p[p.length - 2] : '');
+  return u && !/\d/.test(u) && u.length <= 26 ? u : '';
+}
+
+// "Martes y miércoles: Parrillada para 2 + vino; Domingo: Niños comen gratis"
+function ptPromosTexto_(v) {
+  return String(v || '').split(/\n|;/).map(s => s.trim()).filter(Boolean).map(s => {
+    const i = s.indexOf(':');
+    return i > 0 && i < 30 ? { dia: s.slice(0, i).trim(), txt: s.slice(i + 1).trim(), det: '' } : { dia: '', txt: s, det: '' };
+  }).filter(p => p.txt);
+}
+
+// "Mar, Mié" → "Mar y Mié"; "Todos" → "Todos los días"; "Lun, Mar, Mié, Jue, Vie" → "Lun a Vie".
+function ptDiasTxt_(dias) {
+  const s = String(dias || '').trim();
+  if (!s || /todos/i.test(s)) return 'Todos los días';
+  const p = s.split(/[\s,;]+|\by\b/).map(x => x.trim()).filter(Boolean);
+  const nd = x => x.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').slice(0, 3);
+  if (p.length === 1) return PT_DIAS_LARGO[nd(p[0])] || p[0];
+  if (p.length === 5 && nd(p[0]) === 'lun' && nd(p[4]) === 'vie') return 'Lun a Vie';
+  if (p.length === 2 && nd(p[0]) === 'sab' && nd(p[1]) === 'dom') return 'Fin de semana';
+  return p.slice(0, -1).join(', ') + ' y ' + p[p.length - 1];
+}
+
+// El WiFi (wfBoton_) solo se arma sin parámetros extra: adentro del local llega con t=, así que se lo pasamos sin t.
+// lpBoton_: html = wfBoton_(html, ptSinT_(q)).
+function ptSinT_(q) { const o = {}; Object.keys(q || {}).forEach(k => { if (k !== 't') o[k] = q[k]; }); return o; }
+
+function ptPagina_(html, q) {
+  try {
+    q = q || {};
+    const slug = String(q.l || '').toLowerCase().trim();
+    if (!slug || typeof html !== 'string' || html.indexOf('pt-portada') >= 0) return html;
+    if (Object.keys(q).some(k => ['l', 'f', 'a', 't'].indexOf(k) < 0)) return html; // mesa, panel, "mi turno": quedan como están
+    const otra = PT_OTRA.some(r => r.test(html)); // clases y alquileres: su propia pantalla
+    if (!otra && (!/<header>(<img class="dg-logo"[^>]*>)?<div class="tipo">/.test(html) || html.indexOf('<div class="panel">') < 0)) return html;
+    const d = ptDatos_(slug);
+    if (d.lista) return html;
+    if (otra) return ptOtra_(html, Object.assign({}, d, { enLocal: !!String(q.t || '').trim() }));
+    return ptTransformar_(html, Object.assign({}, d, { enLocal: !!String(q.t || '').trim() }));
+  } catch (e) { console.log('ptPagina_ ' + e); return html; }
+}
+
+// Transformación pura (sin servicios de Google): se prueba igual en Node y en el navegador.
+// d = { zona, promos: [{ dia, txt, det }], enLocal }
+function ptTransformar_(html, d) {
+  d = d || {};
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const sinTags = s => String(s || '').replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').trim();
+
+  // ── Encabezado: logo o iniciales, nombre, rubro · zona ──
+  const mh = html.match(/<header>(<img class="dg-logo"[^>]*>)?<div class="tipo">([\s\S]*?)<\/div><h1>([\s\S]*?)<\/h1>/);
+  if (!mh) return html;
+  const tipo = sinTags(mh[2]), nombre = sinTags(mh[3]);
+  const ini = ptIniciales_(nombre);
+  const logo = mh[1] ? mh[1].replace('class="dg-logo"', 'class="pt-logo"') : '';
+  const sub = [tipo ? tipo.charAt(0).toUpperCase() + tipo.slice(1).toLowerCase() : '', d.zona || ''].filter(Boolean).map(esc).join('<i>·</i>');
+  html = html.replace(mh[0], '<header class="pt-h"><div class="pt-av' + (logo ? ' pt-av-img' : '') + '" aria-hidden="true">' + (logo || '<span>' + esc(ini) + '</span>') + '</div><h1>' + mh[3] + '</h1>' + (sub ? '<div class="pt-sub">' + sub + '</div>' : ''));
+
+  // ── Filas → tarjetas ──
+  const re = /<div class="panel">(<div class="aviso">[\s\S]*?<\/div>)?((?:<a class="row"[\s\S]*?<\/a>)*)<\/div>/;
+  const mp = html.match(re);
+  if (!mp) return html;
+  const filas = (mp[2].match(/<a class="row"[\s\S]*?<\/a>/g) || []).map(a => {
+    const href = (a.match(/href="([^"]*)"/) || [])[1] || '', t = sinTags((a.match(/<b>([\s\S]*?)<\/b>/) || [])[1]), s = sinTags((a.match(/<small>([\s\S]*?)<\/small>/) || [])[1]);
+    const attrs = (a.match(/^<a class="row" href="[^"]*"([^>]*)>/) || [])[1] || '';
+    const ic = (a.match(/<span class="ic">([\s\S]*?)<\/span>/) || [])[1] || '';
+    let tipoF = 'tile';
+    if (/^https:\/\/wa\.me\//.test(href) && /whats/i.test(t)) tipoF = 'wa';
+    else if (/instagram\.com/.test(href)) tipoF = 'ig';
+    else if (/^#(turno|reservar|clase|clases)$/.test(href)) tipoF = 'main';
+    return { a, href, t, s, attrs, ic, tipo: tipoF };
+  });
+  const corto = f => { // títulos y bajadas más cortos para que entren en la tarjeta
+    let t = f.t, s = f.s;
+    if (/^#tarjeta$/.test(f.href)) t = 'Mi tarjeta';
+    if (esMapa(f)) { t = 'Cómo llegar'; s = s.split(',')[0]; }
+    return { t, s: s ? s.charAt(0).toUpperCase() + s.slice(1) : s };
+  };
+  const tarjeta = (f, cls) => {
+    const c = corto(f);
+    return '<a class="row ' + cls + '" href="' + f.href + '"' + f.attrs + '><span class="ic">' + f.ic + '</span><span class="rt"><b>' + esc(c.t) + '</b>' + (c.s ? '<small>' + esc(c.s) + '</small>' : '') + '</span>' + (cls === 'pt-main' ? '<span class="go">›</span>' : '') + '</a>';
+  };
+  const esMapa = f => /google\.com\/maps|maps\.google|maps\.app|goo\.gl\/maps/.test(f.href) || /^c[oó]mo llegar$/i.test(f.t);
+  const deAdentro = f => /^#(tarjeta|opinar)$/.test(f.href) || /^¿?c[oó]mo (estuvo|te fue)/i.test(f.t); // tarjeta de visitas y opinión
+  const main = filas.filter(f => f.tipo === 'main');
+  let tiles = filas.filter(f => f.tipo === 'tile' && !esMapa(f)).concat(filas.filter(f => f.tipo === 'tile' && esMapa(f))); // cómo llegar, al final
+  let afuera = false;
+  if (d.enLocal) tiles = tiles.filter(f => !esMapa(f));
+  else if (main.length + tiles.filter(f => !esMapa(f) && !deAdentro(f)).length > 0) { tiles = tiles.filter(f => !deAdentro(f)); afuera = true; }
+  const wa = filas.filter(f => f.tipo === 'wa')[0], ig = filas.filter(f => f.tipo === 'ig')[0];
+  const icoWa = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 18.7L4 20z"/></svg>';
+  const icoIg = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".6"/></svg>';
+  const boton = (f, cls, ico, txt) => '<a class="pt-b ' + cls + '" href="' + f.href + '"' + f.attrs + '>' + ico + '<span>' + txt + '</span></a>';
+  const promos = (d.promos || []).filter(p => p && p.txt);
+  const bloquePromos = promos.length ? '<section class="pt-promos" aria-label="Promos de la semana"><h2>Promos de la semana</h2><ul>' + promos.map(p =>
+    '<li>' + (p.dia ? '<span class="pt-dia">' + esc(p.dia) + '</span>' : '') + '<span class="pt-pt"><b>' + esc(p.txt) + '</b>' + (p.det ? '<small>' + esc(p.det) + '</small>' : '') + '</span></li>').join('') + '</ul></section>' : '';
+  const redes = (wa ? boton(wa, 'pt-wa', icoWa, 'WhatsApp') : '') + (ig ? boton(ig, 'pt-ig', icoIg, 'Instagram') : '');
+  const icoHor = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>';
+  const horTile = afuera && html.indexOf('<details class="hor">') >= 0 ? '<a class="row pt-t" href="#" id="pt-hor"><span class="ic">' + icoHor + '</span><span class="rt"><b>Horarios</b><small>Toda la semana</small></span></a>' : '';
+  const nuevo = '<div class="pt-portada">' + (mp[1] || '') + main.map(f => tarjeta(f, 'pt-main')).join('') +
+    '<div class="panel pt-grid">' + tiles.filter(f => !esMapa(f)).map(f => tarjeta(f, 'pt-t')).join('') + horTile + tiles.filter(esMapa).map(f => tarjeta(f, 'pt-t')).join('') + '</div>' + bloquePromos +
+    (redes ? '<div class="pt-redes' + (wa && ig ? '' : ' pt-uno') + '">' + redes + '</div>' : '') + '</div>';
+  html = html.replace(mp[0], nuevo);
+  if (afuera) html = html.replace(/<style>#nl-wifi\{[\s\S]*?<\/style><script>\(function\(\)\{var W=[\s\S]*?<\/script>/, ''); // el WiFi, solo adentro
+
+  // ── Estilo: usa las variables de cada página y de cada tema (colores, letras) ──
+  const css = ptCss_();
+  html = html.replace(/<\/head>/i, css + '</head>');
+  // WiFi (lo agrega Wifi.gs en el navegador): título corto en la tarjeta.
+  const js = '<script>(function(){var h=document.getElementById("pt-hor"),d=document.querySelector("details.hor");if(h&&d)h.onclick=function(e){e.preventDefault();d.open=true;d.scrollIntoView({behavior:"smooth",block:"start"})};' +
+    'var r=document.getElementById("nl-wifi-row");if(!r)return;r.classList.add("pt-t");var b=r.querySelector(".rt b"),s=r.querySelector(".rt small");if(b)b.textContent="WiFi";if(s&&/clave/i.test(s.textContent))s.textContent="Tocá y copiá la clave"})();<\/script>';
+  return html.replace(/<\/body>(?![\s\S]*<\/body>)/, js + '</body>');
+}
+
+function ptIniciales_(nombre) {
+  const chicas = { la: 1, el: 1, los: 1, las: 1, de: 1, del: 1, y: 1, the: 1, en: 1 };
+  const pal = String(nombre || '').replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter(w => w && !chicas[w.toLowerCase()]);
+  return (pal.length >= 2 ? pal[0][0] + pal[pal.length - 1][0] : (pal[0] || nombre || 'N').slice(0, pal[0] && pal[0].length > 3 ? 1 : 2)).toUpperCase();
+}
+
+function ptCss_() {
+  return '<style id="pt-css">' +
+    'header.pt-h{padding:34px 20px 56px;text-align:center}' +
+    '.pt-av{width:68px;height:68px;border-radius:50%;margin:0 auto 16px;display:grid;place-items:center;background:var(--acc);color:var(--onacc,#fff);box-shadow:0 0 0 4px rgba(255,255,255,.10),0 10px 28px rgba(0,0,0,.18)}' +
+    '.pt-av span{font-family:var(--tf,inherit);font-size:24px;font-weight:600;letter-spacing:.02em;line-height:1}' +
+    '.pt-av-img{background:#fff;overflow:hidden}.pt-av-img img{width:100%;height:100%;object-fit:contain;padding:10px;box-sizing:border-box;display:block;margin:0;box-shadow:none;border-radius:0;background:none}' +
+    'header.pt-h h1{margin:0 0 6px;line-height:1.08}' +
+    '.pt-sub{font-size:14px;opacity:.78;margin-bottom:16px;letter-spacing:.01em}.pt-sub i{font-style:normal;margin:0 7px;opacity:.6}' +
+    '.pt-portada{position:relative;margin-top:-30px}' +
+    '.pt-portada>.aviso{border-radius:16px;border:1px solid var(--line);margin-bottom:10px;box-shadow:0 6px 20px rgba(0,0,0,.05)}' +
+    '.pt-portada .row{border:1px solid var(--line);background:var(--card);color:var(--ink);text-decoration:none;-webkit-tap-highlight-color:transparent;transition:transform .12s ease}' +
+    '.pt-portada .row:active{transform:scale(.985)}' +
+    '.pt-portada .row:last-child{border-bottom:1px solid var(--line)}' +
+    '.row.pt-main{display:flex;align-items:center;gap:14px;padding:17px 18px;border-radius:20px;margin-bottom:10px;background:var(--acc);border-color:var(--acc);color:var(--onacc,#fff);box-shadow:0 12px 28px rgba(0,0,0,.14)}' +
+    '.row.pt-main .ic{background:rgba(255,255,255,.16);border-radius:50%}.row.pt-main .ic svg{stroke:currentColor}' +
+    '.row.pt-main .rt b{font-size:16.5px;color:inherit}.row.pt-main .rt small{color:inherit;opacity:.8}.row.pt-main .go{color:inherit;opacity:.7}' +
+    '.panel.pt-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0;background:none;border:0;border-radius:0;box-shadow:none;overflow:visible}' +
+    '.pt-grid .row{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:16px;padding:16px 15px 16px;border-radius:20px;min-height:118px;box-shadow:0 1px 2px rgba(0,0,0,.03),0 8px 22px rgba(0,0,0,.045)}' +
+    '.pt-grid .row:last-child:nth-child(odd){grid-column:1/-1;flex-direction:row;align-items:center;min-height:0}' +
+    '.pt-grid .ic{width:38px;height:38px;border-radius:50%;background:var(--acc2)}.pt-grid .ic svg{width:19px;height:19px}' +
+    '.pt-grid .rt{flex:none;width:100%}.pt-grid .rt b{font-size:15px;line-height:1.22;font-weight:600}' +
+    '.pt-grid .rt small{font-size:12.5px;line-height:1.35;margin-top:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}' +
+    '.pt-grid .row:last-child:nth-child(odd) .rt{flex:1;width:auto}.pt-grid .go{display:none}' +
+    '.pt-promos{margin-top:10px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px 18px 8px;box-shadow:0 1px 2px rgba(0,0,0,.03),0 8px 22px rgba(0,0,0,.045)}' +
+    '.pt-promos h2{font-size:17px;margin:0 0 6px;font-family:var(--tf,inherit)}.pt-promos ul{list-style:none;margin:0;padding:0}' +
+    '.pt-promos li{display:flex;gap:14px;align-items:baseline;padding:10px 0;border-top:1px solid var(--line)}.pt-promos li:first-child{border-top:0}' +
+    '.pt-dia{flex:none;width:96px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--acc);line-height:1.3}' +
+    '.pt-pt{flex:1;min-width:0}.pt-pt b{display:block;font-weight:500;font-size:14.5px;line-height:1.3}.pt-pt small{display:block;color:var(--mut);font-size:12.5px;margin-top:2px}' +
+    '.pt-redes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.pt-redes.pt-uno{grid-template-columns:1fr}' +
+    '.pt-b{display:flex;align-items:center;justify-content:center;gap:9px;height:54px;border-radius:18px;font-weight:600;font-size:15px;text-decoration:none;transition:transform .12s ease}.pt-b:active{transform:scale(.985)}' +
+    '.pt-b svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}' +
+    '.pt-wa{background:var(--ink);color:var(--bg)}.pt-ig{background:var(--card);color:var(--ink);border:1px solid var(--line)}' +
+    '@media(min-width:520px){.pt-grid .row{min-height:132px}}' +
+    '</style>';
+}
+
+// ── Clases y alquileres (10/12, Facu: "el mismo estilo para todos los negocios que lo requieran") ──
+// Tienen su propia pantalla (grilla de clases con reserva, propiedades disponibles y portal del inquilino), que queda igual.
+// Se cambia lo mismo que en los otros rubros: encabezado con iniciales y "Rubro · zona", promos de la semana y abajo
+// tarjetas de a dos (sesiones individuales, cómo llegar…) con WhatsApp e Instagram como botones. La lista de abajo (#mas)
+// en clases la arma el navegador, por eso se reordena en el navegador (mismo resultado en las dos).
+const PT_OTRA = [/<div><div class="tipo">[\s\S]*?<\/div><h1>[\s\S]*?<\/h1><div class="dir">/, /<header><div class="in"><div class="tipo">/];
+function ptOtra_(html, d) {
+  d = d || {};
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const sinTags = s => String(s || '').replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").trim();
+  let m = html.match(/<div><div class="tipo">([\s\S]*?)<\/div><h1>([\s\S]*?)<\/h1><div class="dir">([\s\S]*?)<\/div><\/div>/);
+  const clases = !!m;
+  if (!m) m = html.match(/<div class="in"><div class="tipo">([\s\S]*?)<\/div><h1>([\s\S]*?)<\/h1>(?:<p>([\s\S]*?)<\/p>)?/);
+  if (!m || html.indexOf('id="mas"') < 0) return html;
+  const tipo = sinTags(m[1]), nombre = sinTags(m[2]), dir = sinTags(m[3]);
+  let rubro = /alquiler/i.test(tipo) ? 'Alquileres' : tipo.split('/')[0].trim();
+  rubro = rubro ? rubro.charAt(0).toUpperCase() + rubro.slice(1).toLowerCase() : '';
+  const zona = d.zona || ptZona_({ direccion: dir });
+  const sub = [rubro, zona].filter(Boolean).map(esc).join('<i>·</i>');
+  const cab = '<div class="pt-x-h"><div class="pt-av" aria-hidden="true"><span>' + esc(ptIniciales_(nombre)) + '</span></div><div class="pt-x-n"><h1>' + m[2] + '</h1>' +
+    (sub ? '<div class="pt-sub">' + sub + '</div>' : '') + '</div></div>';
+  html = html.replace(m[0], clases ? cab : '<div class="in">' + cab);
+
+  const promos = (d.promos || []).filter(p => p && p.txt);
+  if (promos.length) html = html.replace('<div class="mas" id="mas">', '<section class="pt-promos pt-x" aria-label="Promos de la semana"><h2>Promos de la semana</h2><ul>' + promos.map(p =>
+    '<li>' + (p.dia ? '<span class="pt-dia">' + esc(p.dia) + '</span>' : '') + '<span class="pt-pt"><b>' + esc(p.txt) + '</b>' + (p.det ? '<small>' + esc(p.det) + '</small>' : '') + '</span></li>').join('') + '</ul></section><div class="mas" id="mas">');
+
+  const css = ptCss_().replace('</style>',
+    ':root{--card:var(--paper,#fff)}' +
+    '.pt-x-h{display:flex;align-items:center;gap:14px;position:relative}.pt-x-h .pt-av{width:56px;height:56px;margin:0;flex:none}.pt-x-h .pt-av span{font-size:20px}' +
+    '.pt-x-n{min-width:0}.pt-x-n h1{margin:0 0 4px;line-height:1.08}.pt-x-h .pt-sub{margin:0;font-size:13.5px}' +
+    '.pt-x.pt-promos{margin-top:24px}' +
+    '.mas.pt-mas{display:block;margin-top:24px}.pt-mas .panel.pt-grid{margin:0}' +
+    '.pt-mas .row{border:1px solid var(--line);background:var(--card);color:var(--ink);text-decoration:none;-webkit-tap-highlight-color:transparent}' +
+    '.pt-mas .ic{display:grid;place-items:center;flex:none}.pt-mas .ic svg{fill:none;stroke:var(--acc);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}' +
+    '.pt-mas .rt b{display:block}.pt-mas .rt small{color:var(--mut)}' +
+    '.mas.pt-mas a.pt-b{padding:0 14px;border-radius:18px;justify-content:center}.mas.pt-mas a.pt-wa{background:var(--ink);color:var(--bg);border:1px solid var(--ink)}' +
+    '.mas.pt-mas a.pt-ig{background:var(--card);color:var(--ink)}.mas.pt-mas a.pt-b svg{stroke:currentColor}' +
+    '</style>');
+  html = html.replace(/<\/head>/i, css + '</head>');
+  const js = '<script>(function(){var LOCAL=' + (d.enLocal ? 1 : 0) + ';' +
+    'var PIN=\'<svg viewBox="0 0 24 24"><path d="M12 21s-6-5.4-6-11a6 6 0 0 1 12 0c0 5.6-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg>\',' +
+    'FLE=\'<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>\',' +
+    'WA=\'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 18.7L4 20z"/></svg>\',' +
+    'IG=\'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".6"/></svg>\';' +
+    'function e(s){return String(s||"").replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;","\\"":"&quot;"}[c]})}' +
+    'function at(a){var t=a.getAttribute("target");return \' href="\'+e(a.getAttribute("href"))+\'"\'+(t?\' target="\'+e(t)+\'" rel="noopener"\':"")}' +
+    'function armar(){var m=document.getElementById("mas");if(!m||m.querySelector(".pt-grid"))return;var as=[].slice.call(m.children).filter(function(x){return x.tagName==="A"});if(!as.length)return;' +
+    'var wa=null,ig=null,ts=[],ma=[];as.forEach(function(a){var h=a.getAttribute("href")||"";if(!wa&&/wa\\.me\\//.test(h))wa=a;else if(!ig&&/instagram\\.com/.test(h))ig=a;else if(/maps\\.google|google\\.com\\/maps|maps\\.app|goo\\.gl\\/maps/.test(h))ma.push(a);else ts.push(a)});' +
+    'if(LOCAL)ma=[];' +
+    'function tj(a,mapa){var b=a.querySelector("b"),s=a.querySelector("small"),sv=a.querySelector("svg"),t=b?b.textContent:a.textContent,st=s?s.textContent:"";if(mapa){t="Cómo llegar";st=st.split(",")[0]}' +
+    'return \'<a class="row pt-t"\'+at(a)+\'><span class="ic">\'+(mapa?PIN:(sv?sv.outerHTML:FLE))+\'</span><span class="rt"><b>\'+e(t)+\'</b>\'+(st?\'<small>\'+e(st)+\'</small>\':"")+\'</span></a>\'}' +
+    'var g=ts.map(function(a){return tj(a,0)}).concat(ma.map(function(a){return tj(a,1)})).join("");' +
+    'var r=(wa?\'<a class="pt-b pt-wa"\'+at(wa)+\'>\'+WA+\'<span>WhatsApp</span></a>\':"")+(ig?\'<a class="pt-b pt-ig"\'+at(ig)+\'>\'+IG+\'<span>Instagram</span></a>\':"");' +
+    'm.classList.add("pt-mas");m.innerHTML=(g?\'<div class="panel pt-grid">\'+g+\'</div>\':"")+(r?\'<div class="pt-redes\'+(wa&&ig?"":" pt-uno")+\'">\'+r+\'</div>\':"")}' +
+    'armar();var m=document.getElementById("mas");if(m&&window.MutationObserver)new MutationObserver(armar).observe(m,{childList:true})})();<\/script>';
+  return html.replace(/<\/body>(?![\s\S]*<\/body>)/, js + '</body>');
 }
 
 ;
@@ -9018,7 +9518,7 @@ setInterval(function(){['reservas','opiniones'].forEach(function(p){if(TAB===p||
 try{var t0=sessionStorage.getItem('tab');if(t0&&t0!=='ahora')tab(t0)}catch(e){}
 ayudaInstalar();}
 </script></body></html>`;
-return [{ json: { ct: 'text/html; charset=utf-8', body: (typeof cbPanelResto_ === 'function' ? cbPanelResto_ : function (h) { return h; })((typeof fePanelResto_ === 'function' ? fePanelResto_ : function (h) { return h; })(typeof PP_panel_ === 'function' ? (typeof rpPanel_ === 'function' ? rpPanel_(PP_panel_(html, V, L), V, L) : PP_panel_(html, V, L)) : html, V, L), V, L) } }];
+return [{ json: { ct: 'text/html; charset=utf-8', body: (typeof mpPanelResto_ === 'function' ? mpPanelResto_ : function (h) { return h; })((typeof cbPanelResto_ === 'function' ? cbPanelResto_ : function (h) { return h; })((typeof fePanelResto_ === 'function' ? fePanelResto_ : function (h) { return h; })(typeof PP_panel_ === 'function' ? (typeof rpPanel_ === 'function' ? rpPanel_(PP_panel_(html, V, L), V, L) : PP_panel_(html, V, L)) : html, V, L), V, L), V, L) } }];
 
 }
 function N_aviso_cliente($, $input, DateTime) {
@@ -17195,6 +17695,9 @@ function hoJs_() {
 //    precio noche y precio finde. Escribe en la pestaña Servicios, en las mismas columnas que se usaban a mano.
 // 2. Packs de sesiones (pestaña Packs, si el local la tiene).
 // 3. Seña y consentimiento (Configuración: sena_alias, sena_link, sena_minutos, sena_auto, sena_desde_min, consentimiento_texto).
+// 4. Promos de la semana (10/12, pedido de Facu: "unificamos todo en el panel"): pestaña Promos (Promo, Días, Detalle, Activa),
+//    se crea sola con la primera promo. Las muestra la portada de la página (Portada.gs › ptDatos_). Acciones panel_sv_promo*
+//    (no las lee el motor del Worker: van directo a Apps Script).
 // Sin ganchos propios: lo llaman Horarios.gs (hoManejar_ con acciones panel_sv_* y hoUi_ para la interfaz).
 // ─────────────────────────────────────────────────────────────
 
@@ -17207,10 +17710,12 @@ const SV_SENA = [
   ['sena_desde_min', 'Seña solo para servicios de (minutos o más)', 6],
   ['consentimiento_texto', 'Texto del consentimiento', 1500]
 ];
-const SV_QUE = { panel_sv_guardar: 'Servicio', panel_sv_borrar: 'Borró un servicio', panel_sv_pack: 'Pack', panel_sv_pack_borrar: 'Borró un pack', panel_sv_sena: 'Seña y consentimiento' };
+const SV_PROMO_COLS = ['Promo', 'Días', 'Detalle', 'Activa'];
+const SV_DIAS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+const SV_QUE = { panel_sv_promo: 'Promo', panel_sv_promo_borrar: 'Borró una promo', panel_sv_guardar: 'Servicio', panel_sv_borrar: 'Borró un servicio', panel_sv_pack: 'Pack', panel_sv_pack_borrar: 'Borró un pack', panel_sv_sena: 'Seña y consentimiento' };
 
 function svAccion_(accion, b, ss, D, lock) {
-  try { if (typeof CJ_LEE === 'object') CJ_LEE.panel_sv_ver = 1; if (typeof CJ_QUE === 'object') Object.keys(SV_QUE).forEach(k => { CJ_QUE[k] = SV_QUE[k]; }); } catch (e) {}
+  try { if (typeof CJ_LEE === 'object') { CJ_LEE.panel_sv_ver = 1; CJ_LEE.panel_sv_promos = 1; } if (typeof CJ_QUE === 'object') Object.keys(SV_QUE).forEach(k => { CJ_QUE[k] = SV_QUE[k]; }); } catch (e) {}
   switch (accion) {
     case 'panel_sv_ver': return svVer_(ss, D);
     case 'panel_sv_guardar': return lock(() => svGuardar_(ss, D, b));
@@ -17218,6 +17723,9 @@ function svAccion_(accion, b, ss, D, lock) {
     case 'panel_sv_pack': return lock(() => svPack_(ss, b));
     case 'panel_sv_pack_borrar': return lock(() => svPackBorrar_(ss, b));
     case 'panel_sv_sena': return lock(() => svSena_(ss, D, b));
+    case 'panel_sv_promos': return { ok: true, promos: svPromos_(ss) };
+    case 'panel_sv_promo': return lock(() => svPromo_(ss, b));
+    case 'panel_sv_promo_borrar': return lock(() => svPromoBorrar_(ss, b));
   }
   return { ok: false, error: 'Acción desconocida.' };
 }
@@ -17322,6 +17830,48 @@ function svPackBorrar_(ss, b) {
   return { ok: true };
 }
 
+// ── Promos de la semana (pestaña Promos) ──
+function svPromos_(ss) {
+  if (!ss.getSheetByName('Promos')) return [];
+  return nlLeer_(ss, 'Promos').filter(r => String(r.Promo || '').trim()).map(r => ({ fila: r.row_number, promo: String(r.Promo).trim(),
+    dias: String(r['Días'] || '').trim() || 'Todos', det: String(r.Detalle || ''), activa: r.Activa === '' || r.Activa === undefined ? true : svSi_(r.Activa) }));
+}
+// "Lun, Mar" / "Todos": solo días conocidos, en orden.
+function svDias_(v) {
+  const nd = x => String(x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').slice(0, 3);
+  const p = String(v || '').split(/[\s,;]+/).map(nd).filter(Boolean);
+  if (!p.length || p.indexOf('tod') >= 0) return 'Todos';
+  const d = SV_DIAS.filter(x => p.indexOf(nd(x)) >= 0);
+  return !d.length || d.length === 7 ? 'Todos' : d.join(', ');
+}
+function svPromoHoja_(ss) {
+  let sh = ss.getSheetByName('Promos');
+  if (sh) return sh;
+  if (typeof ppHoja_ === 'function') return ppHoja_(ss, 'Promos', SV_PROMO_COLS, 'Promos de la semana. Las carga el panel (Servicios) y salen en la página. Días: Todos o Lun, Mar…');
+  sh = ss.insertSheet('Promos'); sh.getRange(1, 1).setValue('Promos').setFontWeight('bold');
+  sh.getRange(3, 1, 1, SV_PROMO_COLS.length).setValues([SV_PROMO_COLS]).setFontWeight('bold'); sh.setFrozenRows(3);
+  return sh;
+}
+function svPromoCache_(b) { try { if (b.slug) CacheService.getScriptCache().remove('pt_' + String(b.slug)); } catch (e) {} }
+function svPromo_(ss, b) {
+  const promo = hoTxt_(b.promo, 70); if (!promo) return { ok: false, error: 'Escribí la promo. Ej.: 2x1 en corte de barba.' };
+  const sh = svPromoHoja_(ss), h = nlEncabezados_(sh), filas = nlLeer_(ss, 'Promos');
+  let actual = null;
+  if (b.fila) { actual = filas.find(r => r.row_number === +b.fila); if (!actual || String(actual.Promo || '').trim() !== hoTxt_(b.original, 70)) return { ok: false, error: 'La lista cambió. Actualizá y probá de nuevo.' }; }
+  else if (filas.filter(r => String(r.Promo || '').trim()).length >= 12) return { ok: false, error: 'Llegaste a 12 promos. Borrá alguna vieja antes de sumar otra.' };
+  const obj = { Promo: promo, 'Días': svDias_(b.dias), Detalle: hoTxt_(b.det, 90), Activa: filas.length ? hoBool_(filas, 'Activa', b.activa !== false) : (b.activa !== false ? 'Sí' : 'No') };
+  if (actual) nlEscribirFila_(sh, h, actual.row_number, obj); else nlAgregar_(ss, 'Promos', obj, 'Promo');
+  svPromoCache_(b);
+  return { ok: true };
+}
+function svPromoBorrar_(ss, b) {
+  const sh = ss.getSheetByName('Promos'), r = sh ? nlLeer_(ss, 'Promos').find(x => x.row_number === +b.fila) : null;
+  if (!r || String(r.Promo || '').trim() !== hoTxt_(b.original, 70)) return { ok: false, error: 'La lista cambió. Actualizá y probá de nuevo.' };
+  sh.deleteRow(r.row_number);
+  svPromoCache_(b);
+  return { ok: true };
+}
+
 // ── Seña y consentimiento (Configuración) ──
 function svSena_(ss, D, b) {
   const out = {};
@@ -17395,13 +17945,47 @@ function svJs_() {
         (V.cols.cons ? '<label style="display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--hm);font-weight:600">Texto del consentimiento (vacío = texto general)<textarea id="sv-z-consentimiento_texto" rows="3" maxlength="1500">' + esc(Z.consentimiento_texto) + '</textarea></label>' : '') +
         '<div class="ho-pie"><button class="ho-btn" type="button" id="sv-z-ok">Guardar</button><span class="ho-err" id="sv-z-err"></span></div></div></div>';
     }
+    h += '<h2>Promos de la semana <button class="ho-btn sec" type="button" id="sv-pr-n" disabled>+ Nueva promo</button></h2><p class="ho-ay">Salen en tu página, debajo de los botones, con el día de cada una. Pausala cuando no corra.</p><div id="sv-prs"><div class="ho-vac">Cargando promos…</div></div>';
     sec.innerHTML = h;
+    cargarPromos();
     qa('.ho-card[data-s]', sec).forEach(function (el) { var s = V.servicios[+el.dataset.s]; q('.ho-cab', el).onclick = function () { if (!q('.ho-body', el).innerHTML) formServ(el, s); el.classList.toggle('ab'); S.abiertos[s.nombre] = el.classList.contains('ab'); }; if (S.abiertos[s.nombre]) { formServ(el, s); el.classList.add('ab'); } });
     q('#sv-nuevo').onclick = function () { var d = nuevaCard('#sv-lista', V.cancha ? 'Tipo de turno nuevo' : 'Servicio nuevo'); formServ(d, { nuevo: true, nombre: '', cat: '', desc: '', dur: V.cancha ? 60 : 30, precio: '', desde: false, profes: 'Todos', online: true, disp: true, volver: '', ficha: '', antes: '', cuidados: '', sena: '', cons: false, dep: '', pn: '', pf: '' }); this.disabled = true; };
     if (V.packs) { qa('.ho-card[data-p]', sec).forEach(function (el) { var p = V.packs[+el.dataset.p]; q('.ho-cab', el).onclick = function () { if (!q('.ho-body', el).innerHTML) formPack(el, p); el.classList.toggle('ab'); }; });
       q('#sv-pk-n').onclick = function () { var d = nuevaCard('#sv-pks', 'Pack nuevo'); formPack(d, { nuevo: true, pack: '', servicio: '', sesiones: 4, precio: '', vence: 90, desc: '', activo: true }); this.disabled = true; }; }
     if (V.sena) q('#sv-z-ok').onclick = function () { var b = this, o = { accion: 'panel_sv_sena' }; qa('[id^="sv-z-"]', sec).forEach(function (i) { if (i.tagName !== 'BUTTON' && i.tagName !== 'SPAN') o[i.id.slice(5)] = i.value; });
       b.disabled = true; q('#sv-z-err').textContent = ''; api(o).then(function (r) { b.disabled = false; q('#sv-z-err').innerHTML = r.ok ? '<span class="ho-okm">Guardado</span>' : esc(r.error); }).catch(function () { b.disabled = false; q('#sv-z-err').textContent = 'Sin conexión.'; }); };
+  }
+  // ── Promos de la semana ──
+  var DIAS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+  function diasTxt(d) { if (!d || /todos/i.test(d)) return 'Todos los días'; var p = d.split(/\s*,\s*/); if (p.length === 5 && p[0] === 'Lun' && p[4] === 'Vie') return 'Lun a Vie'; if (p.length === 2 && p[0] === 'Sáb' && p[1] === 'Dom') return 'Fin de semana'; return p.length > 1 ? p.slice(0, -1).join(', ') + ' y ' + p[p.length - 1] : p[0]; }
+  function cargarPromos() {
+    api({ accion: 'panel_sv_promos' }).then(function (r) { var l = q('#sv-prs', sec); if (!l) return; if (!r.ok) { l.innerHTML = '<div class="ho-err">' + esc(r.error) + '</div>'; return; } S.promos = r.promos || []; pintarPromos(); })
+      .catch(function () { var l = q('#sv-prs', sec); if (l) l.innerHTML = '<div class="ho-err">No pudimos cargar las promos.</div>'; });
+  }
+  function pintarPromos() {
+    var l = q('#sv-prs', sec), P = S.promos; if (!l) return;
+    l.innerHTML = P.length ? P.map(function (p, i) { return '<div class="ho-card" data-pr="' + i + '"><div class="ho-cab"><div class="q"><b>' + esc(p.promo) + '</b>' + (!p.activa ? '<span class="ho-tag">Pausada</span>' : '') +
+      '<small>' + esc(diasTxt(p.dias)) + (p.det ? ' · ' + esc(p.det) : '') + '</small></div><span class="fl">›</span></div><div class="ho-body"></div></div>'; }).join('') : '<div class="ho-vac">Todavía no hay promos. Ej.: "Martes: 2x1 en perfilado de cejas".</div>';
+    qa('.ho-card[data-pr]', l).forEach(function (el) { var p = P[+el.dataset.pr]; q('.ho-cab', el).onclick = function () { if (!q('.ho-body', el).innerHTML) formPromo(el, p); el.classList.toggle('ab'); }; });
+    var n = q('#sv-pr-n', sec); n.disabled = false; n.onclick = function () { var d = nuevaCard('#sv-prs', 'Promo nueva'); formPromo(d, { nuevo: true, promo: '', dias: 'Todos', det: '', activa: true }); this.disabled = true; };
+  }
+  function formPromo(el, p) {
+    var bd = q('.ho-body', el), todos = !p.dias || /todos/i.test(p.dias), sel = todos ? [] : p.dias.split(/\s*,\s*/);
+    bd.innerHTML = '<div class="ho-f">' + campo('Promo', 'promo', p.promo, ' maxlength="70" placeholder="Ej.: 2x1 en perfilado de cejas"') + campo('Detalle (opcional)', 'det', p.det, ' maxlength="90" placeholder="Ej.: de 10 a 14 h, con turno"') + '</div>' +
+      '<div style="margin-bottom:10px"><div style="font-size:12.5px;color:var(--hm);font-weight:600;margin-bottom:6px">Qué días</div><div class="ho-chips" data-di><button type="button" data-v="Todos"' + (todos ? ' class="on"' : '') + '>Todos los días</button>' +
+      DIAS.map(function (d) { return '<button type="button" data-v="' + d + '"' + (sel.indexOf(d) >= 0 ? ' class="on"' : '') + '>' + d + '</button>'; }).join('') + '</div></div>' +
+      ck('Activa (se muestra en la página)', 'activa', p.activa) +
+      '<div class="ho-pie"><button class="ho-btn" type="button" data-ok>Guardar</button>' + (p.nuevo ? '<button class="ho-btn sec" type="button" data-cancel>Cancelar</button>' : '<button class="ho-btn sec" type="button" data-borrar>Borrar</button>') + '<span class="ho-err"></span></div>';
+    var di = q('[data-di]', bd), err = q('.ho-err', bd), v = function (k) { var i = q('[data-k="' + k + '"]', bd); return i.type === 'checkbox' ? i.checked : i.value; };
+    qa('button', di).forEach(function (b) { b.onclick = function () { if (b.dataset.v === 'Todos') { qa('button', di).forEach(function (x) { x.classList.toggle('on', x === b); }); return; }
+      b.classList.toggle('on'); var alguno = qa('button.on', di).some(function (x) { return x.dataset.v !== 'Todos'; }); q('[data-v="Todos"]', di).classList.toggle('on', !alguno); }; });
+    function listo() { cargarPromos(); try { var u = (window.NL_BORDE || '') + '/_n/refrescar?l=' + encodeURIComponent(C.slug); fetch(u); fetch(u + '&t=local'); } catch (z) {} }
+    q('[data-ok]', bd).onclick = function () { var b = this, ds = qa('button.on', di).map(function (x) { return x.dataset.v; }).filter(function (x) { return x !== 'Todos'; });
+      b.disabled = true; err.textContent = '';
+      api({ accion: 'panel_sv_promo', fila: p.fila || '', original: p.promo, promo: v('promo'), det: v('det'), dias: ds.length ? ds.join(', ') : 'Todos', activa: v('activa') }).then(function (r) {
+        b.disabled = false; if (!r.ok) { err.textContent = r.error; return; } aviso('Promo guardada. En unos minutos se ve en tu página.'); listo(); }).catch(function () { b.disabled = false; err.textContent = 'Sin conexión.'; }); };
+    var ca = q('[data-cancel]', bd); if (ca) ca.onclick = function () { el.remove(); q('#sv-pr-n').disabled = false; };
+    var bo = q('[data-borrar]', bd); if (bo) bo.onclick = function () { dos(bo, '¿Borrar seguro?', function () { api({ accion: 'panel_sv_promo_borrar', fila: p.fila, original: p.promo }).then(function (r) { if (!r.ok) { bo.disabled = false; bo.textContent = 'Borrar'; err.textContent = r.error; return; } listo(); }).catch(function () { bo.disabled = false; }); }); };
   }
   function nuevaCard(lista, tit) { var d = document.createElement('div'); d.className = 'ho-card ho-nuevo ab'; d.innerHTML = '<div class="ho-cab"><div class="q"><b>' + esc(tit) + '</b></div></div><div class="ho-body"></div>'; var l = q(lista, sec); l.insertBefore(d, l.firstChild); return d; }
   function campo(t, k, v, extra) { return '<label>' + esc(t) + '<input data-k="' + k + '" value="' + esc(v == null ? '' : v) + '"' + (extra || '') + '></label>'; }
@@ -21029,15 +21613,11 @@ function apMpLink_(ss, D, T, L, c, cobroId) {
   const monto = apDebe_(cb, c, hoy); if (!monto) return { ok: false, error: 'No hay nada para pagar.' };
   const tok = mpToken_(slug); if (!tok) return { ok: false, error: 'Mercado Pago no está conectado.' };
   const api = String(L.api || nlProp_('API_URL') || ScriptApp.getService().getUrl()), base = L.pub ? nlLinkLocal_(L.pub, slug, '') : '';
-  const pref = { items: [{ title: ('Alquiler ' + aqMesTxt_(cb.mes) + ' · ' + c.dir).slice(0, 120), quantity: 1, unit_price: monto, currency_id: 'ARS' }],
-    external_reference: slug + '|aq|' + cb.id, notification_url: api + (api.indexOf('?') < 0 ? '?' : '&') + 'ml=mpc&l=' + encodeURIComponent(slug), binary_mode: true,
-    statement_descriptor: String(D.cfg.nombre_local || '').normalize('NFD').replace(/[^A-Za-z0-9 ]/g, '').slice(0, 22) || undefined,
-    metadata: { nodelico: slug, cobro_alquiler: cb.id }, expires: true, expiration_date_from: mpFechaIso_(Date.now() - 6e4), expiration_date_to: mpFechaIso_(Date.now() + 3 * 864e5) };
-  if (base) { const v = base.split('#')[0] + '#inquilino'; pref.back_urls = { success: v, pending: v, failure: v }; pref.auto_return = 'approved'; }
-  const r = mpFetch_(tok, 'post', '/checkout/preferences', pref, 'aq-' + cb.id + '-' + monto + '-' + hoy);
-  if (r.c >= 300) return { ok: false, error: 'Mercado Pago no armó el cobro. Probá de nuevo en un momento.' };
-  const link = String((mpPrueba_(tok) && r.j.sandbox_init_point) || r.j.init_point || '');
-  if (!link) return { ok: false, error: 'Mercado Pago no devolvió el link.' };
+  const o = mpOrdenOnline_(tok, { ref: mpRef_(slug, 'aq', cb.id), items: [{ title: ('Alquiler ' + aqMesTxt_(cb.mes) + ' · ' + c.dir).slice(0, 120), quantity: 1, unit_price: monto }],
+    minutos: 3 * 1440, descripcion: String(D.cfg.nombre_local || '').slice(0, 60) + ' · Alquiler ' + aqMesTxt_(cb.mes), volver: base ? base.split('#')[0] + '#inquilino' : '', idem: 'aq-' + cb.id + '-' + monto + '-' + hoy });
+  if (!o.ok) return { ok: false, error: o.error };
+  const link = o.link;
+  CacheService.getScriptCache().put('mpord_' + o.id, slug, 21600);
   const P = apMpPend_(slug); P[cb.id] = Date.now(); apMpPendGuardar_(slug, P);
   return { ok: true, link, monto };
 }
@@ -21051,8 +21631,11 @@ function apMpRevisarPend_(ss, D, slug, conId) {
   ids.slice(0, 8).forEach(id => {
     if (Date.now() - P[id] > 20 * 864e5) { delete P[id]; cambio = true; return; }
     if (cache.get('apmp_' + slug + id)) return; cache.put('apmp_' + slug + id, '1', 60);
-    const r = mpFetch_(tok, 'get', '/v1/payments/search?sort=date_created&criteria=desc&limit=5&external_reference=' + encodeURIComponent(slug + '|aq|' + id));
-    const pago = ((r.j && r.j.results) || []).filter(p => p.status === 'approved')[0];
+    let pago = mpBuscarOrdenes_(tok, mpRef_(slug, 'aq', id)).map(mpPagoDeOrden_).filter(p => p && p.status === 'approved')[0];
+    if (!pago) { // links armados antes de pasar a Orders
+      const r = mpFetch_(tok, 'get', '/v1/payments/search?sort=date_created&criteria=desc&limit=5&external_reference=' + encodeURIComponent(slug + '|aq|' + id));
+      pago = ((r.j && r.j.results) || []).filter(p => p.status === 'approved')[0];
+    }
     if (pago) { apMpPago_(ss, slug, id, pago); delete P[id]; cambio = true; }
   });
   if (cambio) apMpPendGuardar_(slug, P);

@@ -172,6 +172,7 @@ function mlTokenMp_(slug) { return nlProp_('MP_TOKEN_' + slug); }
 // Devuelve el link de pago o '' si el local no cobra con Mercado Pago.
 function mlLinkPago_(R, cfg, id, total, detalle) {
   if (!tuSi_(cfg.mp_cobro) || !(total > 0)) return '';
+  if (typeof mpLinkPedido_ === 'function') return mpLinkPedido_(R.slug, cfg, id, total, detalle); // Cobros_MP.gs (API de Orders)
   const token = mlTokenMp_(R.slug); if (!token) { console.log('MP sin token para ' + R.slug); return ''; }
   const api = nlProp_('API_URL') || ScriptApp.getService().getUrl();
   const body = {
