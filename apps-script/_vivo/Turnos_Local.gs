@@ -56,14 +56,14 @@ function tuPlata_(n) { return '$' + String(Math.round(+n || 0)).replace(/\B(?=(\
 
 // ── Lectura de la planilla ──
 function tuDatos_(ss) {
-  const cfg = {};
-  nlLeer_(ss, 'Configuración').forEach(r => { if (r.Clave) cfg[r.Clave] = r.Valor; });
-  const profes = nlLeer_(ss, 'Profesionales').filter(r => r.Profesional && tuSi_(r.Activo)).map(r => ({
+  const cfg = {}, F = typeof nlLeerVarias_ === 'function' ? nlLeerVarias_(ss, ['Configuración', 'Profesionales', 'Servicios']) : null; // Lectura_Rapida.gs: las tres en un pedido
+  (F ? F['Configuración'] : nlLeer_(ss, 'Configuración')).forEach(r => { if (r.Clave) cfg[r.Clave] = r.Valor; });
+  const profes = (F ? F.Profesionales : nlLeer_(ss, 'Profesionales')).filter(r => r.Profesional && tuSi_(r.Activo)).map(r => ({
     nombre: String(r.Profesional).trim(), esp: r.Especialidad || '', dias: TU_DIAS.map(d => d ? tuRangos_(r[d]) : [])
   }));
   const todos = profes.map(p => p.nombre);
   const sinDeducir = /barber|cancha|complejo|p[aá]del|f[uú]tbol/i.test(String(cfg.tipo_negocio || '')); // en barberías y canchas "Todos" es todos
-  const servicios = nlLeer_(ss, 'Servicios').filter(r => r.Servicio && tuSi_(r.Disponible)).map(r => {
+  const servicios = (F ? F.Servicios : nlLeer_(ss, 'Servicios')).filter(r => r.Servicio && tuSi_(r.Disponible)).map(r => {
     const lista = String(r.Profesionales || '').split(/[,;]/).map(s => s.trim()).filter(Boolean);
     let quienes = !lista.length || lista.some(s => /^todos$/i.test(s)) ? (sinDeducir ? todos : tuQuienesPorEspecialidad_({ nombre: String(r.Servicio), cat: r['Categoría'] || '', desc: r['Descripción'] || '' }, profes)) : lista.filter(n => todos.indexOf(n) >= 0);
     if (!quienes.length) quienes = todos;

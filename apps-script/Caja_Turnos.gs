@@ -38,7 +38,11 @@ const CJ_AYUDA = {
 const CJ_NO = { ok: false, error: 'Tu acceso no incluye esto. Pedíselo a quien administra el local.' };
 // Acciones del panel que solo leen (no van al historial).
 const CJ_LEE = { panel_agenda: 1, panel_clientes: 1, panel_numeros: 1, panel_ficha: 1, panel_tecnica: 1, panel_bot: 1, panel_cj_dia: 1, panel_cj_productos: 1,
-  panel_cj_equipo: 1, panel_cj_historial: 1, panel_cl_semana: 1, panel_cl_alumnos: 1, panel_cl_alumno: 1 };
+  panel_cj_equipo: 1, panel_cj_historial: 1, panel_cl_semana: 1, panel_cl_alumnos: 1, panel_cl_alumno: 1,
+  // Lecturas de los otros rubros (los paneles las piden seguido: no van al historial y ahorran una escritura por pedido)
+  panel_aq_todo: 1, panel_aq_ficha: 1, panel_aq_ev_ver: 1, panel_aq_servicios: 1, panel_aq_comprobante: 1, panel_ap_actas: 1, panel_ap_acta: 1, panel_ap_duenios: 1,
+  panel_ap_facturas: 1, panel_ap_vencimientos: 1, panel_ap_indice: 1, panel_ca_caja: 1, panel_ca_fijos: 1, panel_cl_cobros: 1, panel_cl_numeros: 1, panel_gc_ver: 1,
+  panel_ho_ver: 1, panel_ho_clases: 1, panel_lv_tablero: 1, panel_mp_ver: 1, panel_sv_ver: 1 };
 
 // ── Utilidades ──
 function cjAhoraHm_() { return Utilities.formatDate(new Date(), NL_TZ, 'HH:mm'); }
