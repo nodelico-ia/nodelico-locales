@@ -81,3 +81,7 @@ ok(out.includes('id="rvm-css"') && out.includes('rvmCliente_') && (out.match(/<\
 ok(ctx.rvmPagina_(pag, { l: 'la-esquina', m: '3' }) === pag, 'en la mesa (QR de mesa) no se muestra');
 ok(ctx.rvmPagina_(pag, { l: 'la-esquina' }) === pag, 'apagado: no se muestra');
 console.log('Reserva_Mesa: ' + n + ' pruebas OK');
+// El código inyectado tiene que quedar entero (String.replace con "$'" lo rompía).
+const js = out.match(/<script>\(function rvmCliente_[\s\S]*?\)\(\);<\/script><\/body>/);
+assert.ok(js, 'script completo'); new Function(js[0].replace(/^<script>|<\/script><\/body>$/g, ''));
+console.log('Reserva_Mesa: código inyectado OK');

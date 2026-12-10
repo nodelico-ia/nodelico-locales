@@ -246,10 +246,11 @@ function rvmInyectar_(html) {
   var fila = '<a class="row" href="#reservar"><span class="ic">' + ico + '</span><span class="rt"><b>Reservar mesa</b><small>Elegí tu mesa en el plano del local</small></span><span class="go">›</span></a>';
   var m = html.match(/<div class="panel">(<div class="aviso">[\s\S]*?<\/div>)?/);
   if (!m) return html;
-  html = html.replace(m[0], m[0] + fila);
-  var css = '<style id="rvm-css">' + RVM_CSS_ + '</style>';
-  html = html.replace(/<\/head>/i, css + '</head>');
-  return html.replace(/<\/body>(?![\s\S]*<\/body>)/, '<script>(' + rvmCliente_.toString() + ')();</script></body>');
+  // Ojo: reemplazos con función (el código tiene "$'" y String.replace lo tomaría como patrón).
+  html = html.replace(m[0], function () { return m[0] + fila; });
+  var css = '<style id="rvm-css">' + RVM_CSS_ + '</style>', js = '<script>(' + rvmCliente_.toString() + ')();</script>';
+  html = html.replace(/<\/head>/i, function () { return css + '</head>'; });
+  return html.replace(/<\/body>(?![\s\S]*<\/body>)/, function () { return js + '</body>'; });
 }
 
 var RVM_CSS_ = [
@@ -456,8 +457,8 @@ function rvmCliente_() {
     }
     var h = cabecera(resumen()) + '<div class="rv-w"><div class="rv-h2">Elegí tu mesa</div><p class="rv-sub">' + (libres.length ? 'Tocá una de las mesas disponibles para ' + S.per + '.' : 'No quedan mesas para elegir a esa hora, pero el local te guarda lugar igual.') + '</p>';
     if (sects.length > 1) h += '<div class="rv-sects">' + sects.map(function (s) {
-      var n = libres.filter(function (x) { return x.sector === s; }).length;
-      return '<button class="rv-sec' + (s === S.sect ? ' on' : '') + '" data-s="' + e(s) + '">' + e(s) + '<small>' + (n ? n + (n === 1 ? ' libre' : ' libres') : 'sin lugar') + '</small></button>';
+      var n = libres.filter(function (x) { return x.sector === s; }).length, rs = mesas().some(function (x) { return x.sector === s && x.reservable; });
+      return '<button class="rv-sec' + (s === S.sect ? ' on' : '') + '" data-s="' + e(s) + '">' + e(s) + '<small>' + (n ? n + (n === 1 ? ' libre' : ' libres') : rs ? 'sin lugar' : 'sin reserva') + '</small></button>';
     }).join('') + '</div>';
     h += '<div class="rv-piso" id="rv-piso"><div class="rv-lz" id="rv-lz"></div></div>';
     h += '<div class="rv-ley"><span><i style="background:#fff;border:1.5px solid var(--acc)"></i>Disponible</span><span><i style="background:var(--acc)"></i>Tu mesa</span><span><i style="background:#EEE9E3;border:1.5px solid #E2DAD0"></i>Reservada</span><span><i style="background:#F7F4F0;border:1.5px dashed #D9D0C5"></i>Otra capacidad</span></div>';
@@ -520,13 +521,13 @@ function rvmCliente_() {
     if (x.tipo === 'Planta') return '<div class="rv-it rv-planta" style="' + st + '"></div>';
     if (x.tipo === 'Pared') return '<div class="rv-it rv-pared" style="' + st + '"></div>';
     if (x.tipo === 'Ventana') return '<div class="rv-it rv-ven' + (x.h > x.w ? ' v' : '') + '" style="' + st + '" title="Ventana"></div>';
-    if (x.tipo === 'Baño') return '<div class="rv-it rv-bano" style="' + st + ';font-size:' + fs + 'px">' + (Math.min(W, H) > 34 ? '<svg viewBox="0 0 24 24" width="' + Math.round(Math.min(22, 20 * s + 4)) + '" height="' + Math.round(Math.min(22, 20 * s + 4)) + '" aria-hidden="true"><circle cx="7" cy="4.5" r="2"/><path d="M5 8h4l1 7H8.5v6h-3v-6H4z"/><circle cx="17" cy="4.5" r="2"/><path d="M15 8h4l2 8h-2.5v5h-3v-5H13z"/></svg>' : '') + (W > 60 && H > 44 ? '<span>' + e(x.texto || 'Baños') + '</span>' : '') + '</div>';
+    if (x.tipo === 'Baño') return '<div class="rv-it rv-bano" style="' + st + ';font-size:' + fs + 'px">' + (Math.min(W, H) > 34 ? '<svg viewBox="0 0 24 24" width="' + Math.round(Math.min(22, 20 * s + 4)) + '" height="' + Math.round(Math.min(22, 20 * s + 4)) + '" aria-hidden="true"><circle cx="7" cy="4.5" r="2"/><path d="M5 8h4l1 7H8.5v6h-3v-6H4z"/><circle cx="17" cy="4.5" r="2"/><path d="M15 8h4l2 8h-2.5v5h-3v-5H13z"/></svg>' : '') + (W > 46 && H > 38 ? '<span>' + e(x.texto || 'Baños') + '</span>' : '') + '</div>';
     if (x.tipo === 'Zona') return '<div class="rv-it rv-zona" style="' + st + ';font-size:' + fs + 'px">' + e(x.texto || '') + '</div>';
-    if (x.tipo === 'Puerta') return '<div class="rv-it rv-puerta" style="' + st + '">' + puerta(x, W, H) + (x.texto && Math.max(W, H) >= 50 ? '<span class="tx"' + (x.giro % 180 ? ' style="writing-mode:vertical-rl"' : '') + '>' + e(x.texto) + '</span>' : '') + '</div>';
+    if (x.tipo === 'Puerta') return '<div class="rv-it rv-puerta" style="' + st + '">' + puerta(x, W, H) + (x.texto && Math.max(W, H) >= 36 ? '<span class="tx"' + (x.giro % 180 ? ' style="writing-mode:vertical-rl"' : '') + '>' + e(x.texto) + '</span>' : '') + '</div>';
     if (x.tipo === 'Barra') {
       var n = x.lugares || 0, ban = '', hor = x.w >= x.h, tb = Math.max(9, 15 * s);
       for (var j = 0; j < n; j++) { var f = (j + .5) / n; ban += '<span class="ban" style="width:' + tb + 'px;height:' + tb + 'px;' + (hor ? 'left:' + (f * W - tb / 2) + 'px;bottom:' + (-tb - 6 * s) + 'px' : 'top:' + (f * H - tb / 2) + 'px;right:' + (-tb - 6 * s) + 'px') + '"></span>'; }
-      return '<div class="rv-it rv-barra" style="' + st + ';font-size:' + fs + 'px">' + (W > 80 && H > 24 ? e(x.texto || 'Barra') : '') + ban + '</div>';
+      return '<div class="rv-it rv-barra" style="' + st + ';font-size:' + fs + 'px">' + (W > 70 && H > 16 ? e(x.texto || 'Barra') : '') + ban + '</div>';
     }
     if (x.tipo !== 'Mesa') return '';
     var ok = apta(x), lib = ok && libre(x.mesa, S.dia, S.min), sel = S.mesa === x.mesa && lib;
