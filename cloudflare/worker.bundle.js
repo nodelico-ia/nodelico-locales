@@ -22737,7 +22737,7 @@ async function googleValores(env, id, hojas, crudo) {
 
 const MOTOR_ACCIONES = { panel_agenda: 1, panel_clientes: 1, panel_numeros: 1, panel_aq_todo: 1 };
 const MT_MUESTRA = 10;
-const ISO = { props: null, propsTs: 0, meta: new Map(), aprendido: new Map(), off: new Map(), pausa: 0 };
+const ISO = { estado: 'sin probar', props: null, propsTs: 0, meta: new Map(), aprendido: new Map(), off: new Map(), pausa: 0 };
 
 async function aAppsScript(api, cuerpo) {
   const r = await fetch(api, { method: 'POST', body: cuerpo, headers: { 'content-type': 'text/plain;charset=utf-8' }, redirect: 'follow' });
@@ -22807,7 +22807,7 @@ async function apiPanel(cuerpo, env, ctx, api) {
   if (acc && MOTOR_ACCIONES[acc] && slug && env.GOOGLE_SA && Date.now() > ISO.pausa) {
     try {
       const props = await propiedades(env);
-      if (!props) motivo = 'sin props';
+      if (!props) { motivo = 'sin props'; if (!(await marcaMotor('props', 60))) ctx.waitUntil(motorCron(env, api).catch(() => {})); }
       else if (await apagada(env, acc)) motivo = 'apagada';
       else {
         const P = { valores: props.valores || {}, secretas: props.secretas || [], secretos: env.TURNOS_SECRETO ? { TURNOS_SECRETO: env.TURNOS_SECRETO } : {} };
@@ -22840,15 +22840,38 @@ async function controlar(env, api, acc, cuerpo, texto) {
   if (n >= 3) { await env.PAGINAS.put('mt:off:' + acc, '1'); ISO.off.delete(acc); }
 }
 
+async function marcaMotor(nombre, segundos) {
+  const c = caches.default, req = new Request('https://motor.nodelico.com/marca/' + nombre);
+  if (await c.match(req)) return true;
+  await c.put(req, new Response('1', { headers: { 'cache-control': 'max-age=' + segundos } }));
+  return false;
+}
+// GET /_n/api: estado del motor (sin datos de las planillas ni secretos).
+async function motorEstado(env) {
+  const p = await env.PAGINAS.get('mt:props', { type: 'json' }).catch(() => null);
+  const e = await env.PAGINAS.get('mt:error').catch(() => null);
+  return { google_sa: !!env.GOOGLE_SA, turnos_secreto: !!env.TURNOS_SECRETO, propiedades: !!p, error: e || '', aislado: ISO.estado, huella: MOTOR_HUELLA };
+}
+
 // Cron: trae de Apps Script las Script Properties no secretas (y le pasa el mail de la cuenta de servicio para que comparta las planillas).
 async function motorCron(env, api) {
-  if (!env.GOOGLE_SA || !env.TURNOS_SECRETO) return;
+  try { await motorCronUna(env, api); ISO.estado = 'ok'; if (await env.PAGINAS.get('mt:error')) await env.PAGINAS.delete('mt:error'); }
+  catch (e) {
+    const m = String(e && e.paso || 'error'); ISO.estado = m; // solo el paso, nunca el mensaje (podría traer parte de una clave)
+    if ((await env.PAGINAS.get('mt:error')) !== m) await env.PAGINAS.put('mt:error', m, { expirationTtl: 86400 });
+    throw e;
+  }
+}
+const paso = (p, f) => Promise.resolve().then(f).catch(e => { const x = new Error(p); x.paso = p + (e && e.status ? ' ' + e.status : ''); throw x; });
+async function motorCronUna(env, api) {
+  if (!env.GOOGLE_SA || !env.TURNOS_SECRETO) { const x = new Error('faltan secretos'); x.paso = 'faltan secretos'; throw x; }
+  const cuenta = await paso('GOOGLE_SA no es el JSON de la clave', () => { const j = JSON.parse(env.GOOGLE_SA); if (!j.client_email || !j.private_key) throw new Error(); return j.client_email; });
+  await paso('Google no acepta la clave', () => googleToken(env));
   const ts = Date.now(), clave = await crypto.subtle.importKey('raw', new TextEncoder().encode(env.TURNOS_SECRETO), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   const firma = [...new Uint8Array(await crypto.subtle.sign('HMAC', clave, new TextEncoder().encode('mt_props|' + ts)))].map(x => x.toString(16).padStart(2, '0')).join('');
-  const cuenta = JSON.parse(env.GOOGLE_SA).client_email;
-  const r = await aAppsScript(api, JSON.stringify({ accion: 'mt_props', ts, firma, cuenta }));
-  const j = JSON.parse(r.texto);
-  if (!j.ok) throw new Error('mt_props ' + (j.error || r.status));
+  const r = await paso('Apps Script no responde', () => aAppsScript(api, JSON.stringify({ accion: 'mt_props', ts, firma, cuenta })));
+  const j = await paso('Apps Script devolvió algo raro', () => JSON.parse(r.texto));
+  if (!j.ok) { const x = new Error(); x.paso = j.error === 'firma' ? 'TURNOS_SECRETO no coincide con Apps Script' : 'mt_props ' + String(j.error || r.status).slice(0, 40); throw x; }
   const nuevo = JSON.stringify({ valores: j.valores, secretas: j.secretas });
   const viejo = await env.PAGINAS.get('mt:props');
   if (viejo !== nuevo) await env.PAGINAS.put('mt:props', nuevo); // solo si cambió (cupo de escrituras de KV)
@@ -23119,6 +23142,7 @@ export default {
     // 5) Lecturas del panel desde acá (motor/api.js); lo demás pasa a Apps Script.
     if (u.pathname === '/_n/api') {
       if (req.method === 'OPTIONS') return new Response(null, { headers: Object.assign({ 'access-control-allow-methods': 'POST', 'access-control-allow-headers': 'content-type' }, CORS) });
+      if (req.method === 'GET') return json(await motorEstado(env));
       if (req.method !== 'POST') return new Response('POST', { status: 405, headers: CORS });
       const cuerpo = await req.text();
       if (cuerpo.length > 200000) return new Response('grande', { status: 413, headers: CORS });
