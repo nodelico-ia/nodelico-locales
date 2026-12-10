@@ -33,5 +33,15 @@
   "Caja_Turnos.gs",
   "var PRO=CJC.rol==='Profesional',CJ={",
   "window.CJX=function(){return CJ};var PRO=CJC.rol==='Profesional',CJ={"
+ ],
+ [
+  "MiLocal_Ideas.gs",
+  "function mlLinkPago_(R, cfg, id, total, detalle) {\n  if (!tuSi_(cfg.mp_cobro) || !(total > 0)) return '';\n",
+  "function mlLinkPago_(R, cfg, id, total, detalle) {\n  if (!tuSi_(cfg.mp_cobro) || !(total > 0)) return '';\n  if (typeof mpLinkPedido_ === 'function') return mpLinkPedido_(R.slug, cfg, id, total, detalle); // Cobros_MP.gs (API de Orders)\n"
+ ],
+ [
+  "Pagina_Local.gs",
+  "body: (typeof cbPanelResto_ === 'function' ? cbPanelResto_ : function (h) { return h; })((typeof fePanelResto_ === 'function' ? fePanelResto_ : function (h) { return h; })(typeof PP_panel_ === 'function' ? (typeof rpPanel_ === 'function' ? rpPanel_(PP_panel_(html, V, L), V, L) : PP_panel_(html, V, L)) : html, V, L), V, L) } }];",
+  "body: (typeof mpPanelResto_ === 'function' ? mpPanelResto_ : function (h) { return h; })((typeof cbPanelResto_ === 'function' ? cbPanelResto_ : function (h) { return h; })((typeof fePanelResto_ === 'function' ? fePanelResto_ : function (h) { return h; })(typeof PP_panel_ === 'function' ? (typeof rpPanel_ === 'function' ? rpPanel_(PP_panel_(html, V, L), V, L) : PP_panel_(html, V, L)) : html, V, L), V, L), V, L) } }];"
  ]
 ]

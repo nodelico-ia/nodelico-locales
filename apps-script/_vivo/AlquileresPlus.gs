@@ -103,15 +103,11 @@ function apMpLink_(ss, D, T, L, c, cobroId) {
   const monto = apDebe_(cb, c, hoy); if (!monto) return { ok: false, error: 'No hay nada para pagar.' };
   const tok = mpToken_(slug); if (!tok) return { ok: false, error: 'Mercado Pago no está conectado.' };
   const api = String(L.api || nlProp_('API_URL') || ScriptApp.getService().getUrl()), base = L.pub ? nlLinkLocal_(L.pub, slug, '') : '';
-  const pref = { items: [{ title: ('Alquiler ' + aqMesTxt_(cb.mes) + ' · ' + c.dir).slice(0, 120), quantity: 1, unit_price: monto, currency_id: 'ARS' }],
-    external_reference: slug + '|aq|' + cb.id, notification_url: api + (api.indexOf('?') < 0 ? '?' : '&') + 'ml=mpc&l=' + encodeURIComponent(slug), binary_mode: true,
-    statement_descriptor: String(D.cfg.nombre_local || '').normalize('NFD').replace(/[^A-Za-z0-9 ]/g, '').slice(0, 22) || undefined,
-    metadata: { nodelico: slug, cobro_alquiler: cb.id }, expires: true, expiration_date_from: mpFechaIso_(Date.now() - 6e4), expiration_date_to: mpFechaIso_(Date.now() + 3 * 864e5) };
-  if (base) { const v = base.split('#')[0] + '#inquilino'; pref.back_urls = { success: v, pending: v, failure: v }; pref.auto_return = 'approved'; }
-  const r = mpFetch_(tok, 'post', '/checkout/preferences', pref, 'aq-' + cb.id + '-' + monto + '-' + hoy);
-  if (r.c >= 300) return { ok: false, error: 'Mercado Pago no armó el cobro. Probá de nuevo en un momento.' };
-  const link = String((mpPrueba_(tok) && r.j.sandbox_init_point) || r.j.init_point || '');
-  if (!link) return { ok: false, error: 'Mercado Pago no devolvió el link.' };
+  const o = mpOrdenOnline_(tok, { ref: mpRef_(slug, 'aq', cb.id), items: [{ title: ('Alquiler ' + aqMesTxt_(cb.mes) + ' · ' + c.dir).slice(0, 120), quantity: 1, unit_price: monto }],
+    minutos: 3 * 1440, descripcion: String(D.cfg.nombre_local || '').slice(0, 60) + ' · Alquiler ' + aqMesTxt_(cb.mes), volver: base ? base.split('#')[0] + '#inquilino' : '', idem: 'aq-' + cb.id + '-' + monto + '-' + hoy });
+  if (!o.ok) return { ok: false, error: o.error };
+  const link = o.link;
+  CacheService.getScriptCache().put('mpord_' + o.id, slug, 21600);
   const P = apMpPend_(slug); P[cb.id] = Date.now(); apMpPendGuardar_(slug, P);
   return { ok: true, link, monto };
 }
@@ -125,8 +121,11 @@ function apMpRevisarPend_(ss, D, slug, conId) {
   ids.slice(0, 8).forEach(id => {
     if (Date.now() - P[id] > 20 * 864e5) { delete P[id]; cambio = true; return; }
     if (cache.get('apmp_' + slug + id)) return; cache.put('apmp_' + slug + id, '1', 60);
-    const r = mpFetch_(tok, 'get', '/v1/payments/search?sort=date_created&criteria=desc&limit=5&external_reference=' + encodeURIComponent(slug + '|aq|' + id));
-    const pago = ((r.j && r.j.results) || []).filter(p => p.status === 'approved')[0];
+    let pago = mpBuscarOrdenes_(tok, mpRef_(slug, 'aq', id)).map(mpPagoDeOrden_).filter(p => p && p.status === 'approved')[0];
+    if (!pago) { // links armados antes de pasar a Orders
+      const r = mpFetch_(tok, 'get', '/v1/payments/search?sort=date_created&criteria=desc&limit=5&external_reference=' + encodeURIComponent(slug + '|aq|' + id));
+      pago = ((r.j && r.j.results) || []).filter(p => p.status === 'approved')[0];
+    }
     if (pago) { apMpPago_(ss, slug, id, pago); delete P[id]; cambio = true; }
   });
   if (cambio) apMpPendGuardar_(slug, P);

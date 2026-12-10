@@ -29,9 +29,9 @@ const L1 = libro('L1', {
 const ICL = [['2026-06-01', 33.27], ['2026-11-30', 37.5], ['2026-12-01', 37.6], [diasMas(-1), 38.07]];
 const IPC = [['2026-08-31', 1.7], ['2026-09-30', 1.9], ['2026-10-31', 2.2]];
 const props = {}, fetches = [];
-const ctx = crear([R('pruebas/horarios/stubs.js'), R('apps-script/Alquileres.gs'), R('apps-script/AlquileresPlus.gs'), R('apps-script/AlquileresMail.gs')], { L1 }, props);
+const ctx = crear([R('pruebas/horarios/stubs.js'), R('apps-script/Alquileres.gs'), R('apps-script/AlquileresPlus.gs'), R('apps-script/AlquileresMail.gs'), R('apps-script/Cobros_MP.gs')], { L1 }, props);
 const mpLlamadas = [];
-let pagoAprobado = null;
+let pagoAprobado = null, ordenPagada = null;
 Object.assign(ctx, {
   tuWa_: v => String(v || '').replace(/\D/g, ''), tuPlata_: n => '$' + String(Math.round(+n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'),
   tuCodigo_: s => 'h' + require('crypto').createHash('md5').update(s).digest('hex').slice(0, 10), tuE_: s => String(s || ''), nlAvisar_: () => {},
@@ -40,7 +40,8 @@ Object.assign(ctx, {
   UrlFetchApp: { fetch: (url) => { fetches.push(url); const id = +url.match(/monetarias\/(\d+)/)[1], S = id === 40 ? ICL : IPC;
     return { getResponseCode: () => 200, getContentText: () => JSON.stringify({ results: [{ idVariable: id, detalle: S.map(x => ({ fecha: x[0], valor: x[1] })).reverse() }] }) }; } },
   mpConectado_: s => s === 'admin-prueba', mpToken_: () => 'TEST-123', mpPrueba_: () => true, mpFechaIso_: ms => new Date(ms).toISOString(),
-  mpFetch_: (tok, met, ruta, body) => { mpLlamadas.push([met, ruta, body]); if (/preferences/.test(ruta)) return { c: 201, j: { init_point: 'https://mp/x', sandbox_init_point: 'https://mp/sandbox' } };
+  mpFetch_: (tok, met, ruta, body) => { mpLlamadas.push([met, ruta, body]); if (/\/v1\/orders$/.test(ruta)) return { c: 201, j: { id: 'ORD01TEST', checkout_url: 'https://mp/orden' } };
+    if (/\/v1\/orders\?/.test(ruta)) return { c: 200, j: { data: ordenPagada ? [ordenPagada] : [] } };
     return { c: 200, j: { results: pagoAprobado ? [pagoAprobado] : [] } }; },
   DriveApp: { getFileById: () => ({ getParents: () => ({ hasNext: () => false }), getBlob: () => ({ getBytes: () => [1, 2], getContentType: () => 'image/jpeg' }), setTrashed() {} }),
     getRootFolder: () => ({ getFoldersByName: () => ({ hasNext: () => false }), createFolder: () => ({ createFile: () => { const id = 'FOTO-' + (++nf); return { getId: () => id }; } }) }) },
@@ -68,11 +69,14 @@ t('Mercado Pago: link del cobro y pago aprobado con recibo', () => {
   const tk = ctx.aqTk_('admin-prueba', 'C01'), id = 'A-C01-' + mes;
   let r = run({ accion: 'aq_datos', c: 'C01', tk }).resp; assert(r.extra.mp); assert(r.extra.fin && r.extra.fin.dias === 80);
   assert(!run({ accion: 'aq_mp', c: 'C01', tk, id: 'A-C02-' + mes }).resp.ok, 'no el cobro de otro');
-  r = run({ accion: 'aq_mp', c: 'C01', tk, id }).resp; assert(r.ok); assert.strictEqual(r.link, 'https://mp/sandbox');
-  const pref = mpLlamadas.find(x => /preferences/.test(x[1]))[2]; assert.strictEqual(pref.external_reference, 'admin-prueba|aq|' + id); assert.strictEqual(pref.items[0].unit_price, 500000);
-  assert(/#inquilino$/.test(pref.back_urls.success));
+  r = run({ accion: 'aq_mp', c: 'C01', tk, id }).resp; assert(r.ok); assert.strictEqual(r.link, 'https://mp/orden');
+  const pref = mpLlamadas.find(x => /\/v1\/orders$/.test(x[1]))[2]; assert.strictEqual(pref.external_reference, 'admin-prueba__aq__' + id); assert.strictEqual(pref.items[0].unit_price, '500000.00');
+  assert.strictEqual(pref.total_amount, '500000.00'); assert.strictEqual(pref.type, 'online'); assert.strictEqual(pref.expiration_time, 'P3D');
+  assert(/#inquilino$/.test(pref.config.online.success_url));
   assert(JSON.parse(props.APMP_admin_prueba || props['APMP_admin-prueba'])[id]);
-  pagoAprobado = { id: 999, status: 'approved', transaction_amount: 500000, date_approved: hoy + 'T10:00:00' };
+  ordenPagada = { id: 'ORD01TEST', status: 'processed', status_detail: 'accredited', total_paid_amount: '500000.00', currency: 'ARS', external_reference: 'admin-prueba__aq__' + id, last_updated_date: hoy + 'T10:00:00Z',
+    transactions: { payments: [{ id: 'PAY01', reference_id: '999', status: 'processed', payment_method: { id: 'visa', type: 'credit_card', installments: 1 } }] } };
+  pagoAprobado = ctx.mpPagoDeOrden_(ordenPagada);
   r = run({ accion: 'aq_datos', c: 'C01', tk }).resp; assert.strictEqual(r.cobros[0].est, 'Pagado'); assert.strictEqual(r.cobros[0].recibo, 'R-00001');
   const cb = ctx.aqCobros_(ss).find(x => x.id === id); assert.strictEqual(cb.medio, 'Mercado Pago'); assert(/MP #999/.test(cb.notas));
   assert.deepStrictEqual(JSON.parse(props['APMP_admin-prueba']), {});
