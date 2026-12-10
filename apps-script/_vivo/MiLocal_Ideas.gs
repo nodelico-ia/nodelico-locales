@@ -172,6 +172,7 @@ function mlTokenMp_(slug) { return nlProp_('MP_TOKEN_' + slug); }
 // Devuelve el link de pago o '' si el local no cobra con Mercado Pago.
 function mlLinkPago_(R, cfg, id, total, detalle) {
   if (!tuSi_(cfg.mp_cobro) || !(total > 0)) return '';
+  if (typeof mpLinkPedido_ === 'function') return mpLinkPedido_(R.slug, cfg, id, total, detalle); // Cobros_MP.gs (API de Orders)
   const token = mlTokenMp_(R.slug); if (!token) { console.log('MP sin token para ' + R.slug); return ''; }
   const api = nlProp_('API_URL') || ScriptApp.getService().getUrl();
   const body = {
@@ -427,7 +428,8 @@ function wifiDemos() {
 //   zona           → barrio o ciudad que sale al lado del rubro (si no, se toma de la dirección).
 //   promos_semana  → promos para mostrar (una por línea o separadas con ;) con el formato
 //                    "Martes y miércoles: Parrillada para 2 + vino". En restaurantes también se
-//                    muestran las de la pestaña Promociones (las que maneja el panel).
+//                    muestran las de la pestaña Promociones (las que maneja el panel); en turnos/canchas/lavadero/estética
+//                    las de la pestaña Promos (panel › Servicios › Promos de la semana, Servicios_Panel.gs).
 // Dos vistas (pedido de Facu 10/12):
 //   · Link público (Instagram, WhatsApp, web: sin t=) → toda la info: acción principal, carta/servicios,
 //     cómo llegar, horarios, promos y contacto. Sin WiFi, sin tarjeta de visitas y sin opinión.
@@ -457,6 +459,9 @@ function ptDatos_(slug) {
         ppPromosTodas_(ss).filter(p => p.activa).forEach(p => {
           d.promos.push({ dia: ptDiasTxt_(p.dias), txt: p.nombre, det: typeof ppDescPromo_ === 'function' && p.tipo !== 'Combo' ? ppDescPromo_(p) : (p.tipo === 'Combo' && p.precio ? '$' + String(p.precio).replace(/\B(?=(\d{3})+(?!\d))/g, '.') : '') });
         });
+      }
+      if (TU && ss.getSheetByName('Promos') && typeof svPromos_ === 'function') { // turnos, canchas, lavadero, estética, barbería: panel › Servicios
+        svPromos_(ss).filter(p => p.activa).forEach(p => { d.promos.push({ dia: ptDiasTxt_(p.dias), txt: p.promo, det: p.det }); });
       }
       d.promos = d.promos.slice(0, 5);
     }
@@ -505,9 +510,11 @@ function ptPagina_(html, q) {
     const slug = String(q.l || '').toLowerCase().trim();
     if (!slug || typeof html !== 'string' || html.indexOf('pt-portada') >= 0) return html;
     if (Object.keys(q).some(k => ['l', 'f', 'a', 't'].indexOf(k) < 0)) return html; // mesa, panel, "mi turno": quedan como están
-    if (!/<header>(<img class="dg-logo"[^>]*>)?<div class="tipo">/.test(html) || html.indexOf('<div class="panel">') < 0) return html;
+    const otra = PT_OTRA.some(r => r.test(html)); // clases y alquileres: su propia pantalla
+    if (!otra && (!/<header>(<img class="dg-logo"[^>]*>)?<div class="tipo">/.test(html) || html.indexOf('<div class="panel">') < 0)) return html;
     const d = ptDatos_(slug);
     if (d.lista) return html;
+    if (otra) return ptOtra_(html, Object.assign({}, d, { enLocal: !!String(q.t || '').trim() }));
     return ptTransformar_(html, Object.assign({}, d, { enLocal: !!String(q.t || '').trim() }));
   } catch (e) { console.log('ptPagina_ ' + e); return html; }
 }
@@ -523,9 +530,7 @@ function ptTransformar_(html, d) {
   const mh = html.match(/<header>(<img class="dg-logo"[^>]*>)?<div class="tipo">([\s\S]*?)<\/div><h1>([\s\S]*?)<\/h1>/);
   if (!mh) return html;
   const tipo = sinTags(mh[2]), nombre = sinTags(mh[3]);
-  const chicas = { la: 1, el: 1, los: 1, las: 1, de: 1, del: 1, y: 1, the: 1, en: 1 };
-  const pal = nombre.replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter(w => w && !chicas[w.toLowerCase()]);
-  const ini = (pal.length >= 2 ? pal[0][0] + pal[pal.length - 1][0] : (pal[0] || nombre || 'N').slice(0, pal[0] && pal[0].length > 3 ? 1 : 2)).toUpperCase();
+  const ini = ptIniciales_(nombre);
   const logo = mh[1] ? mh[1].replace('class="dg-logo"', 'class="pt-logo"') : '';
   const sub = [tipo ? tipo.charAt(0).toUpperCase() + tipo.slice(1).toLowerCase() : '', d.zona || ''].filter(Boolean).map(esc).join('<i>·</i>');
   html = html.replace(mh[0], '<header class="pt-h"><div class="pt-av' + (logo ? ' pt-av-img' : '') + '" aria-hidden="true">' + (logo || '<span>' + esc(ini) + '</span>') + '</div><h1>' + mh[3] + '</h1>' + (sub ? '<div class="pt-sub">' + sub + '</div>' : ''));
@@ -578,7 +583,22 @@ function ptTransformar_(html, d) {
   if (afuera) html = html.replace(/<style>#nl-wifi\{[\s\S]*?<\/style><script>\(function\(\)\{var W=[\s\S]*?<\/script>/, ''); // el WiFi, solo adentro
 
   // ── Estilo: usa las variables de cada página y de cada tema (colores, letras) ──
-  const css = '<style id="pt-css">' +
+  const css = ptCss_();
+  html = html.replace(/<\/head>/i, css + '</head>');
+  // WiFi (lo agrega Wifi.gs en el navegador): título corto en la tarjeta.
+  const js = '<script>(function(){var h=document.getElementById("pt-hor"),d=document.querySelector("details.hor");if(h&&d)h.onclick=function(e){e.preventDefault();d.open=true;d.scrollIntoView({behavior:"smooth",block:"start"})};' +
+    'var r=document.getElementById("nl-wifi-row");if(!r)return;r.classList.add("pt-t");var b=r.querySelector(".rt b"),s=r.querySelector(".rt small");if(b)b.textContent="WiFi";if(s&&/clave/i.test(s.textContent))s.textContent="Tocá y copiá la clave"})();<\/script>';
+  return html.replace(/<\/body>(?![\s\S]*<\/body>)/, js + '</body>');
+}
+
+function ptIniciales_(nombre) {
+  const chicas = { la: 1, el: 1, los: 1, las: 1, de: 1, del: 1, y: 1, the: 1, en: 1 };
+  const pal = String(nombre || '').replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter(w => w && !chicas[w.toLowerCase()]);
+  return (pal.length >= 2 ? pal[0][0] + pal[pal.length - 1][0] : (pal[0] || nombre || 'N').slice(0, pal[0] && pal[0].length > 3 ? 1 : 2)).toUpperCase();
+}
+
+function ptCss_() {
+  return '<style id="pt-css">' +
     'header.pt-h{padding:34px 20px 56px;text-align:center}' +
     '.pt-av{width:68px;height:68px;border-radius:50%;margin:0 auto 16px;display:grid;place-items:center;background:var(--acc);color:var(--onacc,#fff);box-shadow:0 0 0 4px rgba(255,255,255,.10),0 10px 28px rgba(0,0,0,.18)}' +
     '.pt-av span{font-family:var(--tf,inherit);font-size:24px;font-weight:600;letter-spacing:.02em;line-height:1}' +
@@ -611,9 +631,63 @@ function ptTransformar_(html, d) {
     '.pt-wa{background:var(--ink);color:var(--bg)}.pt-ig{background:var(--card);color:var(--ink);border:1px solid var(--line)}' +
     '@media(min-width:520px){.pt-grid .row{min-height:132px}}' +
     '</style>';
+}
+
+// ── Clases y alquileres (10/12, Facu: "el mismo estilo para todos los negocios que lo requieran") ──
+// Tienen su propia pantalla (grilla de clases con reserva, propiedades disponibles y portal del inquilino), que queda igual.
+// Se cambia lo mismo que en los otros rubros: encabezado con iniciales y "Rubro · zona", promos de la semana y abajo
+// tarjetas de a dos (sesiones individuales, cómo llegar…) con WhatsApp e Instagram como botones. La lista de abajo (#mas)
+// en clases la arma el navegador, por eso se reordena en el navegador (mismo resultado en las dos).
+const PT_OTRA = [/<div><div class="tipo">[\s\S]*?<\/div><h1>[\s\S]*?<\/h1><div class="dir">/, /<header><div class="in"><div class="tipo">/];
+function ptOtra_(html, d) {
+  d = d || {};
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const sinTags = s => String(s || '').replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").trim();
+  let m = html.match(/<div><div class="tipo">([\s\S]*?)<\/div><h1>([\s\S]*?)<\/h1><div class="dir">([\s\S]*?)<\/div><\/div>/);
+  const clases = !!m;
+  if (!m) m = html.match(/<div class="in"><div class="tipo">([\s\S]*?)<\/div><h1>([\s\S]*?)<\/h1>(?:<p>([\s\S]*?)<\/p>)?/);
+  if (!m || html.indexOf('id="mas"') < 0) return html;
+  const tipo = sinTags(m[1]), nombre = sinTags(m[2]), dir = sinTags(m[3]);
+  let rubro = /alquiler/i.test(tipo) ? 'Alquileres' : tipo.split('/')[0].trim();
+  rubro = rubro ? rubro.charAt(0).toUpperCase() + rubro.slice(1).toLowerCase() : '';
+  const zona = d.zona || ptZona_({ direccion: dir });
+  const sub = [rubro, zona].filter(Boolean).map(esc).join('<i>·</i>');
+  const cab = '<div class="pt-x-h"><div class="pt-av" aria-hidden="true"><span>' + esc(ptIniciales_(nombre)) + '</span></div><div class="pt-x-n"><h1>' + m[2] + '</h1>' +
+    (sub ? '<div class="pt-sub">' + sub + '</div>' : '') + '</div></div>';
+  html = html.replace(m[0], clases ? cab : '<div class="in">' + cab);
+
+  const promos = (d.promos || []).filter(p => p && p.txt);
+  if (promos.length) html = html.replace('<div class="mas" id="mas">', '<section class="pt-promos pt-x" aria-label="Promos de la semana"><h2>Promos de la semana</h2><ul>' + promos.map(p =>
+    '<li>' + (p.dia ? '<span class="pt-dia">' + esc(p.dia) + '</span>' : '') + '<span class="pt-pt"><b>' + esc(p.txt) + '</b>' + (p.det ? '<small>' + esc(p.det) + '</small>' : '') + '</span></li>').join('') + '</ul></section><div class="mas" id="mas">');
+
+  const css = ptCss_().replace('</style>',
+    ':root{--card:var(--paper,#fff)}' +
+    '.pt-x-h{display:flex;align-items:center;gap:14px;position:relative}.pt-x-h .pt-av{width:56px;height:56px;margin:0;flex:none}.pt-x-h .pt-av span{font-size:20px}' +
+    '.pt-x-n{min-width:0}.pt-x-n h1{margin:0 0 4px;line-height:1.08}.pt-x-h .pt-sub{margin:0;font-size:13.5px}' +
+    '.pt-x.pt-promos{margin-top:24px}' +
+    '.mas.pt-mas{display:block;margin-top:24px}.pt-mas .panel.pt-grid{margin:0}' +
+    '.pt-mas .row{border:1px solid var(--line);background:var(--card);color:var(--ink);text-decoration:none;-webkit-tap-highlight-color:transparent}' +
+    '.pt-mas .ic{display:grid;place-items:center;flex:none}.pt-mas .ic svg{fill:none;stroke:var(--acc);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}' +
+    '.pt-mas .rt b{display:block}.pt-mas .rt small{color:var(--mut)}' +
+    '.mas.pt-mas a.pt-b{padding:0 14px;border-radius:18px;justify-content:center}.mas.pt-mas a.pt-wa{background:var(--ink);color:var(--bg);border:1px solid var(--ink)}' +
+    '.mas.pt-mas a.pt-ig{background:var(--card);color:var(--ink)}.mas.pt-mas a.pt-b svg{stroke:currentColor}' +
+    '</style>');
   html = html.replace(/<\/head>/i, css + '</head>');
-  // WiFi (lo agrega Wifi.gs en el navegador): título corto en la tarjeta.
-  const js = '<script>(function(){var h=document.getElementById("pt-hor"),d=document.querySelector("details.hor");if(h&&d)h.onclick=function(e){e.preventDefault();d.open=true;d.scrollIntoView({behavior:"smooth",block:"start"})};' +
-    'var r=document.getElementById("nl-wifi-row");if(!r)return;r.classList.add("pt-t");var b=r.querySelector(".rt b"),s=r.querySelector(".rt small");if(b)b.textContent="WiFi";if(s&&/clave/i.test(s.textContent))s.textContent="Tocá y copiá la clave"})();<\/script>';
+  const js = '<script>(function(){var LOCAL=' + (d.enLocal ? 1 : 0) + ';' +
+    'var PIN=\'<svg viewBox="0 0 24 24"><path d="M12 21s-6-5.4-6-11a6 6 0 0 1 12 0c0 5.6-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg>\',' +
+    'FLE=\'<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>\',' +
+    'WA=\'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 18.7L4 20z"/></svg>\',' +
+    'IG=\'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".6"/></svg>\';' +
+    'function e(s){return String(s||"").replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;","\\"":"&quot;"}[c]})}' +
+    'function at(a){var t=a.getAttribute("target");return \' href="\'+e(a.getAttribute("href"))+\'"\'+(t?\' target="\'+e(t)+\'" rel="noopener"\':"")}' +
+    'function armar(){var m=document.getElementById("mas");if(!m||m.querySelector(".pt-grid"))return;var as=[].slice.call(m.children).filter(function(x){return x.tagName==="A"});if(!as.length)return;' +
+    'var wa=null,ig=null,ts=[],ma=[];as.forEach(function(a){var h=a.getAttribute("href")||"";if(!wa&&/wa\\.me\\//.test(h))wa=a;else if(!ig&&/instagram\\.com/.test(h))ig=a;else if(/maps\\.google|google\\.com\\/maps|maps\\.app|goo\\.gl\\/maps/.test(h))ma.push(a);else ts.push(a)});' +
+    'if(LOCAL)ma=[];' +
+    'function tj(a,mapa){var b=a.querySelector("b"),s=a.querySelector("small"),sv=a.querySelector("svg"),t=b?b.textContent:a.textContent,st=s?s.textContent:"";if(mapa){t="Cómo llegar";st=st.split(",")[0]}' +
+    'return \'<a class="row pt-t"\'+at(a)+\'><span class="ic">\'+(mapa?PIN:(sv?sv.outerHTML:FLE))+\'</span><span class="rt"><b>\'+e(t)+\'</b>\'+(st?\'<small>\'+e(st)+\'</small>\':"")+\'</span></a>\'}' +
+    'var g=ts.map(function(a){return tj(a,0)}).concat(ma.map(function(a){return tj(a,1)})).join("");' +
+    'var r=(wa?\'<a class="pt-b pt-wa"\'+at(wa)+\'>\'+WA+\'<span>WhatsApp</span></a>\':"")+(ig?\'<a class="pt-b pt-ig"\'+at(ig)+\'>\'+IG+\'<span>Instagram</span></a>\':"");' +
+    'm.classList.add("pt-mas");m.innerHTML=(g?\'<div class="panel pt-grid">\'+g+\'</div>\':"")+(r?\'<div class="pt-redes\'+(wa&&ig?"":" pt-uno")+\'">\'+r+\'</div>\':"")}' +
+    'armar();var m=document.getElementById("mas");if(m&&window.MutationObserver)new MutationObserver(armar).observe(m,{childList:true})})();<\/script>';
   return html.replace(/<\/body>(?![\s\S]*<\/body>)/, js + '</body>');
 }

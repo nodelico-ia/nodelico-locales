@@ -1103,7 +1103,7 @@ setInterval(function(){['reservas','opiniones'].forEach(function(p){if(TAB===p||
 try{var t0=sessionStorage.getItem('tab');if(t0&&t0!=='ahora')tab(t0)}catch(e){}
 ayudaInstalar();}
 </script></body></html>`;
-return [{ json: { ct: 'text/html; charset=utf-8', body: (typeof cbPanelResto_ === 'function' ? cbPanelResto_ : function (h) { return h; })((typeof fePanelResto_ === 'function' ? fePanelResto_ : function (h) { return h; })(typeof PP_panel_ === 'function' ? (typeof rpPanel_ === 'function' ? rpPanel_(PP_panel_(html, V, L), V, L) : PP_panel_(html, V, L)) : html, V, L), V, L) } }];
+return [{ json: { ct: 'text/html; charset=utf-8', body: (typeof mpPanelResto_ === 'function' ? mpPanelResto_ : function (h) { return h; })((typeof cbPanelResto_ === 'function' ? cbPanelResto_ : function (h) { return h; })((typeof fePanelResto_ === 'function' ? fePanelResto_ : function (h) { return h; })(typeof PP_panel_ === 'function' ? (typeof rpPanel_ === 'function' ? rpPanel_(PP_panel_(html, V, L), V, L) : PP_panel_(html, V, L)) : html, V, L), V, L), V, L) } }];
 
 }
 function N_aviso_cliente($, $input, DateTime) {
