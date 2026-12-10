@@ -32,7 +32,13 @@ const L1 = libro('L1', {
     ['SV4', 'P1', 'Internet / cable', 'X', '1', '', 'Inquilino', '', 'FALSE']]),
   'Pagos de servicios': H('PS', ['ID', 'Mes', 'Servicio', 'Propiedad', 'Estado', 'Monto', 'Comprobante', 'Fecha', 'Origen', 'Notas'], [])
 });
-const ctx = crear([R('pruebas/horarios/stubs.js'), R('apps-script/Alquileres.gs')], { L1 }, {});
+const ctx = crear([R('pruebas/horarios/stubs.js'), R('apps-script/Lectura_Rapida.gs'), R('apps-script/Alquileres.gs')], { L1 }, {});
+// API de Sheets falsa (Lectura_Rapida.gs): devuelve lo que se ve, sin celdas ni filas vacías al final, como la de verdad.
+let lotes = 0;
+ctx.Sheets = { Spreadsheets: { Values: { batchGet: (id, o) => { lotes++; return { valueRanges: o.ranges.map(rg => {
+  const nombre = rg.replace(/^'|'$/g, '').replace(/''/g, "'"), sh = L1.getSheetByName(nombre); if (!sh) throw new Error('Unable to parse range: ' + rg);
+  const v = sh.v.map(r => { const a = r.map(x => x == null ? '' : String(x)); while (a.length && a[a.length - 1] === '') a.pop(); return a; });
+  while (v.length && !v[v.length - 1].length) v.pop(); return v.length ? { range: rg, values: v } : { range: rg }; }) }; } } } };
 Object.assign(ctx, {
   tuWa_: v => String(v || '').replace(/\D/g, ''), tuPlata_: n => '$' + String(Math.round(+n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'),
   tuCodigo_: s => 'h' + s.length + s.slice(-3), tuE_: s => String(s || ''), nlAvisar_: () => {}, nlLinkLocal_: (a, s) => 'https://x/' + s, nlProp_: () => '',
@@ -201,6 +207,23 @@ t('propietario: página sin propiedades, alta de propiedad y contrato, acceso co
   for (let i = 0; i < 8; i++) run({ accion: 'aq_entrar', usuario: a1.usuario, clave: 'x' + i });
   assert(/muchas veces/.test(run({ accion: 'aq_entrar', usuario: a1.usuario, clave: a1.clave }).resp.error));
   delete D.cfg.aq_modo; ctx.plDe_ = () => null;
+});
+t('lectura rápida: el panel lee sus pestañas de una vez y da lo mismo que una por una', () => {
+  ['Propiedades', 'Contratos', 'Cobros alquiler', 'Reclamos', 'Gastos'].forEach(h => assert.deepStrictEqual(ctx.nlLeerVarias_(ss, [h, 'Configuración'])[h], ctx.nlLeer_(ss, h), h));
+  const antes = lotes, todo = run({ accion: 'panel_aq_todo', mes }).resp; assert(todo.ok); assert.strictEqual(lotes - antes, 1, 'un solo pedido');
+  assert.strictEqual(ctx.AQ_PRE, null, 'no queda nada guardado entre pedidos');
+  const b = ctx.Sheets; ctx.Sheets = undefined; const todo2 = run({ accion: 'panel_aq_todo', mes }).resp; ctx.Sheets = b;
+  assert.deepStrictEqual(todo2, todo, 'sin la API da lo mismo');
+  // Pestaña que no existe: lee como siempre.
+  const x = ctx.nlLeerVarias_(ss, ['Contratos', 'No existe']); assert.strictEqual(x['No existe'].length, 0); assert.deepStrictEqual(x.Contratos, ctx.nlLeer_(ss, 'Contratos'));
+});
+t('al guardar, la respuesta trae el panel actualizado (un solo viaje)', () => {
+  const r = run({ accion: 'panel_aq_prop_nueva', dir: 'Calle Rápida 1', tipo: 'Casa', todo: mes }).resp; assert(r.ok, r.error);
+  assert(r.todo && r.todo.ok && r.todo.mes === mes, JSON.stringify(r).slice(0, 300)); assert(r.todo.props.some(p => /Calle Rápida 1/.test(p.dir)), 'ya trae la propiedad nueva');
+  assert(!run({ accion: 'panel_aq_prop_nueva', dir: 'Calle Rápida 2', tipo: 'Casa' }).resp.todo, 'sin pedirlo no lo trae');
+  assert(!run({ accion: 'panel_aq_todo', mes, todo: mes }).resp.todo, 'las lecturas no');
+  assert(!run({ accion: 'panel_aq_liquidacion', mes, todo: mes }).resp.todo, 'ver la liquidación no');
+  assert(!ctx.aqGuarda_('panel_aq_ficha', {}) && ctx.aqGuarda_('panel_aq_pago', {}) && ctx.aqGuarda_('panel_aq_liquidacion', { marcar: 1 }));
 });
 t('el código del navegador no usa sintaxis nueva', () => { [ctx.aqPaginaJs_, ctx.aqPanelJs_].forEach(f => { const s = f.toString(); assert(!/=>|\blet\b|\bconst\b|`/.test(s)); }); });
 console.log(n + ' pruebas OK');

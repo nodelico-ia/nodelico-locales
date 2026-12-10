@@ -52,17 +52,27 @@ function aqDias_(a, b) { const f = s => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) 
 function aqCfg_(D, k, def) { const v = D.cfg[k]; return v === undefined || v === '' ? def : v; }
 
 // ── Lectura ──
+// El panel lee sus cinco pestañas de una vez (Lectura_Rapida.gs); cada una se usa una sola vez y después se lee de nuevo.
+var AQ_PRE = null;
+function aqFilas_(ss, hoja) {
+  if (AQ_PRE && AQ_PRE.id === ss.getId() && AQ_PRE.f[hoja]) { const f = AQ_PRE.f[hoja]; delete AQ_PRE.f[hoja]; return f; }
+  return nlLeer_(ss, hoja);
+}
+function aqPrecargar_(ss) {
+  if (typeof nlLeerVarias_ !== 'function') return;
+  try { AQ_PRE = { id: ss.getId(), f: nlLeerVarias_(ss, ['Propiedades', 'Contratos', 'Cobros alquiler', 'Reclamos', 'Gastos']) }; } catch (e) { AQ_PRE = null; }
+}
 function aqProps_(ss) {
-  return nlLeer_(ss, 'Propiedades').filter(r => r.ID || r['Dirección']).map(r => ({ id: String(r.ID || '').trim(), dir: String(r['Dirección'] || '').trim(), uni: String(r.Unidad || '').trim(),
+  return aqFilas_(ss, 'Propiedades').filter(r => r.ID || r['Dirección']).map(r => ({ id: String(r.ID || '').trim(), dir: String(r['Dirección'] || '').trim(), uni: String(r.Unidad || '').trim(),
     zona: String(r.Zona || '').trim(), tipo: String(r.Tipo || '').trim(), amb: String(r.Ambientes || '').trim(), duenio: String(r.Propietario || '').trim(),
     waD: tuWa_(r['WhatsApp propietario']), estado: String(r.Estado || '').trim() || 'Disponible', pedido: aqPlata_(r['Alquiler pedido']), exp: aqPlata_(r.Expensas),
     desc: String(r['Descripción'] || '').trim(), foto: /^https:\/\//.test(String(r['Foto (link)'] || '')) ? String(r['Foto (link)']).trim() : '', publicar: tuSi_(r.Publicar), row: r.row_number }));
 }
 function aqNombreProp_(p) { return p ? (p.dir + (p.uni ? ' ' + p.uni : '')) : ''; }
-function aqContratos_(ss, D) {
-  const P = {}; aqProps_(ss).forEach(p => P[p.id] = p);
+function aqContratos_(ss, D, props) {
+  const P = {}; (props || aqProps_(ss)).forEach(p => P[p.id] = p);
   const rec = aqPct_(aqCfg_(D, 'aq_recargo_dia', 0)), com = aqPct_(aqCfg_(D, 'aq_comision', 5));
-  return nlLeer_(ss, 'Contratos').filter(r => r.ID).map(r => {
+  return aqFilas_(ss, 'Contratos').filter(r => r.ID).map(r => {
     const p = P[String(r.Propiedad || '').trim()] || null;
     const c = { id: String(r.ID).trim(), prop: String(r.Propiedad || '').trim(), dir: p ? aqNombreProp_(p) : String(r.Propiedad || ''), duenio: p ? p.duenio : '', waD: p ? p.waD : '',
       inq: String(r.Inquilino || '').trim(), wa: tuWa_(r['WhatsApp inquilino']), email: String(r['Email inquilino'] || '').trim(),
@@ -83,7 +93,7 @@ function aqProxAjuste_(c) {
   return d;
 }
 function aqCobros_(ss) {
-  return nlLeer_(ss, 'Cobros alquiler').filter(r => r.ID).map(r => ({ id: String(r.ID), mes: String(r.Mes || '').trim(), con: String(r.Contrato || '').trim(), prop: String(r.Propiedad || ''),
+  return aqFilas_(ss, 'Cobros alquiler').filter(r => r.ID).map(r => ({ id: String(r.ID), mes: String(r.Mes || '').trim(), con: String(r.Contrato || '').trim(), prop: String(r.Propiedad || ''),
     inq: String(r.Inquilino || ''), alq: aqPlata_(r.Alquiler), exp: aqPlata_(r.Expensas), otros: aqPlata_(r.Otros), total: aqPlata_(r.Total), vence: aqIso_(r.Vence),
     estado: String(r.Estado || '').trim() || 'Pendiente', pagado: aqPlata_(r.Pagado), fpago: aqIso_(r['Fecha de pago']), medio: String(r.Medio || ''), recibo: String(r.Recibo || ''),
     liq: String(r.Liquidado || ''), notas: String(r.Notas || ''), row: r.row_number }));
@@ -98,12 +108,12 @@ function aqEstado_(cb, c, hoy) {
   return { est: dias ? 'Vencido' : 'Pendiente', recargo, dias };
 }
 function aqReclamos_(ss) {
-  return nlLeer_(ss, 'Reclamos').filter(r => r.ID).map(r => ({ id: String(r.ID), fecha: String(r.Fecha || ''), con: String(r.Contrato || ''), prop: String(r.Propiedad || ''), inq: String(r.Inquilino || ''),
+  return aqFilas_(ss, 'Reclamos').filter(r => r.ID).map(r => ({ id: String(r.ID), fecha: String(r.Fecha || ''), con: String(r.Contrato || ''), prop: String(r.Propiedad || ''), inq: String(r.Inquilino || ''),
     wa: tuWa_(r.WhatsApp), tema: String(r.Tema || ''), urg: String(r.Urgencia || ''), det: String(r.Detalle || ''), estado: String(r.Estado || '').trim() || 'Nuevo', cargo: String(r['A cargo de'] || ''),
     costo: aqPlata_(r.Costo), paga: String(r.Paga || ''), notas: String(r.Notas || ''), row: r.row_number }));
 }
 function aqGastos_(ss) {
-  return nlLeer_(ss, 'Gastos').filter(r => r.ID).map(r => ({ id: String(r.ID), fecha: aqIso_(r.Fecha), prop: String(r.Propiedad || ''), concepto: String(r.Concepto || ''), monto: aqPlata_(r.Monto),
+  return aqFilas_(ss, 'Gastos').filter(r => r.ID).map(r => ({ id: String(r.ID), fecha: aqIso_(r.Fecha), prop: String(r.Propiedad || ''), concepto: String(r.Concepto || ''), monto: aqPlata_(r.Monto),
     paga: String(r.Paga || 'Propietario'), liq: String(r.Liquidado || ''), row: r.row_number }));
 }
 
@@ -139,7 +149,15 @@ function aqManejar_(q, b, T, ss, D, L, lock) {
   if (/^ap_/.test(accion)) return { resp: typeof apPropietario_ === 'function' ? apPropietario_(accion, b, T, ss, D, L) : { ok: false, error: 'Acción desconocida.' } };
   // La ficha y los pedazos de video no escriben la planilla con riesgo de choque: van sin el candado (un video tarda varios segundos por parte).
   const r = /^panel_aq_(ficha|ev_parte|ev_ver)$/.test(accion) ? aqPanel_(accion, b, T, ss, D, L) : /^panel_a[qp]_/.test(accion) ? lock(() => aqPanel_(accion, b, T, ss, D, L)) : (/^aq_(informar|reclamo|servicio|acta_ok|acta_obs)$/.test(accion) ? lock(() => aqPublico_(accion, b, T, ss, D, L)) : aqPublico_(accion, b, T, ss, D, L));
+  // Al guardar desde el panel, la respuesta ya trae el panel actualizado: el cambio se ve sin un segundo pedido.
+  if (b.todo && r && r.ok && aqGuarda_(accion, b)) try { try { SpreadsheetApp.flush(); } catch (e) {} r.todo = aqPanel_('panel_aq_todo', { mes: String(b.todo) }, T, ss, D, L); } catch (e) { console.log('aq todo: ' + e); }
   return { resp: r };
+}
+
+// Acciones del panel que cambian datos (las demás solo leen).
+function aqGuarda_(accion, b) {
+  if (!/^panel_aq_/.test(accion) || /^panel_aq_(todo|ficha|ev_|servicios|comprobante)/.test(accion)) return false;
+  return accion !== 'panel_aq_liquidacion' || !!b.marcar;
 }
 
 // ── Portal del inquilino ──
@@ -242,11 +260,18 @@ function aqPanel_(accion, b, T, ss, D, L) {
   if (accion === 'panel_aq_todo') {
     if (typeof apMpRevisarPend_ === 'function') try { apMpRevisarPend_(ss, D, T.slug, ''); } catch (e) { console.log('ap mp: ' + e); }
     const mes = /^\d{4}-\d{2}$/.test(String(b.mes || '')) ? String(b.mes) : aqMes_(hoy);
-    const C = aqContratos_(ss, D), CM = {}; C.forEach(c => CM[c.id] = c);
+    aqPrecargar_(ss);
+    try { return aqTodo_(b, T, ss, D, L, hoy, mes); } finally { AQ_PRE = null; }
+  }
+  return aqPanelResto_(accion, b, T, ss, D, L, hoy);
+}
+function aqTodo_(b, T, ss, D, L, hoy, mes) {
+  {
+    const P = aqProps_(ss), C = aqContratos_(ss, D, P), CM = {}; C.forEach(c => CM[c.id] = c);
     const cob = aqCobros_(ss).filter(x => x.mes === mes).map(x => { const c = CM[x.con], e = aqEstado_(x, c, hoy);
       return { id: x.id, con: x.con, prop: x.prop, inq: x.inq, wa: c ? c.wa : '', alq: x.alq, exp: x.exp, otros: x.otros, total: x.total, vence: aqDdmm_(x.vence), est: e.est, dias: e.dias || 0, recargo: e.recargo,
         pagado: x.pagado, fpago: aqDdmm_(x.fpago), medio: x.medio, recibo: x.recibo, liq: x.liq, notas: x.notas, duenio: c ? c.duenio : '' }; });
-    const en60 = aqSumarMeses_(hoy, 2), P = aqProps_(ss), R = aqReclamos_(ss), G = aqGastos_(ss);
+    const en60 = aqSumarMeses_(hoy, 2), R = aqReclamos_(ss), G = aqGastos_(ss);
     const con = C.map(c => ({ id: c.id, prop: c.prop, dir: c.dir, inq: c.inq, wa: c.wa, ini: aqDdmm_(c.ini), fin: aqDdmm_(c.fin), alq: c.alq, exp: c.exp, ajuste: c.ajuste, cada: c.cada,
       prox: aqDdmm_(c.prox), proxIso: c.prox, ajusteYa: !!(c.vigente && c.prox && c.prox <= aqSumarMeses_(hoy, 1)), vence: !!(c.vigente && c.fin && c.fin <= en60), vencido: !!(c.fin && c.fin < hoy),
       dia: c.dia, com: c.com, rec: c.rec, estado: c.estado, cod: c.cod, duenio: c.duenio, waD: c.waD, notas: c.notas.slice(-300), usu: c.usu, acceso: !!(c.usu && c.clave) }));
@@ -262,6 +287,8 @@ function aqPanel_(accion, b, T, ss, D, L) {
       kpi, cfg: { alias: String(D.cfg.aq_alias || ''), titular: String(D.cfg.aq_titular || ''), nombre: D.cfg.nombre_local || '', dir: D.cfg.direccion || '', wa: tuWa_(D.cfg.whatsapp_local),
         duenio: aqEsDuenio_(D, T.slug), pagina: L.pub ? nlLinkLocal_(L.pub, T.slug, '') : '' } };
   }
+}
+function aqPanelResto_(accion, b, T, ss, D, L, hoy) {
   if (accion === 'panel_aq_generar') { const n = aqGenerar_(ss, D, String(b.mes || '')); return { ok: true, n }; }
   if (accion === 'panel_aq_pago') {
     const cb = aqCobros_(ss).find(x => x.id === String(b.id || '')); if (!cb) return { ok: false, error: 'No encontramos ese cobro.' };
@@ -723,7 +750,16 @@ function aqPanelJs_() {
   var $ = function (s) { return document.querySelector(s); };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function plata(n) { return (n < 0 ? '−' : '') + '$' + String(Math.abs(Math.round(n || 0))).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
-  function api(b) { b.slug = D.slug; b.k = D.k; return fetch(D.api, { method: 'POST', body: JSON.stringify(b) }).then(function (r) { return r.json(); }); }
+  // Si es un guardado, pide que la respuesta traiga el panel actualizado (un solo viaje en vez de dos).
+  var fresco = 0;
+  function guarda(b) { return /^panel_aq_/.test(b.accion) && !/^panel_aq_(todo|ficha|ev_|servicios|comprobante)/.test(b.accion) && (b.accion !== 'panel_aq_liquidacion' || !!b.marcar); }
+  function api(b) {
+    b.slug = D.slug; b.k = D.k; var m = guarda(b) ? mes : ''; if (m) b.todo = m;
+    return fetch(D.api, { method: 'POST', body: JSON.stringify(b) }).then(function (r) { return r.json(); }).then(function (x) {
+      if (x && x.todo) { if (x.todo.ok && x.todo.mes === mes) { carga++; R = x.todo; fresco = Date.now(); $('#upd').textContent = ''; try { mostrar(); } catch (e) {} } delete x.todo; }
+      return x;
+    });
+  }
   function wa(n, txt) { return 'https://wa.me/' + n + (txt ? '?text=' + encodeURIComponent(txt) : ''); }
   function hoja(h) { $('#hoja-c').innerHTML = h; $('#hoja').classList.add('on'); }
   function cerrar() { $('#hoja').classList.remove('on'); }
@@ -735,6 +771,7 @@ function aqPanelJs_() {
   $('#m-ant').onclick = function () { mes = moverMes(mes, -1); cargar(); };
   $('#m-sig').onclick = function () { mes = moverMes(mes, 1); cargar(); };
   function cargar(despues) {
+    if (R && Date.now() - fresco < 5000) { fresco = 0; mostrar(); if (typeof despues === 'function') despues(); return; } // recién llegó con el guardado
     var n = ++carga; $('#upd').textContent = '· actualizando…';
     api({ accion: 'panel_aq_todo', mes: mes }).then(function (r) {
       if (n !== carga) return; $('#upd').textContent = '';
@@ -795,7 +832,7 @@ function aqPanelJs_() {
     $('#p-ok').onclick = function () { var b = this; b.disabled = true;
       api({ accion: 'panel_aq_pago', id: id, monto: $('#p-mo').value, medio: $('#p-me').value, fecha: $('#p-fe').value }).then(function (x) { b.disabled = false;
         if (!x.ok) { $('#p-err').textContent = x.error; return; }
-        api({ accion: 'panel_aq_todo', mes: mes }).then(function (r) { R = r; var sig = function () { mostrar(); recibo(id); }; if (AQX.refrescar) AQX.refrescar(sig); else sig(); }); }); };
+        cargar(function () { var sig = function () { mostrar(); recibo(id); }; if (AQX.refrescar) AQX.refrescar(sig); else sig(); }); }); };
   }
   function masCobro(id) {
     var c = buscar(id);
