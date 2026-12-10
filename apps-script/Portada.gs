@@ -7,7 +7,7 @@
 // Muestra solo lo que el local ya tiene (las filas las arma cada rubro según lo contratado):
 // acá solo se reordena y se le da forma. Usa los colores y letras del tema de cada local.
 //
-// Gancho: lpBoton_ (MiLocal_Ideas.gs) → ptPagina_(html, q), después del WiFi y del logo de demos.
+// Gancho: lpBoton_ (MiLocal_Ideas.gs) → ptPagina_(html, q), después del WiFi (wfBoton_ con ptSinT_(q)) y del logo de demos.
 // Configuración (opcional, por local):
 //   portada        → "Lista" vuelve al diseño anterior. Vacío = portada nueva.
 //   zona           → barrio o ciudad que sale al lado del rubro (si no, se toma de la dirección).
@@ -80,6 +80,10 @@ function ptDiasTxt_(dias) {
   if (p.length === 2 && nd(p[0]) === 'sab' && nd(p[1]) === 'dom') return 'Fin de semana';
   return p.slice(0, -1).join(', ') + ' y ' + p[p.length - 1];
 }
+
+// El WiFi (wfBoton_) solo se arma sin parámetros extra: adentro del local llega con t=, así que se lo pasamos sin t.
+// lpBoton_: html = wfBoton_(html, ptSinT_(q)).
+function ptSinT_(q) { const o = {}; Object.keys(q || {}).forEach(k => { if (k !== 't') o[k] = q[k]; }); return o; }
 
 function ptPagina_(html, q) {
   try {
