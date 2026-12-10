@@ -45,7 +45,7 @@ let INV, pedidos = [];
   const res = await txt(pg, '#resumen');
   assert.doesNotMatch(res, /Dirección|Abre|Servicios/);
   await pg.screenshot({ path: out + '/3-propietario-revisar.png', fullPage: true });
-  await pg.check('#acepta'); await pg.click('#crear');
+  await pg.fill('#acc_usuario', 'perez'); await pg.fill('#acc_clave', 'Clave-de-prueba-1'); await pg.fill('#acc_clave2', 'Clave-de-prueba-1'); await pg.check('#acepta'); await pg.click('#crear');
   await pg.waitForSelector('[data-paso="listo"]:not([hidden])');
   const d = pedidos.find(x => x.accion === 'alta_crear').datos;
   assert.strictEqual(d.propietario, true); assert.strictEqual(d.direccion, ''); assert.strictEqual(d.instagram, ''); assert.strictEqual(d.link_maps, '');

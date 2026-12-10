@@ -134,7 +134,10 @@
   }
   function abrirPanel(l) {
     var w = window.open('about:blank', '_blank');
-    detalle(l).then(function (d) {
+    // Entra como Nodelico (12 h) aunque el local tenga usuario y contraseña: el pase va en el # (no queda en el historial del servidor).
+    Promise.all([detalle(l), api({ accion: 'ac_admin', slug: l.slug }).catch(function () { return {}; })]).then(function (x) {
+      var d = x[0], s = x[1] || {};
+      if (d.panel && s.ok && s.t) d = { panel: d.panel.replace(/([?&])k=[^&#]*&?/, '$1').replace(/[?&]$/, '') + '#s=' + s.t };
       if (d.panel) { if (w) w.location = d.panel; else location.href = d.panel; }
       else { if (w) w.close(); aviso(d.error || 'Este local no tiene código de panel.'); }
     }).catch(function () { if (w) w.close(); aviso('Se cortó la conexión.'); });

@@ -403,21 +403,23 @@ function aqPanelResto_(accion, b, T, ss, D, L, hoy) {
   if (accion === 'panel_aq_contrato_nuevo') {
     const p = aqProps_(ss).find(x => x.id === String(b.prop || '')); if (!p) return { ok: false, error: 'Elegí la propiedad.' };
     const inq = aqTxt_(b.inq, 80); if (inq.length < 2) return { ok: false, error: 'Poné el nombre del inquilino.' };
-    const alq = aqPlata_(b.alq); if (!alq) return { ok: false, error: 'Poné el monto del alquiler.' };
-    const ini = aqIso_(b.ini), fin = aqIso_(b.fin); if (!ini || !fin) return { ok: false, error: 'Poné las fechas de inicio y fin.' };
-    if (fin <= ini) return { ok: false, error: 'La fecha de fin tiene que ser después del inicio.' };
+    // Acuerdo de palabra (sin contrato firmado): sin fecha de fin ni ajuste; el monto es opcional. Sirve para darle acceso al inquilino igual.
+    const palabra = !!b.palabra, alq = aqPlata_(b.alq); if (!alq && !palabra) return { ok: false, error: 'Poné el monto del alquiler.' };
+    const ini = aqIso_(b.ini) || (palabra ? hoy : ''), fin = palabra ? '' : aqIso_(b.fin);
+    if (!palabra && (!ini || !fin)) return { ok: false, error: 'Poné las fechas de inicio y fin.' };
+    if (!palabra && fin <= ini) return { ok: false, error: 'La fecha de fin tiene que ser después del inicio.' };
     const C = aqContratos_(ss, D);
     if (C.some(c => c.vigente && c.prop === p.id)) return { ok: false, error: 'Esa propiedad ya tiene un contrato vigente.' };
     let n = 0; C.forEach(c => { const m = c.id.match(/^C(\d+)$/); if (m) n = Math.max(n, +m[1]); });
-    const id = 'C' + ('0' + (n + 1)).slice(-2), aj = AQ_AJUSTES.indexOf(String(b.ajuste)) >= 0 ? String(b.ajuste) : 'Sin ajuste';
+    const id = 'C' + ('0' + (n + 1)).slice(-2), aj = !palabra && AQ_AJUSTES.indexOf(String(b.ajuste)) >= 0 ? String(b.ajuste) : 'Sin ajuste';
     aqColsAcceso_(ss);
     nlAgregar_(ss, 'Contratos', { ID: id, Propiedad: p.id, Inquilino: inq, 'WhatsApp inquilino': tuWa_(b.wa) ? "'" + tuWa_(b.wa) : '', 'Email inquilino': aqTxt_(b.email, 80),
-      Inicio: aqDdmm_(ini), Fin: aqDdmm_(fin), Alquiler: alq, Expensas: aqPlata_(b.exp) || '', Ajuste: aj, 'Cada (meses)': /sin ajuste/i.test(aj) ? '' : (tuNum_(b.cada) || ''),
-      'Día de pago': Math.min(Math.max(tuNum_(b.dia) || 10, 1), 28), 'Depósito': aqPlata_(b.dep) || '', Estado: fin < hoy ? 'Finalizado' : 'Vigente', 'Código': aqCodigo_(),
-      Notas: 'Cargado desde el panel ' + aqDdmm_(hoy) }, 'ID');
+      Inicio: aqDdmm_(ini), Fin: aqDdmm_(fin), Alquiler: alq || '', Expensas: aqPlata_(b.exp) || '', Ajuste: aj, 'Cada (meses)': /sin ajuste/i.test(aj) ? '' : (tuNum_(b.cada) || ''),
+      'Día de pago': Math.min(Math.max(tuNum_(b.dia) || 10, 1), 28), 'Depósito': aqPlata_(b.dep) || '', Estado: fin && fin < hoy ? 'Finalizado' : 'Vigente', 'Código': aqCodigo_(),
+      Notas: (palabra ? 'Acuerdo de palabra (sin contrato firmado). ' : '') + 'Cargado desde el panel ' + aqDdmm_(hoy) }, 'ID');
     nlActualizar_(ss, 'Propiedades', 'ID', { ID: p.id, Estado: 'Alquilada', Publicar: false }, false);
     const out = { ok: true, id };
-    if (aqEsDuenio_(D, T.slug) && fin >= hoy) { const c = aqContratos_(ss, D).find(x => x.id === id); if (c) Object.assign(out, aqDarAcceso_(ss, D, c)); }
+    if (aqEsDuenio_(D, T.slug) && (palabra || fin >= hoy)) { const c = aqContratos_(ss, D).find(x => x.id === id); if (c) Object.assign(out, aqDarAcceso_(ss, D, c)); }
     return out;
   }
   if (accion === 'panel_aq_liquidacion') return aqLiquidacion_(ss, D, String(b.mes || ''), String(b.duenio || ''), !!b.marcar);
@@ -610,7 +612,7 @@ function aqPaginaJs_() {
     }
     h += '<div class="blk"><h5>Tu contrato</h5><div class="res"><div><span>Alquiler actual</span><b>' + plata(R.alq) + '</b></div>' + (R.exp ? '<div><span>Expensas</span><b>' + plata(R.exp) + '</b></div>' : '') +
       '<div><span>Vence cada mes el día</span><b>' + R.dia + '</b></div>' + (R.prox ? '<div><span>Próximo ajuste (' + esc(R.ajuste) + ')</span><b>' + esc(R.prox) + '</b></div>' : '') +
-      '<div><span>Contrato</span><b>' + esc(R.ini) + ' al ' + esc(R.fin) + '</b></div></div></div>';
+      '<div><span>Contrato</span><b>' + (R.fin ? esc(R.ini) + ' al ' + esc(R.fin) : 'Acuerdo de palabra' + (R.ini ? ', desde ' + esc(R.ini) : '')) + '</b></div></div></div>';
     if (R.servicios && R.servicios.length) h += '<div class="blk"><h5>Servicios de este mes</h5>' + R.servicios.map(function (x) {
       var tg = x.estado === 'Pagado' ? 'ok' : x.estado === 'Con deuda' ? 'bad' : x.estado === 'No vino factura' ? '' : 'warn';
       return '<div class="it"><div class="d"><b>' + esc(x.tipo) + (x.empresa ? ' · ' + esc(x.empresa) : '') + '</b><small>' + (x.num ? 'Cliente ' + esc(x.num) : '') + (x.monto ? ' · ' + plata(x.monto) : '') +
@@ -859,7 +861,7 @@ function aqPanelJs_() {
     $('#v-contratos').innerHTML = '<div style="display:flex;justify-content:flex-end;margin-bottom:10px"><button class="btn chico" id="b-con">+ Contrato</button></div><div class="tabla"><div class="f con h"><span>Propiedad e inquilino</span><span>Alquiler</span><span class="c3">Ajuste</span><span class="c4">Vigencia</span><span></span></div>' + (L.length ? L.map(function (c) {
       return '<div class="f con"><div><b>' + esc(c.dir) + '</b><small>' + esc(c.inq) + (DU ? (c.acceso ? ' · usuario ' + esc(c.usu) : ' · sin acceso a la página') : ' · código ' + esc(c.cod || '—')) + '</small></div><div><b>' + plata(c.alq) + '</b><small>' + (c.exp ? '+ ' + plata(c.exp) + ' exp.' : 'día ' + c.dia) + '</small></div>' +
         '<div class="c3">' + esc(c.ajuste) + (c.cada ? ' cada ' + c.cada + ' m' : '') + (c.prox ? '<small>' + (c.ajusteYa ? '<span class="tag warn">Ajusta ' + esc(c.prox) + '</span>' : 'próximo ' + esc(c.prox)) + '</small>' : '') + '</div>' +
-        '<div class="c4">' + esc(c.ini) + ' al ' + esc(c.fin) + '<small>' + (c.vencido ? '<span class="tag bad">Terminó</span>' : c.vence ? '<span class="tag warn">Vence pronto</span>' : esc(c.estado)) + '</small></div>' +
+        '<div class="c4">' + (c.fin ? esc(c.ini) + ' al ' + esc(c.fin) : 'De palabra, desde ' + esc(c.ini)) + '<small>' + (c.vencido ? '<span class="tag bad">Terminó</span>' : c.vence ? '<span class="tag warn">Vence pronto</span>' : esc(c.estado)) + '</small></div>' +
         '<div class="ac">' + (DU && /vigente/i.test(c.estado) ? '<button class="' + (c.acceso ? '' : 'pri') + '" data-acc="' + esc(c.id) + '">' + (c.acceso ? 'Nueva contraseña' : 'Dar acceso') + '</button>' : '') + (c.prox ? '<button class="' + (c.ajusteYa ? 'pri' : '') + '" data-aj="' + esc(c.id) + '">Ajustar</button>' : '') + (/vigente/i.test(c.estado) ? '<button data-pr="' + esc(c.id) + '">Cambiar alquiler</button>' : '') + (c.wa ? '<a target="_blank" rel="noopener" href="' + wa(c.wa) + '">Inquilino</a>' : '') + (c.waD ? '<a target="_blank" rel="noopener" href="' + wa(c.waD) + '">Dueño</a>' : '') + '</div></div>';
     }).join('') : '<div class="vacio">Todavía no hay contratos. Tocá «+ Contrato» para cargar el primero.</div>') + '</div>';
     document.querySelectorAll('[data-aj]').forEach(function (b) { b.onclick = function () { ajuste(b.dataset.aj); }; });
@@ -890,6 +892,8 @@ function aqPanelJs_() {
     var libres = R.props.filter(function (p) { return !R.contratos.some(function (c) { return c.prop === p.id && /vigente/i.test(c.estado); }); });
     if (!libres.length) { hoja('<h3>Nuevo contrato</h3><div class="sub">' + (R.props.length ? 'Todas tus propiedades tienen un contrato vigente.' : 'Primero cargá la propiedad.') + '</div><button class="btn full" id="x-np">+ Propiedad</button>'); $('#x-np').onclick = nuevaProp; return; }
     hoja('<h3>Nuevo contrato</h3><div class="sub">Después lo podés completar en la pestaña Contratos de la planilla.</div>' +
+      '<div class="campo"><span>¿Hay contrato firmado?</span><select id="n-pal"><option value="">Sí, hay contrato firmado</option><option value="1">No, es un acuerdo de palabra</option></select>' +
+      '<small id="n-pal-a" style="display:none;margin-top:6px;color:var(--mut)">Sin fechas ni ajustes. Igual podés darle acceso al inquilino para que vea el estado de la propiedad, sus pagos y haga reclamos.</small></div>' +
       '<div class="campo"><span>Propiedad</span><select id="n-p">' + libres.map(function (p) { return '<option value="' + esc(p.id) + '"' + (p.id === propId ? ' selected' : '') + '>' + esc(p.dir) + '</option>'; }).join('') + '</select></div>' +
       '<div class="campo"><span>Inquilino</span><input id="n-i" maxlength="80" placeholder="Nombre y apellido"></div>' +
       '<div class="campo"><span>WhatsApp del inquilino</span><input id="n-w" inputmode="tel" placeholder="11 2345 6789"></div>' +
@@ -901,10 +905,15 @@ function aqPanelJs_() {
       (R.cfg.duenio ? '<div class="sub">Al guardar te damos el usuario y la contraseña del inquilino para la página.</div>' : '') +
       '<button class="btn full" id="n-ok">Guardar contrato</button><div class="err" id="n-err"></div>');
     $('#n-aj').onchange = function () { $('#n-c').disabled = this.value === 'Sin ajuste'; }; $('#n-aj').onchange();
+    $('#n-pal').onchange = function () { // acuerdo de palabra: se esconden fechas, ajuste y depósito; el monto pasa a ser opcional
+      var pal = !!this.value; [$('#n-fin'), $('#n-aj'), $('#n-dep')].forEach(function (el) { var c = el.closest('.campo'); if (c) c.style.display = pal ? 'none' : ''; });
+      $('#n-c').closest('.campo').style.display = pal ? 'none' : ''; $('#n-pal-a').style.display = pal ? 'block' : 'none';
+      $('#n-ini').closest('.campo').querySelector('span').textContent = pal ? 'Desde (opcional)' : 'Inicio'; $('#n-a').placeholder = pal ? '$ (opcional)' : '$';
+    };
     $('#n-ok').onclick = function () {
       var b = this; b.disabled = true; $('#n-err').textContent = '';
       var q = { accion: 'panel_aq_contrato_nuevo', prop: $('#n-p').value, inq: $('#n-i').value, wa: $('#n-w').value, email: $('#n-e').value, ini: $('#n-ini').value, fin: $('#n-fin').value,
-        alq: $('#n-a').value, exp: $('#n-x').value, ajuste: $('#n-aj').value, cada: $('#n-c').value, dia: $('#n-d').value, dep: $('#n-dep').value };
+        alq: $('#n-a').value, exp: $('#n-x').value, ajuste: $('#n-aj').value, cada: $('#n-c').value, dia: $('#n-d').value, dep: $('#n-dep').value, palabra: !!$('#n-pal').value };
       api(q).then(function (x) {
         b.disabled = false; if (!x.ok) { $('#n-err').textContent = x.error; return; }
         var p = R.props.filter(function (y) { return y.id === q.prop; })[0] || {};

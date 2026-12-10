@@ -312,6 +312,7 @@ function alCrear_(b) {
       if (inv.Usada) return { ok: false, error: 'Este link ya se usó. Si necesitás otro, pedíselo a Nodelico.' };
     }
     const d = b.datos || {};
+    const eAcc = typeof acAltaValidar_ === 'function' ? acAltaValidar_(d) : ''; if (eAcc) return { ok: false, error: eAcc }; // Acceso.gs
     const nombre = alTxt_(d.nombre, 60);
     if (nombre.length < 2) return { ok: false, error: 'Falta el nombre del negocio.' };
     if (!d.acepta) return { ok: false, error: 'Falta aceptar los términos y la política de privacidad.' };
@@ -404,16 +405,18 @@ function alCrear_(b) {
     nlActualizar_(lc, 'Locales', 'Slug', fila, true);
     if (inv) nlActualizar_(lc, 'Invitaciones', 'Código', { 'Código': inv['Código'], Usada: alAhora_(), Slug: slug }, false);
     CacheService.getScriptCache().removeAll(['tu_locales', 'nl_locales']);
+    let usuarioPanel = ''; // Acceso.gs: usuario y contraseña del dueño para entrar al panel
+    if (typeof acAltaCrear_ === 'function' && d.usuario) try { usuarioPanel = acAltaCrear_(slug, d, email, alTxt_(d.responsable, 60)); } catch (e) { console.log('Acceso: ' + e); }
 
     const pub = nlProp_('PUB_URL'), panelBase = nlProp_('PANEL_URL');
     const out = {
       ok: true, planilla: ss.getUrl(), slug, nombre, rubro: turnos ? 'turnos' : 'restaurante', tipo,
       pagina: nlLinkLocal_(pub, slug, cfg.clases_codigo ? 'a=' + cfg.clases_codigo : ''), clases: resumen.clases || 0,
-      panel: panelBase + '?l=' + slug + '&k=' + codigoPanel,
+      panel: panelBase + '?l=' + slug + (usuarioPanel ? '' : '&k=' + codigoPanel), usuario: usuarioPanel,
       items: resumen.items || 0, profesionales: resumen.profesionales || 0, mesas: resumen.mesas || 0
     };
     if (!turnos) {
-      out.qr_mesas = resumen.mesas && cfg.mod_mesa === 'Sí' ? panelBase + '?l=' + slug + '&k=' + codigoPanel + '&vista=qr' : '';
+      out.qr_mesas = resumen.mesas && cfg.mod_mesa === 'Sí' ? panelBase + '?l=' + slug + (usuarioPanel ? '' : '&k=' + codigoPanel) + '&vista=qr' : '';
       out.nfc = nlLinkLocal_(pub, slug, 't=' + cfg.codigo_nfc);
     }
     if (!(b.demo && esAdmin)) { // Demos.gs: las demos no van al CRM ni mandan mail

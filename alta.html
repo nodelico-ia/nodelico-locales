@@ -6,7 +6,7 @@
 <title>Alta de tu negocio · Nodelico</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="alta.css?v=8">
+<link rel="stylesheet" href="alta.css?v=9">
 </head>
 <body>
 <header class="top">
@@ -158,6 +158,14 @@
     <p class="eyebrow">Paso 6 de 6</p>
     <h1>Revisá y listo</h1>
     <dl class="resumen" id="resumen"></dl>
+    <div class="acceso-alta" id="accesoAlta">
+      <b>Tu acceso al panel</b><small>Con esto entrás a tu panel. Nadie más puede verlo, aunque tenga el link.</small>
+      <label class="campo"><span>Usuario</span><input id="acc_usuario" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="40" placeholder="Por ejemplo: marta"><small>Sin espacios. Letras, números y . _ -</small></label>
+      <div class="fila2">
+        <label class="campo"><span>Contraseña</span><input id="acc_clave" type="password" autocomplete="new-password" maxlength="100"><small>Al menos 8 caracteres.</small></label>
+        <label class="campo"><span>Repetila</span><input id="acc_clave2" type="password" autocomplete="new-password" maxlength="100"></label>
+      </div>
+    </div>
     <label class="tilde"><input type="checkbox" id="acepta"><span><b>Acepto que Nodelico guarde estos datos para armar y atender mi página.</b><small>Los datos de tus clientes son tuyos: solo se guardan con su permiso y pueden pedir la baja cuando quieran (Ley 25.326). <a href="privacidad.html" target="_blank" rel="noopener">Política de privacidad</a>.</small></span></label>
     <p class="error" id="error" hidden></p>
     <div class="acciones"><button class="btn sec" data-atras>Atrás</button><button class="btn" id="crear">Crear mi página</button></div>
@@ -170,7 +178,7 @@
   <section class="paso" data-paso="listo" hidden>
     <p class="eyebrow">Listo</p>
     <h1 id="listoTitulo">Tu página ya está andando</h1>
-    <p class="lead">Guardá esta pantalla. El link del panel es tu llave: no lo compartas fuera del equipo.</p>
+    <p class="lead" id="listoLead">Guardá esta pantalla. El link del panel es tu llave: no lo compartas fuera del equipo.</p>
     <div class="tarjeta kit-alta">
       <div class="tarjeta-txt"><b>Tu kit: todos tus links en uno</b><small>Página, panel, QR, guía del panel y ayuda. Guardalo, te sirve siempre.</small>
         <div class="mini"><a class="btn chico" id="lnkKit" target="_blank" rel="noopener">Abrir mi kit</a><a class="btn chico sec" id="kitWa" target="_blank" rel="noopener">Mandármelo por WhatsApp</a><button class="btn chico sec" data-copiar="lnkKit">Copiar link</button></div></div>
@@ -197,5 +205,5 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="cartel.js?v=1"></script>
 <script src="rubros-alta.js?v=2"></script>
-<script src="alta.js?v=14"></script>
+<script src="alta.js?v=15"></script>
 </body></html>

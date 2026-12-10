@@ -45,7 +45,7 @@
     $('pasos').innerHTML = i > 0 ? h : '';
     var eb = document.querySelector('[data-paso="' + nombre + '"] .eyebrow');
     if (eb && i > 0) eb.textContent = 'Paso ' + i + ' de ' + (vis.length - 1) + (FIJO ? ' · ' + FIJO.t.replace('Opiniones y tarjeta', 'Opiniones') : '');
-    if (nombre === 'revisar') pintarResumen();
+    if (nombre === 'revisar') { pintarResumen(); if (!$('acc_usuario').value) $('acc_usuario').value = sugerirUsuario(); }
     window.scrollTo(0, 0);
     guardarBorrador();
   }
@@ -495,6 +495,7 @@
     d.clases = esClases() ? S.clases.filter(function (c) { return c.clase.trim(); }) : [];
     if (!esClases()) d.clases_codigo_si = d.clases_pack = false;
     if (S.rubro !== 'turnos') d.tema = '';
+    d.usuario = $('acc_usuario').value.trim().toLowerCase(); d.clave = $('acc_clave').value;
     if (esAlquileres()) { d.quien = S.quien; d.link_resena = ''; d.fidelizacion = false; }
     if (esProp()) {
       // El propietario no carga dirección, redes, horarios ni servicios: van valores fijos y él muestra sus propiedades.
@@ -528,7 +529,7 @@
 
   // ── Borrador en este equipo (por si se corta) ──
   function guardarBorrador() {
-    try { var d = datos(); delete d.acepta; localStorage.setItem(BORRADOR, JSON.stringify({ d: d, profes: S.profes, clases: S.clases, quien: S.quien, paso: actual })); } catch (e) {}
+    try { var d = datos(); delete d.acepta; delete d.clave; delete d.usuario; localStorage.setItem(BORRADOR, JSON.stringify({ d: d, profes: S.profes, clases: S.clases, quien: S.quien, paso: actual })); } catch (e) {}
   }
   function cargarBorrador() {
     try {
@@ -545,9 +546,24 @@
     } catch (e) {}
   }
 
+  // ── Usuario y contraseña del panel ──
+  function sugerirUsuario() {
+    var b = ($('responsable').value || $('nombre').value || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/g, '').trim().split(/\s+/)[0] || '';
+    return b.length >= 3 ? b : '';
+  }
+  function errorAcceso(d) {
+    if (ADMIN && !INV && !d.usuario && !d.clave) return ''; // pruebas de Nodelico: se puede crear sin usuario (lo pide al primer ingreso)
+    if (!/^[a-z0-9][a-z0-9._-]{2,39}$/.test(d.usuario)) return 'Elegí un usuario para el panel: de 3 a 40 letras o números, sin espacios.';
+    if (d.clave.length < 8) return 'La contraseña del panel tiene que tener al menos 8 caracteres.';
+    if (d.clave !== $('acc_clave2').value) return 'Las dos contraseñas del panel no coinciden.';
+    return '';
+  }
+
   // ── Crear ──
   $('crear').onclick = function () {
     var d = datos();
+    var ea = errorAcceso(d);
+    if (ea) { $('error').textContent = ea; $('error').hidden = false; return; }
     if (!d.acepta) { $('error').textContent = 'Para seguir, marcá que aceptás.'; $('error').hidden = false; return; }
     $('error').hidden = true;
     ir('creando');
@@ -593,6 +609,7 @@
     $('pasos').innerHTML = '';
     $('listoTitulo').textContent = o.nombre + ' ya tiene su página';
     $('lnkPagina').href = o.pagina; $('lnkPagina').textContent = o.pagina.replace(/^https:\/\//, '');
+    if (o.usuario) $('listoLead').textContent = 'Guardá esta pantalla. Al panel entrás con tu usuario ' + o.usuario + ' y la contraseña que elegiste.';
     $('lnkPanel').href = o.panel; $('lnkPanel').textContent = o.panel.replace(/^https:\/\//, '');
     $('abrirPanel').href = o.panel;
     var esSolo = o.tipo === 'Opiniones y tarjeta';

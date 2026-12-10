@@ -790,7 +790,7 @@ function apPropietarioJs_() {
     var cobr = x.contratos.filter(function (c) { return c.cobro && c.cobro.est === 'Pagado'; }).length;
     h += '<div class="kp"><div><small>Te corresponde en ' + esc(x.mesTxt) + '</small><b>' + plata(T.neto) + '</b></div><div><small>Inquilinos que pagaron</small><b>' + cobr + ' de ' + x.contratos.length + '</b></div><div><small>Gastos del mes</small><b>' + plata(T.gastos) + '</b></div></div>';
     h += '<div class="card"><h2>Tus propiedades</h2>' + x.contratos.map(function (c) {
-      return '<div class="it"><div class="d"><b>' + esc(c.dir) + '</b><small>' + esc(c.inq) + ' · ' + plata(c.alq) + ' por mes · contrato ' + esc(c.ini) + ' al ' + esc(c.fin) + (c.prox ? ' · próximo ajuste ' + esc(c.ajuste) + ' el ' + esc(c.prox) : '') + '</small></div>' +
+      return '<div class="it"><div class="d"><b>' + esc(c.dir) + '</b><small>' + esc(c.inq) + ' · ' + plata(c.alq) + ' por mes · ' + (c.fin ? 'contrato ' + esc(c.ini) + ' al ' + esc(c.fin) : 'acuerdo de palabra') + (c.prox ? ' · próximo ajuste ' + esc(c.ajuste) + ' el ' + esc(c.prox) : '') + '</small></div>' +
         (c.cobro ? tagE(c.cobro.est) : '<span class="tag">Sin cobro</span>') + '</div>';
     }).join('') + x.props.filter(function (p) { return !x.contratos.some(function (c) { return c.dir === p.dir; }); }).map(function (p) {
       return '<div class="it"><div class="d"><b>' + esc(p.dir) + '</b><small>' + esc([p.tipo, p.zona].filter(Boolean).join(' · ')) + '</small></div><span class="tag">' + esc(p.estado) + '</span></div>';
