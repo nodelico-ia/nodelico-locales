@@ -38,5 +38,15 @@
   "Alta",
   "profes.map(p => [p.n, p.e].concat(franja).concat([true])));",
   "profes.map(p => [p.n, p.e].concat(franja).concat([true])));\n      if (typeof gcAltaMails_ === 'function') gcAltaMails_(ss, profes); // Calendario.gs: cada profesional ve sus turnos"
+ ],
+ [
+  "Pagina_Local",
+  "function doGet(e) { var acg",
+  "function doGet(e) { if (typeof gcAnotar_ === 'function') gcAnotar_({}, e && e.parameter); var acg"
+ ],
+ [
+  "Pagina_Local",
+  "  var b = {}; try { b = JSON.parse((e && e.postData && e.postData.contents) || '{}'); } catch (x) {}\n  var ac =",
+  "  var b = {}; try { b = JSON.parse((e && e.postData && e.postData.contents) || '{}'); } catch (x) {}\n  if (typeof gcAnotar_ === 'function') gcAnotar_(b, e && e.parameter); // Calendario.gs: avisa que este local cambió\n  var ac ="
  ]
 ]

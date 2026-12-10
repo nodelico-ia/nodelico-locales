@@ -4,6 +4,7 @@ Archivo: `Calendario.gs` (prefijo `gc`) en el proyecto Apps Script Nodelico_Setu
 
 - Cada local tiene su calendario **"Turnos · <local>"** en la cuenta de Nodelico (oculto en la vista de Nodelico).
 - `gcSincronizar` corre cada 10 minutos (activador de `gcInstalar()`) y deja el calendario igual a la planilla:
+  Por aviso (10/12): cada 10 minutos solo mira los locales que recibieron un pedido que escribe (`gcAnotar_` en doPost/doGet, marca `gcs_<slug>` en caché 6 h). La vuelta completa (cambios a mano en la planilla, cambio de día) va cada `GC_COMPLETA` = 60 minutos.
   - **Turnos** (peluquería, estética, barbería, canchas, sesiones): un evento por turno. Seña pendiente = ⏳ amarillo, llegó = ✓ verde, no vino = ✗ gris.
   - **Reservas** (gastronomía): un evento por reserva, con la duración `reserva_duracion_min` (90 si no hay).
   - **Inscripciones** (clases): un evento por clase con anotados ("Yoga · 5/12 anotados") y la lista de nombres.

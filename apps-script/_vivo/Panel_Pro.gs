@@ -790,6 +790,13 @@ function ppEdicionPlanilla(e) {
 // (facturación automática, backups por tandas, Calendar) también los necesitan: se dejan siempre PP_HIST_LIBRES libres.
 // También saca el activador de las planillas de locales pausados o eliminados (Activo = No), para no gastar lugares.
 var PP_HIST_LIBRES = 4;
+// Las planillas copiadas de la plantilla de restaurantes desde el 10/12 traen su propio activador simple (onEdit en
+// apps-script/plantilla_resto/Historial.gs) y la clave historial_mano = planilla en Configuración: no usan lugares.
+function ppHistPropio_(ss) {
+  var c = ss.getSheetByName('Configuración'); if (!c) return false;
+  var f = c.createTextFinder('historial_mano').matchEntireCell(true).findNext(); if (!f) return false;
+  return /^planilla$/i.test(String(c.getRange(f.getRow(), 3).getDisplayValue() || c.getRange(f.getRow(), 2).getDisplayValue() || '').trim());
+}
 function instalarHistorialPlanillas() {
   var tr = ScriptApp.getProjectTriggers(), ya = {}, diario = false, sacados = [];
   var locs = nlLocales_(), vivas = {};
@@ -797,7 +804,8 @@ function instalarHistorialPlanillas() {
   tr = tr.filter(function (t) {
     if (t.getHandlerFunction() !== 'ppEdicionPlanilla') { if (t.getHandlerFunction() === 'instalarHistorialPlanillas') diario = true; return true; }
     var id = t.getTriggerSourceId();
-    if (nlProp_('LOCALES_ID') && Object.keys(vivas).length > 3 && (!vivas[id] || ya[id])) { try { ScriptApp.deleteTrigger(t); sacados.push(id); return false; } catch (x) {} }
+    var propio = false; if (vivas[id] && !ya[id]) try { propio = ppHistPropio_(SpreadsheetApp.openById(id)); } catch (x) {}
+    if (nlProp_('LOCALES_ID') && Object.keys(vivas).length > 3 && (!vivas[id] || ya[id] || propio)) { try { ScriptApp.deleteTrigger(t); sacados.push(id); return false; } catch (x) {} }
     ya[id] = 1; return true;
   });
   var hechos = [], saltados = [];
@@ -805,6 +813,7 @@ function instalarHistorialPlanillas() {
     var id = locs[slug].sheet; if (!id || ya[id]) return;
     try {
       var ss = SpreadsheetApp.openById(id); if (!ss.getSheetByName('Pedidos')) return; // solo restaurantes
+      if (ppHistPropio_(ss)) return; // trae su propio onEdit (plantilla_resto/Historial.gs): no gasta activador
       if (tr.length + hechos.length + (diario ? 0 : 1) >= 20 - PP_HIST_LIBRES) { saltados.push(slug); return; }
       ScriptApp.newTrigger('ppEdicionPlanilla').forSpreadsheet(id).onEdit().create(); ya[id] = 1; hechos.push(slug);
     } catch (x) { saltados.push(slug + ' (' + x.message + ')'); }

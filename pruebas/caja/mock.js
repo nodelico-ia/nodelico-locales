@@ -46,7 +46,7 @@ function crear(archivos, libros, props) {
     console: { log() {}, error: (...a) => console.error(...a) },
     SpreadsheetApp: { openById: id => { if (!libros[id]) throw new Error('no libro ' + id); return libros[id]; }, newDataValidation: () => chain({ build: () => ({}) }), CopyPasteType: {} },
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k] || null, setProperty: (k, v) => { props[k] = v; }, deleteProperty: k => { delete props[k]; }, getProperties: () => Object.assign({}, props) }) },
-    CacheService: { getScriptCache: () => ({ get: k => cache[k] || null, put: (k, v) => { cache[k] = v; }, remove: k => { delete cache[k]; }, removeAll: ks => ks.forEach(k => { delete cache[k]; }) }) },
+    CacheService: { getScriptCache: () => ({ get: k => cache[k] || null, put: (k, v) => { cache[k] = v; }, remove: k => { delete cache[k]; }, getAll: ks => { const o = {}; ks.forEach(k => { if (k in cache) o[k] = cache[k]; }); return o; }, removeAll: ks => ks.forEach(k => { delete cache[k]; }) }) },
     LockService: { getScriptLock: () => ({ waitLock() {}, tryLock: () => true, releaseLock() {} }) },
     Utilities: { formatDate: fmt, getUuid: () => crypto.randomUUID(), computeHmacSha256Signature: (a, b) => [...crypto.createHmac('sha256', String(b)).update(String(a)).digest()], sleep() {},
       newBlob: () => ({}), base64Decode: () => [] },
