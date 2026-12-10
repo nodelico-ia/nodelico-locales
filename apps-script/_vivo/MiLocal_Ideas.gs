@@ -332,7 +332,7 @@ function lpHtml_(D, clases, slug) {
     '<p class="pie">Precios en pesos, actualizados al ' + Utilities.formatDate(new Date(), NL_TZ, 'dd/MM/yyyy') + '.' + (link ? ' Reservá online en ' + esc(link) : '') + '</p></body></html>';
 }
 // Botón en la página pública del local: "Lista de precios en PDF" (turnos) o "Carta en PDF" (restaurantes y pedidos).
-function lpBoton_(html, q) { html = typeof wfBoton_ === 'function' ? wfBoton_(html, typeof ptSinT_ === 'function' ? ptSinT_(q) : q) : html; html = typeof dgPagina_ === 'function' ? dgPagina_(html, q) : html; return typeof ptPagina_ === 'function' ? ptPagina_(html, q) : html; } // + logo del local y marca de demo (Demos.gs) + portada nueva (abajo, Portada) // 1/12: el PDF ya no va en la página (lo manda el bot); en su lugar, WiFi (código abajo, igual que apps-script/Wifi.gs del repo)
+function lpBoton_(html, q) { html = typeof wfBoton_ === 'function' ? wfBoton_(html, typeof ptSinT_ === 'function' ? ptSinT_(q) : q) : html; html = typeof dgPagina_ === 'function' ? dgPagina_(html, q) : html; html = typeof rvmPagina_ === 'function' ? rvmPagina_(html, q) : html; /* Reserva_Mesa.gs: Reservar mesa con el plano */ return typeof ptPagina_ === 'function' ? ptPagina_(html, q) : html; } // + logo del local y marca de demo (Demos.gs) + portada nueva (abajo, Portada) // 1/12: el PDF ya no va en la página (lo manda el bot); en su lugar, WiFi (código abajo, igual que apps-script/Wifi.gs del repo)
 
 
 // Nodelico · WiFi del local en la página pública (1/12/2026)
