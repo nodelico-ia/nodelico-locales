@@ -123,7 +123,7 @@ function ptTransformar_(html, d) {
     let t = f.t, s = f.s;
     if (/^#tarjeta$/.test(f.href)) t = 'Mi tarjeta';
     if (esMapa(f)) { t = 'Cómo llegar'; s = s.split(',')[0]; }
-    return { t, s };
+    return { t, s: s ? s.charAt(0).toUpperCase() + s.slice(1) : s };
   };
   const tarjeta = (f, cls) => {
     const c = corto(f);
