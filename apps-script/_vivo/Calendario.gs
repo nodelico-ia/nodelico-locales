@@ -16,6 +16,12 @@
 //   aviso. También lo puede compartir Facu con el botón del mail de alta o con gcCompartir('slug', 'mail').
 //   Compartir usa el servicio avanzado "Google Calendar API" (Calendar), que hay que tener agregado en Servicios.
 //
+// Cada profesional ve SUS turnos en su Google Calendar (10/12/2026)
+//   Si en Profesionales la persona tiene Mail (se carga en el alta, en Horarios o en la pestaña Calendario del panel),
+//   se le arma un calendario propio "Turnos · <persona> · <local>" con solo sus turnos (o sus clases) y se le comparte
+//   solo lectura: Google le manda un mail y desde ahí lo ve en su celular. Si se borra o cambia el mail, se le saca
+//   el acceso (y al nuevo mail se le comparte). Si la persona deja de tener mail, su calendario se borra.
+//
 // Instalar: correr gcInstalar() una vez (pide el permiso de Calendar la primera vez).
 // Probar a mano: gcSincronizarLocal('estudio-bruma') · Estado: gcEstado()
 //
@@ -96,7 +102,7 @@ function gcDeseados_(ss) {
     if (typeof beSenaVencida_ === 'function') { try { if (beSenaVencida_(r, ss)) return; } catch (e) {} }
     var serv = txt(r.Servicio), prof = txt(r.Profesional), nom = txt(r.Nombre) || 'Sin nombre';
     var marca = /se[ñn]a pendiente|pendiente/i.test(est) ? '⏳ ' : /^lleg|atendid|termin/i.test(est) ? '✓ ' : /no vino|falt/i.test(est) ? '✗ ' : '';
-    out.push({ id: 't:' + id, iso: iso, min: min, dur: tuNum_(r['Duración (min)']) || 30,
+    out.push({ id: 't:' + id, iso: iso, min: min, dur: tuNum_(r['Duración (min)']) || 30, prof: prof, pt: marca + nom + (serv ? ' · ' + serv : ''),
       titulo: marca + nom + (serv ? ' · ' + serv : '') + (prof ? ' (' + prof + ')' : ''),
       desc: lineas([['Cliente', nom], ['WhatsApp', wa(r.WhatsApp)], ['Servicio', serv], ['Con', prof], ['Precio', txt(r.Precio)], ['Estado', est], ['Entró por', txt(r.Origen)], ['Notas', txt(r.Notas)], ['Turno', id]]) + pie,
       color: marca === '⏳ ' ? GC_COLOR.pendiente : marca === '✓ ' ? GC_COLOR.llego : marca === '✗ ' ? GC_COLOR.falto : GC_COLOR.normal });
@@ -129,12 +135,16 @@ function gcDeseados_(ss) {
     });
     Object.keys(grupos).sort().forEach(function (k) {
       var g = grupos[k], c = clases[g.clase + '|' + tuHora_(g.min)] || {};
-      out.push({ id: 'c:' + k, iso: g.iso, min: g.min, dur: c.dur || 60,
-        titulo: g.clase + ' · ' + g.gente.length + (c.cupo ? '/' + c.cupo : '') + (g.gente.length === 1 ? ' anotado' : ' anotados') + (g.profe ? ' (' + g.profe + ')' : ''),
+      var cuantos = g.clase + ' · ' + g.gente.length + (c.cupo ? '/' + c.cupo : '') + (g.gente.length === 1 ? ' anotado' : ' anotados');
+      out.push({ id: 'c:' + k, iso: g.iso, min: g.min, dur: c.dur || 60, prof: g.profe, pt: cuantos,
+        titulo: cuantos + (g.profe ? ' (' + g.profe + ')' : ''),
         desc: lineas([['Profe', g.profe], ['Sala', c.sala || '']]) + '\nAnotados:\n' + g.gente.map(function (n) { return '· ' + n; }).join('\n') + pie, color: GC_COLOR.normal });
     });
   }
-  out.forEach(function (x) { x.h = gcHash_([x.titulo, x.desc, x.iso, x.min, x.dur, x.color].join('|')); });
+  out.forEach(function (x) {
+    x.h = gcHash_([x.titulo, x.desc, x.iso, x.min, x.dur, x.color].join('|'));
+    if (x.pt) x.ph = gcHash_([x.pt, x.desc, x.iso, x.min, x.dur, x.color].join('|'));
+  });
   return out;
 }
 
@@ -145,20 +155,35 @@ function gcFecha_(iso, min, tz) { return Utilities.parseDate(iso + ' ' + tuHora_
 
 // ═══ Sincronizar un local ═══
 function gcSincLocal_(L, forzar) {
+  // Velocidad: abrir y leer cada planilla tarda 1-3 s y esto corre cada 10 minutos para todos los locales (40-70 s por vuelta,
+  // le sacaba tiempo a páginas y paneles). Si la planilla no cambió desde la última vez, en el mismo día, no se abre.
+  var est = gcLeerEstado_(L.slug), mod = gcModificada_(L.sheet), dia = tuHoy_();
+  if (!forzar && mod && est.mod === mod && est.dia === dia && est.huella && est.cal && !est.error) return { cambios: 0, igual: true, sinAbrir: true };
   var ss = SpreadsheetApp.openById(L.sheet), tz = ss.getSpreadsheetTimeZone() || NL_TZ;
-  var des = gcDeseados_(ss), est = gcLeerEstado_(L.slug);
-  var huella = gcHash_(tuHoy_() + '|' + des.map(function (x) { return x.id + x.h; }).join(','));
-  if (!forzar && est.huella === huella && est.cal && !est.error) return { cambios: 0, igual: true };
-  if (!des.length && !est.cal) { gcGuardarEstado_(L.slug, { huella: huella, n: 0, cuando: Date.now() }); return { cambios: 0, vacio: true }; }
+  var des = gcDeseados_(ss), profes = gcProfes_(ss), conProfes = profes.length || Object.keys(est.p || {}).length;
+  var huella = gcHash_(tuHoy_() + '|' + des.map(function (x) { return x.id + x.h; }).join(',') + '|' + profes.map(function (p) { return p.nombre + '=' + p.mail; }).join(','));
+  if (!forzar && est.huella === huella && est.cal && !est.error) { gcGuardarEstado_(L.slug, { mod: mod, dia: dia }); return { cambios: 0, igual: true }; }
+  if (!des.length && !est.cal && !conProfes) { gcGuardarEstado_(L.slug, { huella: huella, n: 0, cuando: Date.now() }); return { cambios: 0, vacio: true }; }
 
   var cal = gcCalendario_(L, ss, tz), hoy = tuHoy_();
   var ini = gcFecha_(tuSumarDias_(hoy, -GC_ATRAS), 0, tz), fin = gcFecha_(tuSumarDias_(hoy, GC_ADELANTE + 1), 0, tz);
-  var hay = {}, sobran = [];
+  var r = { creados: 0, cambiados: 0, borrados: 0, cambios: 0 };
+  gcAplicar_(cal, des, tz, r, ini, fin);
+  var P = conProfes ? gcSincProfes_(L, ss, tz, des, profes, r, ini, fin) : { p: {}, error: '' };
+  var tope = r.creados + r.cambiados + r.borrados >= GC_MAX_CAMBIOS;
+  r.cambios = r.creados + r.cambiados + r.borrados;
+  // Si se llegó al tope (o falló el calendario de alguien), no se guarda la huella: sigue en la próxima vuelta.
+  gcGuardarEstado_(L.slug, { cal: cal.getId(), huella: tope || P.error ? '' : huella, n: des.length, cuando: Date.now(), error: '', mod: mod, dia: dia, p: P.p, perr: P.error });
+  return r;
+}
+
+// Deja el calendario igual a la lista de eventos (solo toca los que llevan la etiqueta nid). Suma en r.
+function gcAplicar_(cal, des, tz, r, ini, fin) {
+  var hay = {}, sobran = [], quiere = {};
   cal.getEvents(ini, fin).forEach(function (ev) {
     var nid = ev.getTag('nid'); if (!nid) return; // los que agregó el dueño a mano no se tocan
     if (hay[nid]) sobran.push(ev); else hay[nid] = ev;
   });
-  var r = { creados: 0, cambiados: 0, borrados: 0, cambios: 0 }, quiere = {};
   var tope = function () { return r.creados + r.cambiados + r.borrados >= GC_MAX_CAMBIOS; };
   des.forEach(function (x) {
     quiere[x.id] = 1; if (tope()) return;
@@ -179,10 +204,98 @@ function gcSincLocal_(L, forzar) {
   });
   Object.keys(hay).forEach(function (nid) { if (!quiere[nid] && !tope()) { hay[nid].deleteEvent(); r.borrados++; } });
   sobran.forEach(function (ev) { if (!tope()) { ev.deleteEvent(); r.borrados++; } });
-  r.cambios = r.creados + r.cambiados + r.borrados;
-  // Si se llegó al tope, no se guarda la huella: sigue en la próxima vuelta.
-  gcGuardarEstado_(L.slug, { cal: cal.getId(), huella: tope() ? '' : huella, n: des.length, cuando: Date.now(), error: '' });
   return r;
+}
+
+// ═══ Calendario de cada profesional ═══
+var GC_MAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+function gcNorm_(s) { return String(s == null ? '' : s).trim().toLowerCase(); }
+// Profesionales con mail válido: [{ nombre, mail }]
+function gcProfes_(ss) {
+  var out = [], vistos = {};
+  try {
+    nlLeer_(ss, 'Profesionales').forEach(function (r) {
+      var n = String(r.Profesional || '').trim(), m = gcNorm_(r.Mail);
+      if (n && GC_MAIL_RE.test(m) && !vistos[gcNorm_(n)]) { vistos[gcNorm_(n)] = 1; out.push({ nombre: n, mail: m }); }
+    });
+  } catch (e) {}
+  return out;
+}
+function gcNombreLocal_(L, ss) {
+  var nombre = L.nombre;
+  try { nlLeer_(ss, 'Configuración').forEach(function (r) { if (String(r.Clave).trim() === 'nombre_local' && String(r.Valor || '').trim()) nombre = String(r.Valor).trim(); }); } catch (e) {}
+  return nombre;
+}
+function gcAclDar_(calId, mail) {
+  if (typeof Calendar === 'undefined' || !Calendar.Acl) throw new Error('Falta activar Google Calendar API en Servicios de Apps Script.');
+  Calendar.Acl.insert({ role: 'reader', scope: { type: 'user', value: mail } }, calId, { sendNotifications: true });
+}
+function gcAclQuitar_(calId, mail) {
+  try { if (typeof Calendar !== 'undefined' && Calendar.Acl) Calendar.Acl.remove(calId, 'user:' + mail); } catch (e) { console.log('gc quitar ' + mail + ': ' + e); }
+}
+
+// Estado por persona en est.p: { '<nombre en minúscula>': { cal, mail, nombre, n } }
+function gcSincProfes_(L, ss, tz, des, profes, r, ini, fin) {
+  var viejo = gcLeerEstado_(L.slug).p || {}, nuevo = {}, usado = {}, errores = [], local = gcNombreLocal_(L, ss);
+  var claves = {}; profes.forEach(function (p) { claves[gcNorm_(p.nombre)] = 1; });
+  profes.forEach(function (p) {
+    var k = gcNorm_(p.nombre), e = viejo[k] && !usado[k] ? viejo[k] : null, ek = e ? k : '';
+    if (!e) Object.keys(viejo).forEach(function (o) { // le cambiaron el nombre: se reusa su calendario (mismo mail)
+      if (!e && !usado[o] && !claves[o] && viejo[o].mail === p.mail) { e = viejo[o]; ek = o; }
+    });
+    if (ek) usado[ek] = 1;
+    e = e ? JSON.parse(JSON.stringify(e)) : {};
+    try {
+      var cal = null;
+      if (e.cal) { try { cal = CalendarApp.getCalendarById(e.cal); } catch (x) { cal = null; } }
+      var titulo = 'Turnos · ' + p.nombre + ' · ' + local;
+      if (!cal) {
+        cal = CalendarApp.createCalendar(titulo, { timeZone: tz, summary: 'Turnos de ' + p.nombre + ' en ' + local + ' (los carga Nodelico solo, desde el panel).', color: CalendarApp.Color.TURQOISE });
+        try { cal.setSelected(false); } catch (x) {}
+        e = { cal: cal.getId() };
+      } else if (e.nombre && e.nombre !== p.nombre) { try { cal.setName(titulo); } catch (x) {} }
+      e.nombre = p.nombre;
+      if (e.mail !== p.mail) { if (e.mail) gcAclQuitar_(e.cal, e.mail); gcAclDar_(e.cal, p.mail); e.mail = p.mail; }
+      var mios = des.filter(function (x) { return x.pt && gcNorm_(x.prof) === k; })
+        .map(function (x) { return { id: x.id, iso: x.iso, min: x.min, dur: x.dur, titulo: x.pt, desc: x.desc, color: x.color, h: x.ph }; });
+      gcAplicar_(cal, mios, tz, r, ini, fin);
+      e.n = mios.length; e.error = '';
+    } catch (ex) {
+      e.error = String(ex && ex.message || ex).slice(0, 160); errores.push(p.nombre + ': ' + e.error);
+    }
+    if (e.cal) nuevo[k] = e;
+  });
+  // Quien ya no tiene mail (o ya no está): se le saca el acceso y se borra su calendario.
+  Object.keys(viejo).forEach(function (o) {
+    if (usado[o]) return; var e = viejo[o];
+    if (e.mail) gcAclQuitar_(e.cal, e.mail);
+    try { var c = CalendarApp.getCalendarById(e.cal); if (c) c.deleteCalendar(); } catch (x) { console.log('gc borrar cal ' + o + ': ' + x); }
+  });
+  return { p: nuevo, error: errores.join(' | ').slice(0, 300) };
+}
+
+// Guarda el mail de una persona en Profesionales (vacío = quitar). Suma la columna Mail si la planilla no la tiene.
+function gcPonerMail_(ss, nombre, mail) {
+  nombre = String(nombre || '').trim(); mail = gcNorm_(mail);
+  if (mail && !GC_MAIL_RE.test(mail)) return { ok: false, error: 'Revisá el mail.' };
+  var sh = ss.getSheetByName('Profesionales'); if (!sh) return { ok: false, error: 'Falta la pestaña Profesionales.' };
+  var fila = nlLeer_(ss, 'Profesionales').filter(function (r) { return String(r.Profesional || '').trim() === nombre; })[0];
+  if (!fila) return { ok: false, error: 'No encontré a ' + nombre + '.' };
+  gcColMail_(ss);
+  nlEscribirFila_(sh, nlEncabezados_(sh), fila.row_number, { Mail: mail });
+  return { ok: true };
+}
+function gcColMail_(ss) {
+  var sh = ss.getSheetByName('Profesionales'); if (!sh || nlEncabezados_(sh).indexOf('Mail') >= 0) return;
+  if (typeof tuAgregarCols_ === 'function') tuAgregarCols_(ss, 'Profesionales', ['Mail'], { Mail: 210 });
+  else sh.getRange(3, nlEncabezados_(sh).length + 1).setValue('Mail');
+}
+// Alta.gs: después de cargar el equipo, guarda los mails que puso el dueño. profes: [{ n, m }]
+function gcAltaMails_(ss, profes) {
+  var con = (profes || []).filter(function (p) { return p && p.n && GC_MAIL_RE.test(gcNorm_(p.m)); });
+  if (!con.length) return 0;
+  try { con.forEach(function (p) { gcPonerMail_(ss, p.n, p.m); }); } catch (e) { console.log('gcAltaMails_: ' + e); }
+  return con.length;
 }
 
 // Calendario propio del local (se crea la primera vez). Queda oculto en la vista de Nodelico para no llenarla.
@@ -190,14 +303,15 @@ function gcCalendario_(L, ss, tz) {
   var est = gcLeerEstado_(L.slug), cal = null;
   if (est.cal) { try { cal = CalendarApp.getCalendarById(est.cal); } catch (e) { cal = null; } }
   if (cal) return cal;
-  var nombre = L.nombre;
-  try { nlLeer_(ss, 'Configuración').forEach(function (r) { if (String(r.Clave).trim() === 'nombre_local' && String(r.Valor || '').trim()) nombre = String(r.Valor).trim(); }); } catch (e) {}
+  var nombre = gcNombreLocal_(L, ss);
   cal = CalendarApp.createCalendar('Turnos · ' + nombre, { timeZone: tz, summary: 'Turnos y reservas de ' + nombre + ' (los carga Nodelico solo, desde el panel).', color: CalendarApp.Color.TURQOISE });
   try { cal.setSelected(false); } catch (e) {}
   gcGuardarEstado_(L.slug, { cal: cal.getId() });
   return cal;
 }
 
+// Última modificación de la planilla (ms) o 0 si no se puede saber (entonces se abre como antes).
+function gcModificada_(id) { try { var t = DriveApp.getFileById(id).getLastUpdated().getTime(); return typeof t === 'number' && t > 0 ? t : 0; } catch (e) { return 0; } }
 function gcLeerEstado_(slug) { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('GC_E_' + slug) || '{}'); } catch (e) { return {}; } }
 function gcGuardarEstado_(slug, cambios) {
   var e = gcLeerEstado_(slug); Object.keys(cambios).forEach(function (k) { e[k] = cambios[k]; });
@@ -238,12 +352,26 @@ function gcAccion_(slug, b) {
   var op = String(b.op || 'ver'), est = gcLeerEstado_(slug);
   if (op === 'conectar') return gcCompartirConDueno_(slug, b.email);
   if (op === 'quitar') return gcDejarDeCompartir_(slug, b.email);
-  if (op === 'ahora') {
+  if (op === 'ahora' || op === 'profe') {
     var L = gcLocales_().filter(function (x) { return x.slug === slug; })[0]; if (!L) return { ok: false, error: 'No encontré el local.' };
+    if (op === 'profe') { var w = gcPonerMail_(SpreadsheetApp.openById(L.sheet), b.nombre, b.email); if (!w.ok) return w; }
     var r = gcSincLocal_(L, true); est = gcLeerEstado_(slug);
-    return { ok: true, r: r, mails: est.mails || [], n: est.n || 0, cuando: est.cuando || 0, link: est.cal ? gcLink_(est.cal) : '' };
+    var o = { ok: true, r: r, mails: est.mails || [], n: est.n || 0, cuando: est.cuando || 0, link: est.cal ? gcLink_(est.cal) : '' };
+    if (b.equipo) o.equipo = gcEquipo_(L, est);
+    return o;
   }
-  return { ok: true, mails: est.mails || [], n: est.n || 0, cuando: est.cuando || 0, error_sync: est.error || '', link: est.cal ? gcLink_(est.cal) : '', cada: GC_MIN };
+  var v = { ok: true, mails: est.mails || [], n: est.n || 0, cuando: est.cuando || 0, error_sync: est.error || '', link: est.cal ? gcLink_(est.cal) : '', cada: GC_MIN };
+  if (b.equipo) { var L2 = gcLocales_().filter(function (x) { return x.slug === slug; })[0]; if (L2) v.equipo = gcEquipo_(L2, est); }
+  return v;
+}
+// Equipo para la pestaña Calendario: [{ nombre, mail, listo, n, error }]
+function gcEquipo_(L, est) {
+  var p = est.p || {};
+  try {
+    return nlLeer_(SpreadsheetApp.openById(L.sheet), 'Profesionales').filter(function (r) { return String(r.Profesional || '').trim() && tuSi_(r.Activo === undefined || r.Activo === '' ? true : r.Activo); })
+      .map(function (r) { var n = String(r.Profesional).trim(), m = gcNorm_(r.Mail), e = p[gcNorm_(n)] || {};
+        return { nombre: n, mail: m, listo: !!(m && e.mail === m && !e.error), n: e.mail === m ? e.n || 0 : 0, error: m ? e.error || '' : '' }; });
+  } catch (e) { return []; }
 }
 // Turnos, canchas y clases: lo llama hoManejar_ (Horarios.gs) con accion panel_gc_ver / panel_gc, ya filtrado a Dueño.
 function gcPanelTurnos_(b, L) { return gcAccion_(String(L.slug || b.slug || '').toLowerCase(), b); }
@@ -262,11 +390,11 @@ function gcPanelResto_(html, V, L) {
 }
 
 function gcJs_(modo) {
-  var RESTO = modo === 'resto';
+  var RESTO = modo === 'resto', EQUIPO = !RESTO && !(window.HOC && HOC.cancha);
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function llamar(o) {
     if (RESTO) { o.accion = 'salon_calendario'; return api(o); }
-    o.accion = o.op === 'ver' ? 'panel_gc_ver' : 'panel_gc'; o.slug = HOC.slug; o.k = HOC.k;
+    o.accion = o.op === 'ver' ? 'panel_gc_ver' : 'panel_gc'; o.slug = HOC.slug; o.k = HOC.k; if (EQUIPO) o.equipo = 1;
     return fetch(HOC.api, { method: 'POST', body: JSON.stringify(o) }).then(function (r) { return r.json(); });
   }
   var css = '.gc-box{background:var(--card,var(--paper,#fff));border:1px solid var(--line,#E6DCCF);border-radius:14px;padding:16px 18px;margin:0 0 16px;max-width:880px}' +
@@ -277,7 +405,11 @@ function gcJs_(modo) {
     '.gc-m{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px dashed var(--line,#E6DCCF);font-size:14px}.gc-m:first-child{border-top:0}.gc-m span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}' +
     '.gc-m button{background:none;border:0;color:var(--mut,#8A7F75);font:inherit;font-size:12.5px;text-decoration:underline;cursor:pointer}' +
     '.gc-ok{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 9px;border-radius:99px;background:#E3F1E5;color:#2F6B3A}.gc-err{color:#9B2C1F;font-size:13px;margin-top:8px}.gc-err:empty{display:none}' +
-    '.gc-pie{font-size:12.5px;color:var(--mut,#8A7F75);margin-top:10px}';
+    '.gc-pie{font-size:12.5px;color:var(--mut,#8A7F75);margin-top:10px}' +
+    '.gc-p{display:grid;grid-template-columns:minmax(90px,160px) 1fr auto;gap:8px;align-items:center;padding:10px 0;border-top:1px dashed var(--line,#E6DCCF)}.gc-p:first-of-type{border-top:0}' +
+    '.gc-p b{font-size:14px;color:var(--ink,#2B2622);overflow:hidden;text-overflow:ellipsis}.gc-p input{min-width:0;font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--line,#E6DCCF);border-radius:10px;background:#fff;color:#2B2622}' +
+    '.gc-p .gc-est{grid-column:2/4;font-size:12.5px;color:var(--mut,#8A7F75);margin-top:-2px}.gc-p .gc-est .gc-ok{margin-right:6px}.gc-p .gc-est.err{color:#9B2C1F}' +
+    '.gc-p .gc-b{padding:8px 13px}@media(max-width:560px){.gc-fila input{flex:1 1 100%}.gc-box h3 svg{flex:none}.gc-p{grid-template-columns:1fr auto}.gc-p b{grid-column:1/3}.gc-p .gc-est{grid-column:1/3}}';
   var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
   var ICO = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
   var caja = null;
@@ -285,6 +417,7 @@ function gcJs_(modo) {
   function hace(ms) { if (!ms) return ''; var m = Math.round((Date.now() - ms) / 60000); return m < 1 ? 'recién' : m < 60 ? 'hace ' + m + ' min' : 'hace ' + Math.round(m / 60) + ' h'; }
   function dibujar(r) {
     if (!r || !r.ok) { caja.innerHTML = '<div class="gc-err">' + esc((r && r.error) || 'No se pudo cargar.') + '</div>'; return; }
+    var viejoEq = document.getElementById('gc-eq'); if (viejoEq) viejoEq.remove();
     var mails = r.mails || [], cosa = RESTO ? 'reservas' : 'turnos';
     caja.innerHTML = '<h3>' + ICO + 'Google Calendar ' + (mails.length ? '<span class="gc-ok">Conectado</span>' : '') + '</h3>' +
       '<p>Tus ' + cosa + ' aparecen solos en tu Google Calendar, en un calendario aparte. Si alguien saca, cambia o cancela, se actualiza en unos minutos.</p>' +
@@ -295,6 +428,7 @@ function gcJs_(modo) {
       '<div class="gc-pie">' + (r.n ? r.n + ' ' + cosa + ' en el calendario' : 'Todavía no hay ' + cosa + ' próximos') + (r.cuando ? ' · actualizado ' + hace(r.cuando) : '') +
       ' · <button class="gc-m" style="display:inline;border:0;padding:0;background:none;text-decoration:underline;cursor:pointer;font:inherit;color:inherit" id="gc-ya">Actualizar ahora</button></div>' +
       (mails.length ? '' : '<div class="gc-pie">Google te va a mandar un mail para sumar el calendario. Solo vos lo ves.</div>');
+    if (EQUIPO && r.equipo && r.equipo.length) dibujarEquipo(r.equipo);
     var err = function (t) { var x = document.getElementById('gc-err'); if (x) x.textContent = t || ''; };
     document.getElementById('gc-con').onclick = function () {
       var b = this, m = document.getElementById('gc-mail').value.trim();
@@ -307,6 +441,29 @@ function gcJs_(modo) {
       b.onclick = function () { b.disabled = true; llamar({ op: 'quitar', email: b.getAttribute('data-q') }).then(cargar); };
     });
     document.getElementById('gc-ya').onclick = function () { this.textContent = 'Actualizando…'; llamar({ op: 'ahora' }).then(function (x) { if (x && x.ok) dibujar(x); else cargar(); }); };
+  }
+  function dibujarEquipo(eq) {
+    var box = document.createElement('div'); box.className = 'gc-box'; box.id = 'gc-eq';
+    box.innerHTML = '<h3>' + ICO + 'Cada persona, con sus turnos en su celular</h3>' +
+      '<p>Poné el mail de Google (Gmail) de cada persona del equipo. Le armamos un calendario con solo sus turnos y Google le manda un mail para sumarlo. Lo ve en su celular, sin poder cambiar nada, y se actualiza solo. Si borrás el mail, deja de verlo.</p>' +
+      eq.map(function (p, i) {
+        var est = p.error ? '<div class="gc-est err">No se pudo compartir: ' + esc(p.error) + '</div>' :
+          p.listo ? '<div class="gc-est"><span class="gc-ok">Conectado</span>' + (p.n ? p.n + (p.n === 1 ? ' turno próximo' : ' turnos próximos') : 'Sin turnos próximos') + '</div>' :
+          p.mail ? '<div class="gc-est">Conectando… en unos minutos le llega el mail de Google.</div>' : '<div class="gc-est">Sin mail: no recibe sus turnos.</div>';
+        return '<div class="gc-p" data-i="' + i + '"><b>' + esc(p.nombre) + '</b><input type="email" autocomplete="off" placeholder="mail@gmail.com" value="' + esc(p.mail) + '" aria-label="Mail de ' + esc(p.nombre) + '"><button class="gc-b sec" type="button">Guardar</button>' + est + '</div>';
+      }).join('') + '<div class="gc-err" id="gc-eq-err"></div>';
+    var viejo = document.getElementById('gc-eq'); if (viejo) viejo.remove();
+    caja.parentNode.insertBefore(box, caja.nextSibling);
+    Array.prototype.forEach.call(box.querySelectorAll('.gc-p'), function (f) {
+      var p = eq[+f.getAttribute('data-i')], inp = f.querySelector('input'), b = f.querySelector('button'), er = document.getElementById('gc-eq-err');
+      b.onclick = function () {
+        var m = inp.value.trim();
+        if (m && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(m)) { er.textContent = p.nombre + ': escribí un mail válido.'; return; }
+        er.textContent = ''; b.disabled = true; b.textContent = m ? 'Compartiendo…' : 'Quitando…';
+        llamar({ op: 'profe', nombre: p.nombre, email: m }).then(function (x) { if (!x || !x.ok) { b.disabled = false; b.textContent = 'Guardar'; er.textContent = (x && x.error) || 'No se pudo.'; return; } dibujar(x); })
+          .catch(function () { b.disabled = false; b.textContent = 'Guardar'; er.textContent = 'Sin conexión. Probá de nuevo.'; });
+      };
+    });
   }
   function cargar() { if (!caja) return; return llamar({ op: 'ver' }).then(dibujar).catch(function () { caja.innerHTML = '<div class="gc-err">Sin conexión. Probá de nuevo.</div>'; }); }
 

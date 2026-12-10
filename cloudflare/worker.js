@@ -4,6 +4,7 @@
 //    Se sirve al instante y se actualiza sola: cron cada 10 min + al visitar si pasaron 10 min + /_n/refrescar.
 //    Solo páginas públicas (parámetros l, t, a). Mesa y "mi turno" siguen yendo directo a Apps Script.
 //    /_n/panel: lo mismo para la pantalla del panel (ver 2b).
+import { apiPanel, motorCron } from './motor/api.js';
 const API = 'https://script.google.com/macros/s/AKfycbx7qBAbwg5OuGm5tDULg-ppLI8558DyZEJayItlEAmviXvdeGHoxf6yCFvrkpmOX-AAfQ/exec';
 const CLAVES = ['l', 't', 'a'];
 const DIEZ_MIN = 600;
@@ -258,6 +259,16 @@ export default {
     if (host === 'www.nodelico.com') return Response.redirect('https://nodelico.com' + u.pathname + u.search, 301);
     if (u.pathname === '/_n/push/clave') return json({ clave: (await vapid(env)).pub });
     if (u.pathname === '/_n/push' && req.method === 'POST') { try { return await empujar(req, env); } catch (e) { return json({ ok: false, error: 'fallo' }); } }
+    // 5) Lecturas del panel desde acá (motor/api.js); lo demás pasa a Apps Script.
+    if (u.pathname === '/_n/api') {
+      if (req.method === 'OPTIONS') return new Response(null, { headers: Object.assign({ 'access-control-allow-methods': 'POST', 'access-control-allow-headers': 'content-type' }, CORS) });
+      if (req.method !== 'POST') return new Response('POST', { status: 405, headers: CORS });
+      const cuerpo = await req.text();
+      if (cuerpo.length > 200000) return new Response('grande', { status: 413, headers: CORS });
+      const r = await apiPanel(cuerpo, env, ctx, API);
+      return new Response(r.texto, { status: r.via === 'apps' && r.status && r.status !== 200 ? 502 : 200, headers: Object.assign({ 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store',
+        'x-nodelico-via': r.via + (r.motivo ? '; ' + String(r.motivo).replace(/[^\w .:-]/g, '').slice(0, 60) : '') + (r.ms != null ? '; ' + r.ms + 'ms' : '') }, CORS, { 'access-control-expose-headers': 'x-nodelico-via' }) });
+    }
     if (u.pathname === '/_n/pagina' || u.pathname === '/_n/refrescar' || u.pathname === '/_n/panel') {
       if (req.method === 'OPTIONS') return new Response(null, { headers: Object.assign({ 'access-control-allow-methods': 'GET' }, CORS) });
       try {
@@ -276,6 +287,7 @@ export default {
   },
   // Cada 10 minutos: repasa las páginas guardadas (por tandas si son muchas) y guarda solo las que cambiaron.
   async scheduled(ev, env, ctx) {
+    ctx.waitUntil(motorCron(env, API).catch(() => {}));
     const ks = await claves(env, 'p:');
     if (!ks.length) return;
     const tandas = Math.ceil(ks.length / POR_CRON), t = Math.floor(Date.now() / 600000) % tandas;

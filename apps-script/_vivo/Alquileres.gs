@@ -17,7 +17,7 @@ const AQ_TIPO = 'Administración de alquileres';
 const AQ_RE = /alquiler|inmobiliari|administraci[oó]n de (propiedades|consorcios?)|propiedades en alquiler|real estate/i;
 const AQ_PROP_COLS = ['ID', 'Dirección', 'Unidad', 'Zona', 'Tipo', 'Ambientes', 'Propietario', 'WhatsApp propietario', 'Estado', 'Alquiler pedido', 'Expensas', 'Descripción', 'Foto (link)', 'Publicar'];
 const AQ_CON_COLS = ['ID', 'Propiedad', 'Inquilino', 'WhatsApp inquilino', 'Email inquilino', 'Inicio', 'Fin', 'Alquiler', 'Expensas', 'Ajuste', 'Cada (meses)', 'Último ajuste',
-  'Día de pago', 'Recargo % por día', 'Comisión %', 'Depósito', 'Estado', 'Código', 'Notas'];
+  'Día de pago', 'Recargo % por día', 'Comisión %', 'Depósito', 'Estado', 'Código', 'Notas', 'Usuario portal', 'Clave portal'];
 const AQ_COB_COLS = ['ID', 'Mes', 'Contrato', 'Propiedad', 'Inquilino', 'Alquiler', 'Expensas', 'Otros', 'Total', 'Vence', 'Estado', 'Pagado', 'Fecha de pago', 'Medio', 'Recibo', 'Liquidado', 'Notas'];
 const AQ_REC_COLS = ['ID', 'Fecha', 'Contrato', 'Propiedad', 'Inquilino', 'WhatsApp', 'Tema', 'Urgencia', 'Detalle', 'Estado', 'A cargo de', 'Costo', 'Paga', 'Notas'];
 const AQ_GAS_COLS = ['ID', 'Fecha', 'Propiedad', 'Concepto', 'Monto', 'Paga', 'Liquidado'];
@@ -28,7 +28,8 @@ const AQ_CFG = [
   ['aq_titular', 'Titular de la cuenta', '', ''],
   ['aq_recargo_dia', 'Recargo por día de atraso (%)', '0', 'Se usa si el contrato no dice otro. 0 = sin recargo.'],
   ['aq_comision', 'Comisión de administración (%)', '5', 'Se usa si el contrato no dice otra.'],
-  ['aq_mensaje_pago', 'Mensaje al inquilino sobre el pago', 'Cuando pagues, tocá "Ya pagué" así lo registramos.', '']
+  ['aq_mensaje_pago', 'Mensaje al inquilino sobre el pago', 'Cuando pagues, tocá "Ya pagué" así lo registramos.', ''],
+  ['aq_modo', 'Quién administra (Propietario o Inmobiliaria)', '', 'Propietario = la página no muestra propiedades y cada inquilino entra con usuario y contraseña. Vacío = según el plan.']
 ];
 const AQ_FUENTES = 'family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Inter+Tight:wght@400;500;600;700';
 
@@ -51,24 +52,35 @@ function aqDias_(a, b) { const f = s => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) 
 function aqCfg_(D, k, def) { const v = D.cfg[k]; return v === undefined || v === '' ? def : v; }
 
 // ── Lectura ──
+// El panel lee sus cinco pestañas de una vez (Lectura_Rapida.gs); cada una se usa una sola vez y después se lee de nuevo.
+var AQ_PRE = null;
+function aqFilas_(ss, hoja) {
+  if (AQ_PRE && AQ_PRE.id === ss.getId() && AQ_PRE.f[hoja]) { const f = AQ_PRE.f[hoja]; delete AQ_PRE.f[hoja]; return f; }
+  return nlLeer_(ss, hoja);
+}
+function aqPrecargar_(ss) {
+  if (typeof nlLeerVarias_ !== 'function') return;
+  try { AQ_PRE = { id: ss.getId(), f: nlLeerVarias_(ss, ['Propiedades', 'Contratos', 'Cobros alquiler', 'Reclamos', 'Gastos']) }; } catch (e) { AQ_PRE = null; }
+}
 function aqProps_(ss) {
-  return nlLeer_(ss, 'Propiedades').filter(r => r.ID || r['Dirección']).map(r => ({ id: String(r.ID || '').trim(), dir: String(r['Dirección'] || '').trim(), uni: String(r.Unidad || '').trim(),
+  return aqFilas_(ss, 'Propiedades').filter(r => r.ID || r['Dirección']).map(r => ({ id: String(r.ID || '').trim(), dir: String(r['Dirección'] || '').trim(), uni: String(r.Unidad || '').trim(),
     zona: String(r.Zona || '').trim(), tipo: String(r.Tipo || '').trim(), amb: String(r.Ambientes || '').trim(), duenio: String(r.Propietario || '').trim(),
     waD: tuWa_(r['WhatsApp propietario']), estado: String(r.Estado || '').trim() || 'Disponible', pedido: aqPlata_(r['Alquiler pedido']), exp: aqPlata_(r.Expensas),
     desc: String(r['Descripción'] || '').trim(), foto: /^https:\/\//.test(String(r['Foto (link)'] || '')) ? String(r['Foto (link)']).trim() : '', publicar: tuSi_(r.Publicar), row: r.row_number }));
 }
 function aqNombreProp_(p) { return p ? (p.dir + (p.uni ? ' ' + p.uni : '')) : ''; }
-function aqContratos_(ss, D) {
-  const P = {}; aqProps_(ss).forEach(p => P[p.id] = p);
+function aqContratos_(ss, D, props) {
+  const P = {}; (props || aqProps_(ss)).forEach(p => P[p.id] = p);
   const rec = aqPct_(aqCfg_(D, 'aq_recargo_dia', 0)), com = aqPct_(aqCfg_(D, 'aq_comision', 5));
-  return nlLeer_(ss, 'Contratos').filter(r => r.ID).map(r => {
+  return aqFilas_(ss, 'Contratos').filter(r => r.ID).map(r => {
     const p = P[String(r.Propiedad || '').trim()] || null;
     const c = { id: String(r.ID).trim(), prop: String(r.Propiedad || '').trim(), dir: p ? aqNombreProp_(p) : String(r.Propiedad || ''), duenio: p ? p.duenio : '', waD: p ? p.waD : '',
       inq: String(r.Inquilino || '').trim(), wa: tuWa_(r['WhatsApp inquilino']), email: String(r['Email inquilino'] || '').trim(),
       ini: aqIso_(r.Inicio), fin: aqIso_(r.Fin), alq: aqPlata_(r.Alquiler), exp: aqPlata_(r.Expensas), ajuste: String(r.Ajuste || '').trim() || 'Sin ajuste',
       cada: tuNum_(r['Cada (meses)']), ult: aqIso_(r['Último ajuste']), dia: Math.min(Math.max(tuNum_(r['Día de pago']) || 10, 1), 28),
       rec: String(r['Recargo % por día'] || '') === '' ? rec : aqPct_(r['Recargo % por día']), com: String(r['Comisión %'] || '') === '' ? com : aqPct_(r['Comisión %']),
-      dep: aqPlata_(r['Depósito']), estado: String(r.Estado || '').trim() || 'Vigente', cod: String(r['Código'] || '').trim(), notas: String(r.Notas || ''), row: r.row_number };
+      dep: aqPlata_(r['Depósito']), estado: String(r.Estado || '').trim() || 'Vigente', cod: String(r['Código'] || '').trim(), notas: String(r.Notas || ''), row: r.row_number,
+      usu: String(r['Usuario portal'] || '').trim(), clave: String(r['Clave portal'] || '').trim() };
     c.vigente = /vigente/i.test(c.estado);
     c.prox = c.cada && !/sin ajuste/i.test(c.ajuste) && c.ini ? aqProxAjuste_(c) : '';
     return c;
@@ -81,7 +93,7 @@ function aqProxAjuste_(c) {
   return d;
 }
 function aqCobros_(ss) {
-  return nlLeer_(ss, 'Cobros alquiler').filter(r => r.ID).map(r => ({ id: String(r.ID), mes: String(r.Mes || '').trim(), con: String(r.Contrato || '').trim(), prop: String(r.Propiedad || ''),
+  return aqFilas_(ss, 'Cobros alquiler').filter(r => r.ID).map(r => ({ id: String(r.ID), mes: String(r.Mes || '').trim(), con: String(r.Contrato || '').trim(), prop: String(r.Propiedad || ''),
     inq: String(r.Inquilino || ''), alq: aqPlata_(r.Alquiler), exp: aqPlata_(r.Expensas), otros: aqPlata_(r.Otros), total: aqPlata_(r.Total), vence: aqIso_(r.Vence),
     estado: String(r.Estado || '').trim() || 'Pendiente', pagado: aqPlata_(r.Pagado), fpago: aqIso_(r['Fecha de pago']), medio: String(r.Medio || ''), recibo: String(r.Recibo || ''),
     liq: String(r.Liquidado || ''), notas: String(r.Notas || ''), row: r.row_number }));
@@ -96,12 +108,12 @@ function aqEstado_(cb, c, hoy) {
   return { est: dias ? 'Vencido' : 'Pendiente', recargo, dias };
 }
 function aqReclamos_(ss) {
-  return nlLeer_(ss, 'Reclamos').filter(r => r.ID).map(r => ({ id: String(r.ID), fecha: String(r.Fecha || ''), con: String(r.Contrato || ''), prop: String(r.Propiedad || ''), inq: String(r.Inquilino || ''),
+  return aqFilas_(ss, 'Reclamos').filter(r => r.ID).map(r => ({ id: String(r.ID), fecha: String(r.Fecha || ''), con: String(r.Contrato || ''), prop: String(r.Propiedad || ''), inq: String(r.Inquilino || ''),
     wa: tuWa_(r.WhatsApp), tema: String(r.Tema || ''), urg: String(r.Urgencia || ''), det: String(r.Detalle || ''), estado: String(r.Estado || '').trim() || 'Nuevo', cargo: String(r['A cargo de'] || ''),
     costo: aqPlata_(r.Costo), paga: String(r.Paga || ''), notas: String(r.Notas || ''), row: r.row_number }));
 }
 function aqGastos_(ss) {
-  return nlLeer_(ss, 'Gastos').filter(r => r.ID).map(r => ({ id: String(r.ID), fecha: aqIso_(r.Fecha), prop: String(r.Propiedad || ''), concepto: String(r.Concepto || ''), monto: aqPlata_(r.Monto),
+  return aqFilas_(ss, 'Gastos').filter(r => r.ID).map(r => ({ id: String(r.ID), fecha: aqIso_(r.Fecha), prop: String(r.Propiedad || ''), concepto: String(r.Concepto || ''), monto: aqPlata_(r.Monto),
     paga: String(r.Paga || 'Propietario'), liq: String(r.Liquidado || ''), row: r.row_number }));
 }
 
@@ -111,42 +123,101 @@ function aqGenerar_(ss, D, mes) {
   const ya = {}; aqCobros_(ss).forEach(c => ya[c.id] = 1);
   const ini = mes + '-01', fin = aqSumarMeses_(ini, 1);
   let n = 0;
-  aqContratos_(ss, D).forEach(c => {
-    if (!c.vigente || !c.alq || (c.ini && c.ini >= fin) || (c.fin && c.fin < ini)) return;
-    const id = 'A-' + c.id + '-' + mes; if (ya[id]) return;
-    nlAgregar_(ss, 'Cobros alquiler', { ID: id, Mes: "'" + mes, Contrato: c.id, Propiedad: c.dir, Inquilino: c.inq, Alquiler: c.alq, Expensas: c.exp || 0, Otros: 0, Total: c.alq + (c.exp || 0),
-      Vence: aqDdmm_(mes + '-' + ('0' + c.dia).slice(-2)), Estado: 'Pendiente' }, 'ID');
-    n++;
-  });
+  aqContratos_(ss, D).forEach(c => { if (aqGenerarUno_(ss, c, mes, ya)) n++; });
   return n;
+}
+function aqGenerarUno_(ss, c, mes, ya) {
+  const ini = mes + '-01', fin = aqSumarMeses_(ini, 1);
+  if (!c.vigente || !c.alq || (c.ini && c.ini >= fin) || (c.fin && c.fin < ini)) return false;
+  const id = 'A-' + c.id + '-' + mes; if (ya[id]) return false;
+  nlAgregar_(ss, 'Cobros alquiler', { ID: id, Mes: "'" + mes, Contrato: c.id, Propiedad: c.dir, Inquilino: c.inq, Alquiler: c.alq, Expensas: c.exp || 0, Otros: 0, Total: c.alq + (c.exp || 0),
+    Vence: aqDdmm_(mes + '-' + ('0' + c.dia).slice(-2)), Estado: 'Pendiente' }, 'ID');
+  ya[id] = 1; return true;
 }
 
 // ── Router ──
 function aqManejar_(q, b, T, ss, D, L, lock) {
-  const accion = String(b.accion || ''), esAq = /^(aq_|panel_aq_)/.test(accion);
+  const accion = String(b.accion || ''), esAq = /^(aq_|ap_|panel_aq_|panel_ap_)/.test(accion);
   if (!esAq && accion) return null;
   if (!aqActivo_(ss, D)) return esAq ? { resp: { ok: false, error: 'Este local no administra alquileres.' } } : null;
   if (!accion) {
     if (q.vista === 'salon') return { html: aqHtmlPanel_(D, L), titulo: (D.cfg.nombre_local || '') + ' · Alquileres' };
+    if (q.vista === 'propietario' && typeof apHtmlPropietario_ === 'function') return { html: apHtmlPropietario_(D, L), titulo: (D.cfg.nombre_local || '') + ' · Propietarios' };
     if (!q.vista && !q.t) return { html: aqHtmlPagina_(D, L, aqProps_(ss)), titulo: D.cfg.nombre_local || '' };
     return null;
   }
-  const r = /^panel_aq_/.test(accion) ? lock(() => aqPanel_(accion, b, T, ss, D, L)) : (/^aq_(informar|reclamo|servicio)$/.test(accion) ? lock(() => aqPublico_(accion, b, T, ss, D, L)) : aqPublico_(accion, b, T, ss, D, L));
+  if (/^ap_/.test(accion)) return { resp: typeof apPropietario_ === 'function' ? apPropietario_(accion, b, T, ss, D, L) : { ok: false, error: 'Acción desconocida.' } };
+  // La ficha y los pedazos de video no escriben la planilla con riesgo de choque: van sin el candado (un video tarda varios segundos por parte).
+  const r = /^panel_aq_(ficha|ev_parte|ev_ver)$/.test(accion) ? aqPanel_(accion, b, T, ss, D, L) : /^panel_a[qp]_/.test(accion) ? lock(() => aqPanel_(accion, b, T, ss, D, L)) : (/^aq_(informar|reclamo|servicio|acta_ok|acta_obs)$/.test(accion) ? lock(() => aqPublico_(accion, b, T, ss, D, L)) : aqPublico_(accion, b, T, ss, D, L));
+  // Al guardar desde el panel, la respuesta ya trae el panel actualizado: el cambio se ve sin un segundo pedido.
+  if (b.todo && r && r.ok && aqGuarda_(accion, b)) try { try { SpreadsheetApp.flush(); } catch (e) {} r.todo = aqPanel_('panel_aq_todo', { mes: String(b.todo) }, T, ss, D, L); } catch (e) { console.log('aq todo: ' + e); }
   return { resp: r };
+}
+
+// Acciones del panel que cambian datos (las demás solo leen).
+function aqGuarda_(accion, b) {
+  if (!/^panel_aq_/.test(accion) || /^panel_aq_(todo|ficha|ev_|servicios|comprobante)/.test(accion)) return false;
+  return accion !== 'panel_aq_liquidacion' || !!b.marcar;
 }
 
 // ── Portal del inquilino ──
 function aqTk_(slug, id) { return tuCodigo_('aq|' + slug + '|' + id); }
+// Propietario (plan Propietario o aq_modo = Propietario): la página no muestra sus propiedades y cada inquilino
+// entra con el usuario y la contraseña que le genera el dueño desde el panel. La contraseña se guarda con hash.
+function aqEsDuenio_(D, slug) {
+  const m = String(D.cfg.aq_modo || '').trim();
+  if (/^propietari/i.test(m)) return true;
+  if (m) return false;
+  try { const p = typeof plDe_ === 'function' ? plDe_(slug) : null; return !!(p && p.plan === 'aq0'); } catch (e) { return false; }
+}
+function aqColsAcceso_(ss) {
+  const sh = ss.getSheetByName('Contratos'); if (!sh) return;
+  const h = nlEncabezados_(sh); let c = sh.getLastColumn();
+  ['Usuario portal', 'Clave portal'].forEach(n => { if (h.indexOf(n) < 0) sh.getRange(3, ++c).setValue(n).setFontWeight('bold'); });
+}
+function aqHex_(bytes) { return bytes.map(b => ('0' + (b & 255).toString(16)).slice(-2)).join(''); }
+function aqHashClave_(sal, clave) { return aqHex_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, sal + '|' + clave, Utilities.Charset.UTF_8)); }
+function aqClaveOk_(guardada, clave) { const p = String(guardada || '').split(':'); return p.length === 2 && !!p[0] && aqHashClave_(p[0], clave) === p[1]; }
+// Contraseña al azar de 8 letras y números fáciles de dictar (sin 0/o, 1/l/i).
+function aqNuevaClave_() {
+  const a = 'abcdefghjkmnpqrstuvwxyz23456789', hx = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '');
+  let s = ''; for (let i = 0; i < 8; i++) s += a[parseInt(hx.substr(i * 4, 4), 16) % a.length]; return s;
+}
+function aqNuevoUsuario_(nombre, usados) {
+  const limpio = String(nombre || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z ]/g, ' ').trim().split(/\s+/).filter(Boolean);
+  const base = ((limpio[0] || 'inquilino').slice(0, 12) + (limpio[1] ? limpio[1][0] : '')) || 'inquilino';
+  for (let i = 0; i < 50; i++) { const u = base + (10 + Math.floor(Math.random() * 90)); if (usados.indexOf(u) < 0) return u; }
+  return base + Utilities.getUuid().slice(0, 4);
+}
+// Da (o renueva) el acceso del inquilino. La contraseña se muestra una sola vez: después solo se puede generar otra.
+function aqDarAcceso_(ss, D, c) {
+  aqColsAcceso_(ss);
+  const usados = aqContratos_(ss, D).filter(x => x.id !== c.id).map(x => x.usu.toLowerCase());
+  const usuario = c.usu && usados.indexOf(c.usu.toLowerCase()) < 0 ? c.usu : aqNuevoUsuario_(c.inq, usados), clave = aqNuevaClave_(), sal = Utilities.getUuid().replace(/-/g, '').slice(0, 16);
+  nlActualizar_(ss, 'Contratos', 'ID', { ID: c.id, 'Usuario portal': usuario, 'Clave portal': sal + ':' + aqHashClave_(sal, clave) }, false);
+  return { usuario, clave };
+}
 function aqDatosInquilino_(ss, D, c) {
   const hoy = tuHoy_(), cob = aqCobros_(ss).filter(x => x.con === c.id && x.mes <= aqMes_(hoy)).sort((a, b) => b.mes < a.mes ? -1 : 1).slice(0, 12);
   return { ok: true, c: c.id, tk: aqTk_(D.slug || '', c.id), inq: c.inq.split(' ')[0], dir: c.dir, ini: aqDdmm_(c.ini), fin: aqDdmm_(c.fin), alq: c.alq, exp: c.exp,
     ajuste: c.ajuste, cada: c.cada, prox: c.prox ? aqDdmm_(c.prox) : '', dia: c.dia, rec: c.rec,
     cobros: cob.map(x => { const e = aqEstado_(x, c, hoy); return { id: x.id, mes: aqMesTxt_(x.mes), total: x.total, vence: aqDdmm_(x.vence), est: e.est, recargo: e.recargo, pagado: x.pagado, fpago: aqDdmm_(x.fpago), recibo: x.recibo }; }),
     servicios: asInquilino_(ss, c, hoy),
-    reclamos: aqReclamos_(ss).filter(x => x.con === c.id).slice(-8).reverse().map(x => ({ fecha: x.fecha, tema: x.tema, det: x.det.slice(0, 140), estado: x.estado })) };
+    reclamos: aqReclamos_(ss).filter(x => x.con === c.id).slice(-8).reverse().map(x => ({ fecha: x.fecha, tema: x.tema, det: x.det.slice(0, 140), estado: x.estado })),
+    extra: typeof apInquilino_ === 'function' ? apInquilino_(ss, D, c) : null };
 }
 function aqPublico_(accion, b, T, ss, D, L) {
   D.slug = T.slug;
+  if (accion === 'aq_entrar' && b.usuario !== undefined) {
+    const u = String(b.usuario || '').trim().toLowerCase(), cl = String(b.clave || '').trim();
+    if (!u || !cl) return { ok: false, error: 'Completá tu usuario y tu contraseña.' };
+    const cache = CacheService.getScriptCache(), ck = 'aqf_' + T.slug + '_' + u.slice(0, 40), fallos = +(cache.get(ck) || 0);
+    if (fallos >= 8) return { ok: false, error: 'Probaste muchas veces. Esperá 15 minutos o pedile los datos a tu propietario.' };
+    const c = aqContratos_(ss, D).find(x => x.vigente && x.usu && x.usu.toLowerCase() === u && aqClaveOk_(x.clave, cl));
+    if (!c) { cache.put(ck, String(fallos + 1), 900); Utilities.sleep(600); return { ok: false, error: 'Usuario o contraseña incorrectos.' }; }
+    cache.remove(ck);
+    return aqDatosInquilino_(ss, D, c);
+  }
   if (accion === 'aq_entrar') {
     const wa = tuWa_(b.wa), cod = String(b.cod || '').trim().toLowerCase();
     if (!wa || !cod) return { ok: false, error: 'Completá tu WhatsApp y el código del contrato.' };
@@ -156,7 +227,7 @@ function aqPublico_(accion, b, T, ss, D, L) {
   }
   const c = aqContratos_(ss, D).find(x => x.id === String(b.c || ''));
   if (!c || !c.vigente || String(b.tk || '') !== aqTk_(T.slug, c.id)) return { ok: false, error: 'Tu sesión venció. Volvé a entrar.', salir: true };
-  if (accion === 'aq_datos') return aqDatosInquilino_(ss, D, c);
+  if (accion === 'aq_datos') { if (typeof apMpRevisarPend_ === 'function') try { apMpRevisarPend_(ss, D, T.slug, c.id); } catch (e) { console.log('ap mp: ' + e); } return aqDatosInquilino_(ss, D, c); }
   if (accion === 'aq_informar') {
     const cb = aqCobros_(ss).find(x => x.id === String(b.id || '') && x.con === c.id);
     if (!cb) return { ok: false, error: 'No encontramos ese pago.' };
@@ -177,22 +248,33 @@ function aqPublico_(accion, b, T, ss, D, L) {
     const r = aqDatosInquilino_(ss, D, c); r.nuevo = id; return r;
   }
   const rs = asPublico_(accion, b, ss, D, c); if (rs) return rs;
+  const rx = typeof apPublico_ === 'function' ? apPublico_(accion, b, T, ss, D, L, c) : null; if (rx) return rx;
   return { ok: false, error: 'Acción desconocida.' };
 }
 
 // ── Panel ──
 function aqPanel_(accion, b, T, ss, D, L) {
   const hoy = tuHoy_(), rs = asPanel_(accion, b, ss, D); if (rs) return rs;
+  const rx = /^panel_ap_/.test(accion) && typeof apPanel_ === 'function' ? apPanel_(accion, b, T, ss, D, L) : null; if (rx) return rx;
+  const rd = /^panel_aq_(ficha|ev_)/.test(accion) && typeof dnPanel_ === 'function' ? dnPanel_(accion, b, T, ss, D, L) : null; if (rd) return rd;
   if (accion === 'panel_aq_todo') {
+    if (typeof apMpRevisarPend_ === 'function') try { apMpRevisarPend_(ss, D, T.slug, ''); } catch (e) { console.log('ap mp: ' + e); }
     const mes = /^\d{4}-\d{2}$/.test(String(b.mes || '')) ? String(b.mes) : aqMes_(hoy);
-    const C = aqContratos_(ss, D), CM = {}; C.forEach(c => CM[c.id] = c);
+    aqPrecargar_(ss);
+    try { return aqTodo_(b, T, ss, D, L, hoy, mes); } finally { AQ_PRE = null; }
+  }
+  return aqPanelResto_(accion, b, T, ss, D, L, hoy);
+}
+function aqTodo_(b, T, ss, D, L, hoy, mes) {
+  {
+    const P = aqProps_(ss), C = aqContratos_(ss, D, P), CM = {}; C.forEach(c => CM[c.id] = c);
     const cob = aqCobros_(ss).filter(x => x.mes === mes).map(x => { const c = CM[x.con], e = aqEstado_(x, c, hoy);
       return { id: x.id, con: x.con, prop: x.prop, inq: x.inq, wa: c ? c.wa : '', alq: x.alq, exp: x.exp, otros: x.otros, total: x.total, vence: aqDdmm_(x.vence), est: e.est, dias: e.dias || 0, recargo: e.recargo,
         pagado: x.pagado, fpago: aqDdmm_(x.fpago), medio: x.medio, recibo: x.recibo, liq: x.liq, notas: x.notas, duenio: c ? c.duenio : '' }; });
-    const en60 = aqSumarMeses_(hoy, 2), P = aqProps_(ss), R = aqReclamos_(ss), G = aqGastos_(ss);
+    const en60 = aqSumarMeses_(hoy, 2), R = aqReclamos_(ss), G = aqGastos_(ss);
     const con = C.map(c => ({ id: c.id, prop: c.prop, dir: c.dir, inq: c.inq, wa: c.wa, ini: aqDdmm_(c.ini), fin: aqDdmm_(c.fin), alq: c.alq, exp: c.exp, ajuste: c.ajuste, cada: c.cada,
       prox: aqDdmm_(c.prox), proxIso: c.prox, ajusteYa: !!(c.vigente && c.prox && c.prox <= aqSumarMeses_(hoy, 1)), vence: !!(c.vigente && c.fin && c.fin <= en60), vencido: !!(c.fin && c.fin < hoy),
-      dia: c.dia, com: c.com, rec: c.rec, estado: c.estado, cod: c.cod, duenio: c.duenio, waD: c.waD, notas: c.notas.slice(-300) }));
+      dia: c.dia, com: c.com, rec: c.rec, estado: c.estado, cod: c.cod, duenio: c.duenio, waD: c.waD, notas: c.notas.slice(-300), usu: c.usu, acceso: !!(c.usu && c.clave) }));
     const kpi = { cobrado: cob.reduce((s, x) => s + (x.est === 'Pagado' ? (x.pagado || x.total) : x.est === 'Parcial' ? x.pagado : 0), 0),
       aCobrar: cob.reduce((s, x) => s + (x.est === 'Pagado' ? 0 : x.total - (x.pagado || 0)), 0), vencidos: cob.filter(x => x.est === 'Vencido').length,
       informados: cob.filter(x => x.est === 'Informado').length, reclamos: R.filter(x => !/resuelto/i.test(x.estado)).length,
@@ -202,8 +284,11 @@ function aqPanel_(accion, b, T, ss, D, L) {
       props: P.map(p => ({ id: p.id, dir: aqNombreProp_(p), zona: p.zona, tipo: p.tipo, amb: p.amb, duenio: p.duenio, waD: p.waD, estado: p.estado, pedido: p.pedido, exp: p.exp, publicar: p.publicar })),
       reclamos: R.slice(-80).reverse().map(x => ({ id: x.id, fecha: x.fecha, prop: x.prop, inq: x.inq, wa: x.wa, tema: x.tema, urg: x.urg, det: x.det, estado: x.estado, cargo: x.cargo, costo: x.costo, paga: x.paga })),
       gastos: G.filter(g => aqMes_(g.fecha) === mes).map(g => ({ id: g.id, fecha: aqDdmm_(g.fecha), prop: g.prop, concepto: g.concepto, monto: g.monto, paga: g.paga, liq: g.liq })),
-      kpi, cfg: { alias: String(D.cfg.aq_alias || ''), titular: String(D.cfg.aq_titular || ''), nombre: D.cfg.nombre_local || '', dir: D.cfg.direccion || '', wa: tuWa_(D.cfg.whatsapp_local) } };
+      kpi, cfg: { alias: String(D.cfg.aq_alias || ''), titular: String(D.cfg.aq_titular || ''), nombre: D.cfg.nombre_local || '', dir: D.cfg.direccion || '', wa: tuWa_(D.cfg.whatsapp_local),
+        duenio: aqEsDuenio_(D, T.slug), pagina: L.pub ? nlLinkLocal_(L.pub, T.slug, '') : '' } };
   }
+}
+function aqPanelResto_(accion, b, T, ss, D, L, hoy) {
   if (accion === 'panel_aq_generar') { const n = aqGenerar_(ss, D, String(b.mes || '')); return { ok: true, n }; }
   if (accion === 'panel_aq_pago') {
     const cb = aqCobros_(ss).find(x => x.id === String(b.id || '')); if (!cb) return { ok: false, error: 'No encontramos ese cobro.' };
@@ -238,6 +323,35 @@ function aqPanel_(accion, b, T, ss, D, L) {
     if (cb) nlActualizar_(ss, 'Cobros alquiler', 'ID', { ID: cb.id, Alquiler: nuevo, Total: nuevo + cb.exp + cb.otros }, false);
     return { ok: true, nuevo };
   }
+  // Cambiar el alquiler a mano (arreglo de palabra, monto distinto al del índice, cambio de expensas o de cómo se ajusta).
+  if (accion === 'panel_aq_precio') {
+    const c = aqContratos_(ss, D).find(x => x.id === String(b.id || '')); if (!c) return { ok: false, error: 'No encontramos ese contrato.' };
+    const alq = aqPlata_(b.alq); if (!(alq >= 1000 && alq < 1e9)) return { ok: false, error: 'Poné el nuevo alquiler por mes.' };
+    const exp = String(b.exp == null ? '' : b.exp).trim() === '' ? c.exp : aqPlata_(b.exp);
+    const mesHoy = aqMes_(hoy), desde = /^\d{4}-\d{2}$/.test(String(b.desde || '')) ? String(b.desde) : mesHoy;
+    if (desde < mesHoy || desde > aqMes_(aqSumarMeses_(hoy, 12))) return { ok: false, error: 'Elegí desde qué mes rige.' };
+    const o = { ID: c.id, Alquiler: alq, Expensas: exp || '' };
+    let aj = c.ajuste, cada = c.cada;
+    if (b.ajuste !== undefined && AQ_AJUSTES.indexOf(String(b.ajuste)) >= 0) { aj = String(b.ajuste); cada = /sin ajuste/i.test(aj) ? 0 : (tuNum_(b.cada) || c.cada || 3); o.Ajuste = aj; o['Cada (meses)'] = cada || ''; }
+    // Si cuenta como el ajuste que tocaba, el próximo se calcula desde esa fecha.
+    if (b.cuenta && c.prox) o['Último ajuste'] = aqDdmm_(c.prox);
+    const cambio = [];
+    if (alq !== c.alq) cambio.push('alquiler ' + tuPlata_(c.alq) + ' → ' + tuPlata_(alq));
+    if ((exp || 0) !== (c.exp || 0)) cambio.push('expensas ' + tuPlata_(c.exp || 0) + ' → ' + tuPlata_(exp || 0));
+    if (aj !== c.ajuste || (cada || 0) !== (c.cada || 0)) cambio.push('ajuste ' + aj + (cada ? ' cada ' + cada + ' meses' : ''));
+    if (!cambio.length && !o['Último ajuste']) return { ok: false, error: 'No cambiaste nada.' };
+    const motivo = aqTxt_(b.motivo, 120), MS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'], desdeTxt = MS[+desde.slice(5) - 1] + ' ' + desde.slice(0, 4);
+    o.Notas = (c.notas ? c.notas + '\n' : '') + aqDdmm_(hoy) + ': cambio a mano · ' + (cambio.join(' · ') || 'cuenta como ajuste') + ' desde ' + desdeTxt + (o['Último ajuste'] ? ' (cuenta como el ajuste del ' + aqDdmm_(c.prox) + ')' : '') + (motivo ? ' · ' + motivo : '');
+    // Los meses anteriores a «desde» que todavía no se generaron quedan con el monto viejo.
+    const ya = {}; aqCobros_(ss).forEach(x => ya[x.id] = 1);
+    for (let m = mesHoy; m < desde; m = aqMes_(aqSumarMeses_(m + '-01', 1))) aqGenerarUno_(ss, c, m, ya);
+    nlActualizar_(ss, 'Contratos', 'ID', o, false);
+    // Los cobros ya generados desde ese mes y sin pagar pasan al monto nuevo.
+    let n = 0;
+    aqCobros_(ss).filter(x => x.con === c.id && x.mes >= desde && !/pagado|parcial/i.test(x.estado)).forEach(x => {
+      nlActualizar_(ss, 'Cobros alquiler', 'ID', { ID: x.id, Alquiler: alq, Expensas: exp || 0, Total: alq + (exp || 0) + x.otros }, false); n++; });
+    return { ok: true, alq, exp: exp || 0, desde, desdeTxt, cobros: n };
+  }
   if (accion === 'panel_aq_reclamo') {
     const r = aqReclamos_(ss).find(x => x.id === String(b.id || '')); if (!r) return { ok: false, error: 'No encontramos ese reclamo.' };
     const o = { ID: r.id };
@@ -268,6 +382,43 @@ function aqPanel_(accion, b, T, ss, D, L) {
     if (b.pedido !== undefined) o['Alquiler pedido'] = aqPlata_(b.pedido) || '';
     nlActualizar_(ss, 'Propiedades', 'ID', o, false);
     return { ok: true };
+  }
+  if (accion === 'panel_aq_acceso') {
+    const c = aqContratos_(ss, D).find(x => x.id === String(b.id || '')); if (!c) return { ok: false, error: 'No encontramos ese contrato.' };
+    if (!c.vigente) return { ok: false, error: 'El contrato no está vigente.' };
+    return Object.assign({ ok: true }, aqDarAcceso_(ss, D, c));
+  }
+  if (accion === 'panel_aq_prop_nueva') {
+    const dir = aqTxt_(b.dir, 120); if (dir.length < 3) return { ok: false, error: 'Poné la dirección.' };
+    const P = aqProps_(ss), uni = aqTxt_(b.uni, 30);
+    if (P.some(p => p.dir.toLowerCase() === dir.toLowerCase() && p.uni.toLowerCase() === uni.toLowerCase())) return { ok: false, error: 'Esa propiedad ya está cargada.' };
+    if (P.length >= 300) return { ok: false, error: 'Llegaste al máximo de propiedades.' };
+    let n = 0; P.forEach(p => { const m = p.id.match(/^P(\d+)$/); if (m) n = Math.max(n, +m[1]); });
+    const id = 'P' + ('0' + (n + 1)).slice(-2), duenio = aqEsDuenio_(D, T.slug);
+    nlAgregar_(ss, 'Propiedades', { ID: id, 'Dirección': dir, Unidad: uni, Zona: aqTxt_(b.zona, 60), Tipo: aqTxt_(b.tipo, 40) || 'Departamento', Ambientes: tuNum_(b.amb) || '',
+      Propietario: aqTxt_(b.duenio, 80) || (duenio ? aqTxt_(D.cfg.responsable || D.cfg.nombre_local, 80) : ''), 'WhatsApp propietario': tuWa_(b.waD) ? "'" + tuWa_(b.waD) : '',
+      Estado: 'Disponible', 'Alquiler pedido': aqPlata_(b.pedido) || '', Expensas: aqPlata_(b.exp) || '', 'Descripción': aqTxt_(b.desc, 400), Publicar: !duenio && !!b.publicar }, 'ID');
+    return { ok: true, id };
+  }
+  if (accion === 'panel_aq_contrato_nuevo') {
+    const p = aqProps_(ss).find(x => x.id === String(b.prop || '')); if (!p) return { ok: false, error: 'Elegí la propiedad.' };
+    const inq = aqTxt_(b.inq, 80); if (inq.length < 2) return { ok: false, error: 'Poné el nombre del inquilino.' };
+    const alq = aqPlata_(b.alq); if (!alq) return { ok: false, error: 'Poné el monto del alquiler.' };
+    const ini = aqIso_(b.ini), fin = aqIso_(b.fin); if (!ini || !fin) return { ok: false, error: 'Poné las fechas de inicio y fin.' };
+    if (fin <= ini) return { ok: false, error: 'La fecha de fin tiene que ser después del inicio.' };
+    const C = aqContratos_(ss, D);
+    if (C.some(c => c.vigente && c.prop === p.id)) return { ok: false, error: 'Esa propiedad ya tiene un contrato vigente.' };
+    let n = 0; C.forEach(c => { const m = c.id.match(/^C(\d+)$/); if (m) n = Math.max(n, +m[1]); });
+    const id = 'C' + ('0' + (n + 1)).slice(-2), aj = AQ_AJUSTES.indexOf(String(b.ajuste)) >= 0 ? String(b.ajuste) : 'Sin ajuste';
+    aqColsAcceso_(ss);
+    nlAgregar_(ss, 'Contratos', { ID: id, Propiedad: p.id, Inquilino: inq, 'WhatsApp inquilino': tuWa_(b.wa) ? "'" + tuWa_(b.wa) : '', 'Email inquilino': aqTxt_(b.email, 80),
+      Inicio: aqDdmm_(ini), Fin: aqDdmm_(fin), Alquiler: alq, Expensas: aqPlata_(b.exp) || '', Ajuste: aj, 'Cada (meses)': /sin ajuste/i.test(aj) ? '' : (tuNum_(b.cada) || ''),
+      'Día de pago': Math.min(Math.max(tuNum_(b.dia) || 10, 1), 28), 'Depósito': aqPlata_(b.dep) || '', Estado: fin < hoy ? 'Finalizado' : 'Vigente', 'Código': aqCodigo_(),
+      Notas: 'Cargado desde el panel ' + aqDdmm_(hoy) }, 'ID');
+    nlActualizar_(ss, 'Propiedades', 'ID', { ID: p.id, Estado: 'Alquilada', Publicar: false }, false);
+    const out = { ok: true, id };
+    if (aqEsDuenio_(D, T.slug) && fin >= hoy) { const c = aqContratos_(ss, D).find(x => x.id === id); if (c) Object.assign(out, aqDarAcceso_(ss, D, c)); }
+    return out;
   }
   if (accion === 'panel_aq_liquidacion') return aqLiquidacion_(ss, D, String(b.mes || ''), String(b.duenio || ''), !!b.marcar);
   return { ok: false, error: 'Acción desconocida.' };
@@ -321,12 +472,14 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--acc);outline-off
 .res{border:1px solid var(--line);border-radius:12px;padding:2px 14px;margin:14px 0}.res div{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line2);font-size:14px}.res div:last-child{border:0}.res span{color:var(--mut)}`;
 
 function aqHtmlPagina_(D, L, P) {
-  const cfg = D.cfg, wa = tuWa_(cfg.whatsapp_local);
+  const cfg = D.cfg, wa = tuWa_(cfg.whatsapp_local), duenio = aqEsDuenio_(D, L.slug);
+  // Propietario: sus propiedades no se muestran (ni la dirección): la página es solo el acceso del inquilino.
+  if (duenio) P = [];
   const props = (P || []).filter(p => p.publicar && /disponible|reservada/i.test(p.estado)).map(p => ({ id: p.id, zona: p.zona, tipo: p.tipo, amb: p.amb, pedido: p.pedido, exp: p.exp, desc: p.desc.slice(0, 260), foto: p.foto, res: /reservada/i.test(p.estado) }));
   const visitas = D.servicios && D.servicios.some(s => s.online) && tuSi_(cfg.mod_turnos ?? 'Sí');
   const datos = { slug: L.slug, api: L.api, nombre: cfg.nombre_local || '', wa, props, visitas, visitasLink: '?vista=turnos' + (L.pub && L.pub.indexOf('local.nodelico.com') < 0 ? '&l=' + L.slug : ''),
     alias: String(cfg.aq_alias || ''), titular: String(cfg.aq_titular || ''), msjPago: String(aqCfg_(D, 'aq_mensaje_pago', '')), temas: AQ_TEMAS,
-    ig: String(cfg.instagram || '').replace(/^@/, ''), dir: cfg.direccion || '', horario: String(cfg.horario_atencion || '') };
+    ig: String(cfg.instagram || '').replace(/^@/, ''), dir: duenio ? '' : cfg.direccion || '', horario: String(cfg.horario_atencion || ''), duenio };
   return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#17252B">
 <title>${tuE_(cfg.nombre_local)}</title><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?${AQ_FUENTES}&display=swap" rel="stylesheet">
 <style>${AQ_CSS}
@@ -364,13 +517,14 @@ h2.t{font-family:Newsreader,Georgia,serif;font-weight:400;font-size:28px;margin:
 .mas{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:34px}
 .mas a{display:flex;align-items:center;gap:12px;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:14px}.mas b{display:block;font-size:14px}.mas small{color:var(--mut);font-size:12.5px}
 footer{text-align:center;font-size:11px;color:#9AA4A6;margin-top:30px}
-</style></head><body>
-<header><div class="in"><div class="tipo">Administración de alquileres</div><h1>${tuE_(cfg.nombre_local)}</h1>${cfg.direccion ? '<p>' + tuE_(cfg.direccion) + '</p>' : ''}</div></header>
-<main><div class="sw"><button class="on" data-v="props">Propiedades</button><button data-v="inq">Soy inquilino</button></div>
+body.duenio header{padding-bottom:40px}body.duenio main{margin-top:0}
+</style></head><body${duenio ? ' class="duenio"' : ''}>
+<header><div class="in"><div class="tipo">${duenio ? 'Portal del inquilino' : 'Administración de alquileres'}</div><h1>${tuE_(cfg.nombre_local)}</h1>${cfg.direccion && !duenio ? '<p>' + tuE_(cfg.direccion) + '</p>' : ''}</div></header>
+<main><div class="sw"${duenio ? ' style="display:none"' : ''}><button class="on" data-v="props">Propiedades</button><button data-v="inq">Soy inquilino</button></div>
 <section id="v-props"></section><section id="v-inq" hidden></section>
 <div class="mas" id="mas"></div><footer>Hecho con Nodelico</footer></main>
 <div class="hoja" id="hoja"><div class="in"><button class="cerrar" aria-label="Cerrar" data-cerrar>×</button><div id="hoja-c"></div></div></div>
-<script>var D=${tuJ_(datos)};(${aqPaginaJs_.toString()})();</script></body></html>`;
+<script>var D=${tuJ_(datos)};(${aqPaginaJs_.toString()})();</script>${typeof apPaginaExtra_ === 'function' ? apPaginaExtra_(D, L) : ''}</body></html>`;
 }
 
 // Corre en el navegador.
@@ -414,6 +568,18 @@ function aqPaginaJs_() {
   function salir() { S = null; try { localStorage.removeItem(KEY); } catch (e) {} inq(); }
   function inq(r) {
     var el = $('#v-inq');
+    if (!S && D.duenio) {
+      el.innerHTML = '<h2 class="t">Entrá a tu alquiler</h2><div class="st">Mirá cuánto pagás este mes, avisá que pagaste y hacé reclamos.</div>' +
+        '<form class="portal" id="i-form"><div class="campo"><span>Usuario</span><input id="i-u" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="40"></div>' +
+        '<div class="campo"><span>Contraseña</span><input id="i-p" type="password" autocomplete="current-password" maxlength="40"><small>Te los pasa tu propietario. Si no los tenés o te los olvidaste, pedíselos por WhatsApp.</small></div>' +
+        '<button class="btn full" id="i-ok">Entrar</button><div class="err" id="i-err"></div></form>';
+      $('#i-form').onsubmit = function (e) {
+        e.preventDefault(); var b = $('#i-ok'); b.disabled = true; $('#i-err').textContent = '';
+        api({ accion: 'aq_entrar', usuario: $('#i-u').value, clave: $('#i-p').value }).then(function (x) { b.disabled = false; if (!x.ok) { $('#i-err').textContent = x.error; return; } guardar(x); pintar(x); })
+          .catch(function () { b.disabled = false; $('#i-err').textContent = 'No pudimos conectarnos. Probá de nuevo.'; });
+      };
+      return;
+    }
     if (!S) {
       el.innerHTML = '<h2 class="t">Portal del inquilino</h2><div class="st">Mirá cuánto pagás este mes, avisá que pagaste y hacé reclamos.</div>' +
         '<div class="portal"><div class="campo"><span>Tu WhatsApp</span><input id="i-wa" inputmode="tel" autocomplete="tel" placeholder="11 2345 6789"></div>' +
@@ -464,6 +630,7 @@ function aqPaginaJs_() {
     if ($('#i-pague')) $('#i-pague').onclick = function () { pague(this.dataset.id); };
     $('#i-rec').onclick = reclamo;
     el.querySelectorAll('[data-sv]').forEach(function (b) { b.onclick = function () { servicio(R.servicios.filter(function (x) { return x.id === b.dataset.sv; })[0]); }; });
+    if (window.AQI && AQI.despues) try { AQI.despues(R, el); } catch (e) { console.log(e); }
   }
   // Achica la foto antes de mandarla (máx. 1600 px, JPEG): un comprobante no necesita más.
   function leer(f, cb) {
@@ -509,20 +676,25 @@ function aqPaginaJs_() {
         hoja('<h3>Reclamo enviado</h3><div class="sub">Número ' + esc(x.nuevo) + '. Lo vas a ver acá cuando cambie de estado.</div>' + (D.wa ? '<a class="btn full sec" target="_blank" rel="noopener" href="' + wa('Hola, hice el reclamo ' + x.nuevo + ' (' + t + ') desde la página' + (u ? '. Es urgente.' : '.')) + '">Avisar también por WhatsApp</a>' : '') +
           '<button class="btn full" style="margin-top:8px" data-cerrar>Listo</button>'); }); };
   }
+  window.AQI = { api: api, hoja: hoja, cerrar: cerrar, esc: esc, plata: plata, leer: leer, wa: wa, pintar: pintar, S: function () { return S; } };
   var mas = '';
-  if (D.wa) mas += '<a target="_blank" rel="noopener" href="https://wa.me/' + D.wa + '"><div><b>WhatsApp</b><small>Consultas y visitas</small></div></a>';
+  if (D.wa) mas += '<a target="_blank" rel="noopener" href="https://wa.me/' + D.wa + '"><div><b>WhatsApp</b><small>' + (D.duenio ? 'Consultas' : 'Consultas y visitas') + '</small></div></a>';
   if (D.ig) mas += '<a target="_blank" rel="noopener" href="https://instagram.com/' + esc(D.ig) + '"><div><b>Instagram</b><small>@' + esc(D.ig) + '</small></div></a>';
   if (D.dir) mas += '<a target="_blank" rel="noopener" href="https://maps.google.com/?q=' + encodeURIComponent(D.dir) + '"><div><b>Oficina</b><small>' + esc(D.dir) + '</small></div></a>';
   $('#mas').innerHTML = mas;
   props();
-  if (S || /inquilino/.test(location.hash)) ver('inq');
+  if (D.duenio || S || /inquilino/.test(location.hash)) setTimeout(function () { ver('inq'); }, 0);
 }
 
 // ── Panel ──
 function aqHtmlPanel_(D, L) {
   const cfg = D.cfg, k = String(cfg.codigo_panel || '');
   const base = L.pub ? nlLinkLocal_(L.pub, L.slug, '') : '';
-  const datos = { slug: L.slug, api: L.api, k, nombre: cfg.nombre_local || '', pagina: base, agenda: (L.panel || '') + '?l=' + L.slug + '&k=' + k + '&vista=panel', temas: AQ_TEMAS, ajustes: AQ_AJUSTES };
+  const datos = { slug: L.slug, api: L.api, k, nombre: cfg.nombre_local || '', pagina: base, agenda: (L.panel || '') + '?l=' + L.slug + '&k=' + k + '&vista=panel', temas: AQ_TEMAS, ajustes: AQ_AJUSTES,
+    duenio: aqEsDuenio_(D, L.slug) && typeof dnPanelExtra_ === 'function' };
+  // Propietario: panel simple con 4 pestañas (Propiedades, Cobros, Contratos, Reclamos) y ficha por propiedad (AlquileresDuenio.gs).
+  const tabs = datos.duenio ? [['props', 'Propiedades'], ['cobros', 'Cobros'], ['contratos', 'Contratos'], ['reclamos', 'Reclamos']]
+    : [['cobros', 'Cobros'], ['contratos', 'Contratos'], ['props', 'Propiedades'], ['reclamos', 'Reclamos'], ['servs', 'Servicios'], ['liq', 'Liquidaciones']];
   return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#17252B">
 <title>${tuE_(cfg.nombre_local)} · Alquileres</title><link rel="manifest" href="?l=${L.slug}&k=${k}&vista=manifest"><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?${AQ_FUENTES}&display=swap" rel="stylesheet">
 <style>${AQ_CSS}
@@ -566,48 +738,58 @@ body{background:#EFEDE7}
 @media print{body{background:#fff}.bar,.cab,.tabs,.kpis,.aviso,.lista-d,.doc .acc,.noimp{display:none!important}.wrap{padding:0}.liq{display:block}.doc{border:0;padding:0}section[hidden]{display:none}.hoja{position:static;background:none}.hoja .in{box-shadow:none;max-width:none}body.imp-hoja .wrap{display:none!important}body:not(.imp-hoja) .hoja{display:none!important}}
 </style></head><body>
 <div class="bar"><div class="in"><b class="serif">${tuE_(cfg.nombre_local)}<span class="upd" id="upd"></span></b>${D.servicios.length ? '<a href="' + tuE_(datos.agenda) + '">Visitas</a>' : ''}${base ? '<a class="opc" target="_blank" rel="noopener" href="' + tuE_(base) + '">Ver página</a>' : ''}</div></div>
-<div class="wrap"><div class="cab"><div class="tabs" id="tabs"><button class="on" data-t="cobros">Cobros</button><button data-t="contratos">Contratos</button><button data-t="props">Propiedades</button><button data-t="reclamos">Reclamos</button><button data-t="servs">Servicios</button><button data-t="liq">Liquidaciones</button></div>
+<div class="wrap"><div class="cab"><div class="tabs" id="tabs">${tabs.map((t, i) => '<button' + (i ? '' : ' class="on"') + ' data-t="' + t[0] + '">' + t[1] + '</button>').join('')}</div>
 <div class="mes"><button id="m-ant" aria-label="Mes anterior">‹</button><b id="m-txt"></b><button id="m-sig" aria-label="Mes siguiente">›</button></div></div>
 <div class="kpis" id="kpis"></div><div id="avisos"></div>
 <section id="v-cobros"><div class="vacio">Cargando…</div></section><section id="v-contratos" hidden></section><section id="v-props" hidden></section><section id="v-reclamos" hidden></section><section id="v-servs" hidden></section><section id="v-liq" hidden></section></div>
 <div class="hoja" id="hoja"><div class="in"><button class="cerrar noimp" aria-label="Cerrar" data-cerrar>×</button><div id="hoja-c"></div></div></div>
-<script>var D=${tuJ_(datos)};(${aqPanelJs_.toString()})();</script></body></html>`;
+<script>var D=${tuJ_(datos)};(${aqPanelJs_.toString()})();</script>${typeof apPanelExtra_ === 'function' ? apPanelExtra_(D, L) : ''}${datos.duenio ? dnPanelExtra_(D, L) : ''}</body></html>`;
 }
 
 function aqPanelJs_() {
   var $ = function (s) { return document.querySelector(s); };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function plata(n) { return (n < 0 ? '−' : '') + '$' + String(Math.abs(Math.round(n || 0))).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
-  function api(b) { b.slug = D.slug; b.k = D.k; return fetch(D.api, { method: 'POST', body: JSON.stringify(b) }).then(function (r) { return r.json(); }); }
+  // Si es un guardado, pide que la respuesta traiga el panel actualizado (un solo viaje en vez de dos).
+  var fresco = 0;
+  function guarda(b) { return /^panel_aq_/.test(b.accion) && !/^panel_aq_(todo|ficha|ev_|servicios|comprobante)/.test(b.accion) && (b.accion !== 'panel_aq_liquidacion' || !!b.marcar); }
+  function api(b) {
+    b.slug = D.slug; b.k = D.k; var m = guarda(b) ? mes : ''; if (m) b.todo = m;
+    return fetch(D.api, { method: 'POST', body: JSON.stringify(b) }).then(function (r) { return r.json(); }).then(function (x) {
+      if (x && x.todo) { if (x.todo.ok && x.todo.mes === mes) { carga++; R = x.todo; fresco = Date.now(); $('#upd').textContent = ''; try { mostrar(); } catch (e) {} } delete x.todo; }
+      return x;
+    });
+  }
   function wa(n, txt) { return 'https://wa.me/' + n + (txt ? '?text=' + encodeURIComponent(txt) : ''); }
   function hoja(h) { $('#hoja-c').innerHTML = h; $('#hoja').classList.add('on'); }
   function cerrar() { $('#hoja').classList.remove('on'); }
   $('#hoja').onclick = function (e) { if (e.target.id === 'hoja' || e.target.hasAttribute('data-cerrar')) cerrar(); };
   function hoyMes() { var d = new Date(Date.now() - 3 * 3600e3); return d.toISOString().slice(0, 7); }
   function moverMes(m, n) { var p = m.split('-'), d = new Date(Date.UTC(+p[0], +p[1] - 1 + n, 1)); return d.toISOString().slice(0, 7); }
-  var mes = hoyMes(), tab = 'cobros', R = null, fCob = '', fRec = 'abiertos', duenio = '', carga = 0;
-  document.querySelectorAll('#tabs button').forEach(function (b) { b.onclick = function () { tab = b.dataset.t; mostrar(); }; });
+  var mes = hoyMes(), tab = D.duenio ? 'props' : 'cobros', R = null, fCob = '', fRec = 'abiertos', duenio = '', carga = 0;
+  document.querySelectorAll('#tabs button').forEach(function (b) { b.onclick = function () { tab = b.dataset.t; if (AQX.cerrarFicha) AQX.cerrarFicha(); mostrar(); }; });
   $('#m-ant').onclick = function () { mes = moverMes(mes, -1); cargar(); };
   $('#m-sig').onclick = function () { mes = moverMes(mes, 1); cargar(); };
-  function cargar() {
+  function cargar(despues) {
+    if (R && Date.now() - fresco < 5000) { fresco = 0; mostrar(); if (typeof despues === 'function') despues(); return; } // recién llegó con el guardado
     var n = ++carga; $('#upd').textContent = '· actualizando…';
     api({ accion: 'panel_aq_todo', mes: mes }).then(function (r) {
       if (n !== carga) return; $('#upd').textContent = '';
       if (!r.ok) { $('#v-cobros').innerHTML = '<div class="err">' + esc(r.error) + '</div>'; return; }
-      R = r; mostrar();
+      R = r; mostrar(); if (typeof despues === 'function') despues();
     }).catch(function () { $('#upd').textContent = '· sin conexión'; });
   }
   function mostrar() {
     if (!R) return;
     document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.t === tab); });
-    ['cobros', 'contratos', 'props', 'reclamos', 'servs', 'liq'].forEach(function (t) { $('#v-' + t).hidden = t !== tab; });
+    document.querySelectorAll('.wrap > section').forEach(function (s) { s.hidden = s.id !== 'v-' + tab; });
     $('#m-txt').textContent = R.mesTxt;
     var K = R.kpi;
     var rb = $('#tabs [data-t="reclamos"]'); rb.innerHTML = 'Reclamos' + (K.reclamos ? '<i>' + K.reclamos + '</i>' : '');
     $('#kpis').innerHTML = '<div class="kp ok"><small>Cobrado en ' + esc(R.mesTxt) + '</small><b>' + plata(K.cobrado) + '</b></div>' +
       '<div class="kp"><small>Falta cobrar</small><b>' + plata(K.aCobrar) + '</b><em>' + (K.informados ? K.informados + ' avisaron que pagaron' : '&nbsp;') + '</em></div>' +
-      '<div class="kp' + (K.vencidos ? ' bad' : '') + '"><small>Vencidos</small><b>' + K.vencidos + '</b><em>' + K.vigentes + ' contratos vigentes</em></div>' +
-      '<div class="kp' + (K.reclamos ? ' bad' : '') + '"><small>Reclamos abiertos</small><b>' + K.reclamos + '</b><em>' + K.disponibles + ' propiedades disponibles</em></div>';
+      '<div class="kp' + (K.vencidos ? ' bad' : '') + '"><small>Vencidos</small><b>' + K.vencidos + '</b><em>' + K.vigentes + (K.vigentes === 1 ? ' contrato vigente' : ' contratos vigentes') + '</em></div>' +
+      '<div class="kp' + (K.reclamos ? ' bad' : '') + '"><small>Reclamos abiertos</small><b>' + K.reclamos + '</b><em>' + K.disponibles + (K.disponibles === 1 ? ' propiedad disponible' : ' propiedades disponibles') + '</em></div>';
     var av = '';
     if (R.sinGenerar) av += '<div class="aviso"><span>Faltan generar cobros de ' + esc(R.mesTxt) + ' para algunos contratos.</span><button class="btn chico" id="b-gen">Generar cobros del mes</button></div>';
     if (K.ajustes) av += '<div class="aviso"><span>' + K.ajustes + (K.ajustes === 1 ? ' contrato tiene' : ' contratos tienen') + ' ajuste este mes o el que viene.</span><button class="btn chico sec" data-ir="contratos">Ver contratos</button></div>';
@@ -615,7 +797,9 @@ function aqPanelJs_() {
     $('#avisos').innerHTML = av;
     if ($('#b-gen')) $('#b-gen').onclick = function () { this.disabled = true; api({ accion: 'panel_aq_generar', mes: mes }).then(cargar); };
     document.querySelectorAll('[data-ir]').forEach(function (b) { b.onclick = function () { tab = b.dataset.ir; mostrar(); }; });
-    ({ cobros: cobros, contratos: contratos, props: props, reclamos: reclamos, servs: servs, liq: liq })[tab]();
+    var F = { cobros: cobros, contratos: contratos, props: props, reclamos: reclamos, servs: servs, liq: liq };
+    (F[tab] || AQX.tabs[tab] || cobros)();
+    if (AQX.despues) try { AQX.despues(tab); } catch (e) { console.log(e); }
   }
   function tagEst(e) { return '<span class="tag ' + (e === 'Pagado' ? 'ok' : e === 'Vencido' ? 'bad' : e === 'Informado' ? 'warn' : e === 'Parcial' ? 'acc' : '') + '">' + esc(e === 'Informado' ? 'Avisó que pagó' : e) + '</span>'; }
   function cobros() {
@@ -637,7 +821,7 @@ function aqPanelJs_() {
     document.querySelectorAll('[data-mas]').forEach(function (b) { b.onclick = function () { masCobro(b.dataset.mas); }; });
   }
   function enlazarFiltros() { document.querySelectorAll('#v-cobros [data-f]').forEach(function (b) { b.onclick = function () { fCob = b.dataset.f; cobros(); }; }); }
-  function buscar(id) { return R.cobros.filter(function (c) { return c.id === id; })[0]; }
+  function buscar(id) { return R.cobros.filter(function (c) { return c.id === id; })[0] || (AQX.cobroExtra ? AQX.cobroExtra(id) : null); }
   function pago(id) {
     var c = buscar(id), debe = c.total + (c.recargo || 0) - (c.est === 'Parcial' ? c.pagado : 0);
     hoja('<h3>Registrar pago</h3><div class="sub">' + esc(c.prop) + ' · ' + esc(c.inq) + '</div>' + (c.notas ? '<div class="aviso" style="display:block">' + esc(c.notas) + '</div>' : '') +
@@ -648,7 +832,7 @@ function aqPanelJs_() {
     $('#p-ok').onclick = function () { var b = this; b.disabled = true;
       api({ accion: 'panel_aq_pago', id: id, monto: $('#p-mo').value, medio: $('#p-me').value, fecha: $('#p-fe').value }).then(function (x) { b.disabled = false;
         if (!x.ok) { $('#p-err').textContent = x.error; return; }
-        api({ accion: 'panel_aq_todo', mes: mes }).then(function (r) { R = r; mostrar(); recibo(id); }); }); };
+        cargar(function () { var sig = function () { mostrar(); recibo(id); }; if (AQX.refrescar) AQX.refrescar(sig); else sig(); }); }); };
   }
   function masCobro(id) {
     var c = buscar(id);
@@ -671,13 +855,87 @@ function aqPanelJs_() {
   }
   function contratos() {
     var L = R.contratos.slice().sort(function (a, b) { var pa = function (c) { return (/vigente/i.test(c.estado) ? 4 : 0) + (c.ajusteYa ? 2 : 0) + (c.vence ? 1 : 0); }; return pa(b) - pa(a); });
-    $('#v-contratos').innerHTML = '<div class="tabla"><div class="f con h"><span>Propiedad e inquilino</span><span>Alquiler</span><span class="c3">Ajuste</span><span class="c4">Vigencia</span><span></span></div>' + (L.length ? L.map(function (c) {
-      return '<div class="f con"><div><b>' + esc(c.dir) + '</b><small>' + esc(c.inq) + ' · código ' + esc(c.cod || '—') + '</small></div><div><b>' + plata(c.alq) + '</b><small>' + (c.exp ? '+ ' + plata(c.exp) + ' exp.' : 'día ' + c.dia) + '</small></div>' +
+    var DU = R.cfg.duenio;
+    $('#v-contratos').innerHTML = '<div style="display:flex;justify-content:flex-end;margin-bottom:10px"><button class="btn chico" id="b-con">+ Contrato</button></div><div class="tabla"><div class="f con h"><span>Propiedad e inquilino</span><span>Alquiler</span><span class="c3">Ajuste</span><span class="c4">Vigencia</span><span></span></div>' + (L.length ? L.map(function (c) {
+      return '<div class="f con"><div><b>' + esc(c.dir) + '</b><small>' + esc(c.inq) + (DU ? (c.acceso ? ' · usuario ' + esc(c.usu) : ' · sin acceso a la página') : ' · código ' + esc(c.cod || '—')) + '</small></div><div><b>' + plata(c.alq) + '</b><small>' + (c.exp ? '+ ' + plata(c.exp) + ' exp.' : 'día ' + c.dia) + '</small></div>' +
         '<div class="c3">' + esc(c.ajuste) + (c.cada ? ' cada ' + c.cada + ' m' : '') + (c.prox ? '<small>' + (c.ajusteYa ? '<span class="tag warn">Ajusta ' + esc(c.prox) + '</span>' : 'próximo ' + esc(c.prox)) + '</small>' : '') + '</div>' +
         '<div class="c4">' + esc(c.ini) + ' al ' + esc(c.fin) + '<small>' + (c.vencido ? '<span class="tag bad">Terminó</span>' : c.vence ? '<span class="tag warn">Vence pronto</span>' : esc(c.estado)) + '</small></div>' +
-        '<div class="ac">' + (c.prox ? '<button class="' + (c.ajusteYa ? 'pri' : '') + '" data-aj="' + esc(c.id) + '">Ajustar</button>' : '') + (c.wa ? '<a target="_blank" rel="noopener" href="' + wa(c.wa) + '">Inquilino</a>' : '') + (c.waD ? '<a target="_blank" rel="noopener" href="' + wa(c.waD) + '">Dueño</a>' : '') + '</div></div>';
-    }).join('') : '<div class="vacio">Cargá los contratos en la pestaña Contratos de la planilla.</div>') + '</div>';
+        '<div class="ac">' + (DU && /vigente/i.test(c.estado) ? '<button class="' + (c.acceso ? '' : 'pri') + '" data-acc="' + esc(c.id) + '">' + (c.acceso ? 'Nueva contraseña' : 'Dar acceso') + '</button>' : '') + (c.prox ? '<button class="' + (c.ajusteYa ? 'pri' : '') + '" data-aj="' + esc(c.id) + '">Ajustar</button>' : '') + (/vigente/i.test(c.estado) ? '<button data-pr="' + esc(c.id) + '">Cambiar alquiler</button>' : '') + (c.wa ? '<a target="_blank" rel="noopener" href="' + wa(c.wa) + '">Inquilino</a>' : '') + (c.waD ? '<a target="_blank" rel="noopener" href="' + wa(c.waD) + '">Dueño</a>' : '') + '</div></div>';
+    }).join('') : '<div class="vacio">Todavía no hay contratos. Tocá «+ Contrato» para cargar el primero.</div>') + '</div>';
     document.querySelectorAll('[data-aj]').forEach(function (b) { b.onclick = function () { ajuste(b.dataset.aj); }; });
+    document.querySelectorAll('[data-pr]').forEach(function (b) { b.onclick = function () { precio(b.dataset.pr); }; });
+    document.querySelectorAll('[data-acc]').forEach(function (b) { b.onclick = function () { acceso(b.dataset.acc); }; });
+    $('#b-con').onclick = nuevoContrato;
+  }
+  // Usuario y contraseña del inquilino (solo propietarios). La contraseña se ve una sola vez.
+  function mostrarAcceso(c, x, titulo, ev) {
+    var t = 'Hola ' + c.inq.split(' ')[0] + ', para ver tus pagos, avisar que pagaste y hacer reclamos entrá a ' + (R.cfg.pagina || 'la página') + ' con\nUsuario: ' + x.usuario + '\nContraseña: ' + x.clave;
+    hoja('<h3>' + esc(titulo) + '</h3><div class="sub">' + esc(c.dir || c.prop || '') + ' · ' + esc(c.inq) + '</div>' +
+      '<div class="res"><div><span>Página</span><b style="word-break:break-all;text-align:right">' + esc(R.cfg.pagina || '—') + '</b></div><div><span>Usuario</span><b>' + esc(x.usuario) + '</b></div><div><span>Contraseña</span><b style="font-size:18px;letter-spacing:.06em">' + esc(x.clave) + '</b></div></div>' +
+      '<div class="sub">Pasásela ahora: por seguridad no la guardamos y no se puede volver a ver. Si se la olvida, generás otra.</div>' +
+      (c.wa ? '<a class="btn full" target="_blank" rel="noopener" href="' + wa(c.wa, t) + '">Mandar por WhatsApp</a>' : '') +
+      '<button class="btn full sec" style="margin-top:8px" id="x-cop">Copiar los datos</button>' +
+      (ev ? '<button class="btn full acc" style="margin-top:8px" id="x-ev">Subir fotos y videos de la entrega</button><div class="sub" style="margin-top:6px">Sirven de evidencia de cómo estaba la propiedad si después pasa algo.</div>' : '') + '<button class="btn full sec" style="margin-top:8px" data-cerrar>Listo</button>');
+    if (ev) $('#x-ev').onclick = ev;
+    $('#x-cop').onclick = function () { try { navigator.clipboard.writeText(t); this.textContent = 'Copiado'; } catch (e) {} };
+  }
+  function acceso(id) {
+    var c = R.contratos.filter(function (x) { return x.id === id; })[0];
+    hoja('<h3>' + (c.acceso ? 'Nueva contraseña' : 'Dar acceso a la página') + '</h3><div class="sub">' + esc(c.dir) + ' · ' + esc(c.inq) + '</div>' +
+      '<div class="sub">' + (c.acceso ? 'La contraseña anterior deja de andar. El usuario sigue siendo ' + esc(c.usu) + '.' : 'Generamos un usuario y una contraseña para que ' + esc(c.inq.split(' ')[0]) + ' entre a la página y vea solo lo de su alquiler.') + '</div>' +
+      '<button class="btn full" id="x-ok">' + (c.acceso ? 'Generar otra contraseña' : 'Generar usuario y contraseña') + '</button><div class="err" id="x-err"></div>');
+    $('#x-ok').onclick = function () { var b = this; b.disabled = true; api({ accion: 'panel_aq_acceso', id: id }).then(function (x) { b.disabled = false; if (!x.ok) { $('#x-err').textContent = x.error; return; } mostrarAcceso(c, x, 'Acceso listo'); cargar(); }); };
+  }
+  function nuevoContrato(propId) {
+    var libres = R.props.filter(function (p) { return !R.contratos.some(function (c) { return c.prop === p.id && /vigente/i.test(c.estado); }); });
+    if (!libres.length) { hoja('<h3>Nuevo contrato</h3><div class="sub">' + (R.props.length ? 'Todas tus propiedades tienen un contrato vigente.' : 'Primero cargá la propiedad.') + '</div><button class="btn full" id="x-np">+ Propiedad</button>'); $('#x-np').onclick = nuevaProp; return; }
+    hoja('<h3>Nuevo contrato</h3><div class="sub">Después lo podés completar en la pestaña Contratos de la planilla.</div>' +
+      '<div class="campo"><span>Propiedad</span><select id="n-p">' + libres.map(function (p) { return '<option value="' + esc(p.id) + '"' + (p.id === propId ? ' selected' : '') + '>' + esc(p.dir) + '</option>'; }).join('') + '</select></div>' +
+      '<div class="campo"><span>Inquilino</span><input id="n-i" maxlength="80" placeholder="Nombre y apellido"></div>' +
+      '<div class="campo"><span>WhatsApp del inquilino</span><input id="n-w" inputmode="tel" placeholder="11 2345 6789"></div>' +
+      '<div class="campo"><span>Mail del inquilino <i style="font-style:normal;color:var(--mut);font-weight:400">opcional</i></span><input id="n-e" type="email" maxlength="80"></div>' +
+      '<div class="ap-3" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div class="campo"><span>Inicio</span><input id="n-ini" type="date"></div><div class="campo"><span>Fin</span><input id="n-fin" type="date"></div></div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div class="campo"><span>Alquiler por mes</span><input id="n-a" inputmode="numeric" placeholder="$"></div><div class="campo"><span>Expensas</span><input id="n-x" inputmode="numeric" placeholder="$ (opcional)"></div></div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px"><div class="campo"><span>Ajuste</span><select id="n-aj">' + D.ajustes.map(function (a) { return '<option>' + esc(a) + '</option>'; }).join('') + '</select></div><div class="campo"><span>Cada (meses)</span><input id="n-c" inputmode="numeric" value="3"></div><div class="campo"><span>Día de pago</span><input id="n-d" inputmode="numeric" value="10"></div></div>' +
+      '<div class="campo"><span>Depósito <i style="font-style:normal;color:var(--mut);font-weight:400">opcional</i></span><input id="n-dep" inputmode="numeric" placeholder="$"></div>' +
+      (R.cfg.duenio ? '<div class="sub">Al guardar te damos el usuario y la contraseña del inquilino para la página.</div>' : '') +
+      '<button class="btn full" id="n-ok">Guardar contrato</button><div class="err" id="n-err"></div>');
+    $('#n-aj').onchange = function () { $('#n-c').disabled = this.value === 'Sin ajuste'; }; $('#n-aj').onchange();
+    $('#n-ok').onclick = function () {
+      var b = this; b.disabled = true; $('#n-err').textContent = '';
+      var q = { accion: 'panel_aq_contrato_nuevo', prop: $('#n-p').value, inq: $('#n-i').value, wa: $('#n-w').value, email: $('#n-e').value, ini: $('#n-ini').value, fin: $('#n-fin').value,
+        alq: $('#n-a').value, exp: $('#n-x').value, ajuste: $('#n-aj').value, cada: $('#n-c').value, dia: $('#n-d').value, dep: $('#n-dep').value };
+      api(q).then(function (x) {
+        b.disabled = false; if (!x.ok) { $('#n-err').textContent = x.error; return; }
+        var p = R.props.filter(function (y) { return y.id === q.prop; })[0] || {};
+        // Propietario: al guardar el contrato se ofrece subir las fotos y videos de cómo se entrega la propiedad.
+        var ev = AQX.evidencia ? function () { AQX.evidencia(q.prop); } : null;
+        if (x.usuario) mostrarAcceso({ inq: q.inq, wa: (q.wa || '').replace(/\D/g, ''), dir: p.dir }, x, 'Contrato guardado', ev);
+        else if (ev) { hoja('<h3>Contrato guardado</h3><div class="sub">' + esc(p.dir) + ' · ' + esc(q.inq) + '</div><button class="btn full acc" id="x-ev">Subir fotos y videos de la entrega</button><div class="sub" style="margin-top:8px">Sirven de evidencia de cómo estaba la propiedad si después pasa algo.</div><button class="btn full sec" style="margin-top:8px" data-cerrar>Ahora no</button>'); $('#x-ev').onclick = ev; }
+        else cerrar();
+        cargar();
+      }).catch(function () { b.disabled = false; $('#n-err').textContent = 'No pudimos guardarlo. Probá de nuevo.'; });
+    };
+  }
+  function nuevaProp() {
+    var DU = R.cfg.duenio;
+    hoja('<h3>Nueva propiedad</h3><div class="sub">' + (DU ? 'Solo la ves vos: no se publica en la página.' : 'Queda sin publicar: la publicás desde la lista cuando quieras.') + '</div>' +
+      '<div style="display:grid;grid-template-columns:2fr 1fr;gap:8px"><div class="campo"><span>Dirección</span><input id="q-d" maxlength="120" placeholder="Calle y número"></div><div class="campo"><span>Unidad</span><input id="q-u" maxlength="30" placeholder="Ej.: 3° B"></div></div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px"><div class="campo"><span>Tipo</span><select id="q-t"><option>Departamento</option><option>Casa</option><option>PH</option><option>Local</option><option>Oficina</option><option>Cochera</option><option>Otro</option></select></div>' +
+      '<div class="campo"><span>Ambientes</span><input id="q-a" inputmode="numeric"></div><div class="campo"><span>Barrio</span><input id="q-z" maxlength="60"></div></div>' +
+      (DU ? '' : '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div class="campo"><span>Propietario</span><input id="q-o" maxlength="80"></div><div class="campo"><span>WhatsApp del propietario</span><input id="q-ow" inputmode="tel"></div></div>' +
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div class="campo"><span>Alquiler pedido</span><input id="q-p" inputmode="numeric" placeholder="$"></div><div class="campo"><span>Expensas</span><input id="q-x" inputmode="numeric" placeholder="$"></div></div>') +
+      '<button class="btn full" id="q-ok">Guardar propiedad</button><div class="err" id="q-err"></div>');
+    var v = function (id) { var e = $(id); return e ? e.value : ''; };
+    $('#q-ok').onclick = function () {
+      var b = this; b.disabled = true; $('#q-err').textContent = '';
+      api({ accion: 'panel_aq_prop_nueva', dir: v('#q-d'), uni: v('#q-u'), tipo: v('#q-t'), amb: v('#q-a'), zona: v('#q-z'), duenio: v('#q-o'), waD: v('#q-ow'), pedido: v('#q-p'), exp: v('#q-x') }).then(function (x) {
+        b.disabled = false; if (!x.ok) { $('#q-err').textContent = x.error; return; }
+        hoja('<h3>Propiedad guardada</h3><div class="sub">' + esc(v('#q-d')) + '. ¿Ya está alquilada?</div><button class="btn full" id="q-con">Cargar su contrato</button><button class="btn full sec" style="margin-top:8px" data-cerrar>Ahora no</button>');
+        $('#q-con').onclick = function () { cargar(function () { tab = 'contratos'; mostrar(); nuevoContrato(); }); };
+        cargar();
+      }).catch(function () { b.disabled = false; $('#q-err').textContent = 'No pudimos guardarla. Probá de nuevo.'; });
+    };
   }
   function ajuste(id) {
     var c = R.contratos.filter(function (x) { return x.id === id; })[0];
@@ -685,29 +943,74 @@ function aqPanelJs_() {
     hoja('<h3>Ajustar alquiler</h3><div class="sub">' + esc(c.dir) + ' · ' + esc(c.ajuste) + (c.cada ? ' cada ' + c.cada + ' meses' : '') + ' · desde ' + esc(c.prox) + '</div>' +
       '<div class="res"><div><span>Alquiler actual</span><b>' + plata(c.alq) + '</b></div><div><span>Nuevo</span><b id="a-n">—</b></div></div>' +
       '<div class="campo"><span>Aumento (%)</span><input id="a-p" inputmode="decimal" placeholder="Ej.: 18,4"><small>' + (link ? 'Sacalo de la variación del índice en el período (<a href="' + link + '" target="_blank" rel="noopener" style="text-decoration:underline">ver ' + esc(c.ajuste) + '</a>). ' : '') + 'Se redondea a los $100.</small></div>' +
-      '<button class="btn full" id="a-ok">Aplicar ajuste</button><div class="err" id="a-err"></div>');
+      '<button class="btn full" id="a-ok">Aplicar ajuste</button><div class="err" id="a-err"></div>' +
+      '<button class="btn full sec" style="margin-top:8px" id="a-mano">Acordamos otro monto: ponerlo a mano</button>');
+    $('#a-mano').onclick = function () { var p = parseFloat(($('#a-p').value || '').replace(',', '.')); precio(id, p ? Math.round(c.alq * (1 + p / 100) / 100) * 100 : 0, true); };
     $('#a-p').oninput = function () { var p = parseFloat(this.value.replace(',', '.')); $('#a-n').textContent = p ? plata(Math.round(c.alq * (1 + p / 100) / 100) * 100) : '—'; };
+    if (/icl|ipc/i.test(c.ajuste)) {
+      $('#a-p').placeholder = 'Calculando con el ' + c.ajuste + '…';
+      api({ accion: 'panel_ap_indice', id: id }).then(function (x) {
+        if (!x.ok || !$('#a-p') || $('#a-p').value) { if ($('#a-p')) $('#a-p').placeholder = 'Ej.: 18,4'; return; }
+        $('#a-p').value = String(x.pct).replace('.', ','); $('#a-p').oninput();
+        var s = $('#a-p').parentNode.querySelector('small'); s.innerHTML = esc(x.detalle) + (x.provisorio ? ' <b>Provisorio:</b> todavía no está publicado el dato de la fecha del ajuste.' : '') + ' Fuente: ' + esc(x.fuente) + '. Se redondea a los $100.';
+      });
+    }
     $('#a-ok').onclick = function () { var b = this; b.disabled = true; api({ accion: 'panel_aq_ajuste', id: id, pct: $('#a-p').value }).then(function (x) { b.disabled = false; if (!x.ok) { $('#a-err').textContent = x.error; return; }
       var t = 'Hola ' + c.inq.split(' ')[0] + ', te escribo de ' + R.cfg.nombre + '. Según el contrato, desde el ' + c.prox + ' el alquiler de ' + c.dir + ' se ajusta por ' + c.ajuste + ' y pasa a ' + plata(x.nuevo) + '. Cualquier duda, escribinos.';
       hoja('<h3>Ajuste aplicado</h3><div class="sub">Nuevo alquiler: ' + plata(x.nuevo) + '. Quedó anotado en el contrato.</div>' + (c.wa ? '<a class="btn full" target="_blank" rel="noopener" href="' + wa(c.wa, t) + '">Avisar al inquilino por WhatsApp</a>' : '') + '<button class="btn full sec" style="margin-top:8px" data-cerrar>Listo</button>');
       cargar(); }); };
   }
+  // Cambiar el alquiler a mano: arreglo de palabra, otro monto que el del índice, expensas o cómo se ajusta.
+  function precio(id, sugerido, comoAjuste) {
+    var c = R.contratos.filter(function (x) { return x.id === id; })[0]; if (!c) return;
+    var MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+    var h = String(R.hoy || '').split('/'), y = +h[2], m = +h[1], meses = [];
+    for (var i = 0; i < 4; i++) { var mm = m + i, yy = y + Math.floor((mm - 1) / 12); mm = (mm - 1) % 12 + 1; meses.push([yy + '-' + ('0' + mm).slice(-2), (i === 0 ? 'Este mes (' : i === 1 ? 'El mes que viene (' : '') + MESES[mm - 1] + (i < 2 ? ')' : ' ' + yy)]); }
+    // Si el ajuste es en el mes que viene, por defecto rige desde ahí.
+    var pi = c.proxIso && c.ajusteYa ? c.proxIso.slice(0, 7) : meses[0][0];
+    hoja('<h3>Cambiar alquiler</h3><div class="sub">' + esc(c.dir) + ' · ' + esc(c.inq) + '. Para un arreglo de palabra o si acordaron un monto distinto al del índice.</div>' +
+      '<div class="res"><div><span>Alquiler actual</span><b>' + plata(c.alq) + (c.exp ? ' + ' + plata(c.exp) + ' exp.' : '') + '</b></div></div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div class="campo"><span>Nuevo alquiler</span><input id="pr-a" inputmode="numeric" placeholder="$" value="' + (sugerido || c.alq) + '"></div><div class="campo"><span>Expensas</span><input id="pr-x" inputmode="numeric" placeholder="$ (opcional)" value="' + (c.exp || '') + '"></div></div>' +
+      '<div class="campo"><span>Desde</span><select id="pr-d">' + meses.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === pi ? ' selected' : '') + '>' + esc(x[1]) + '</option>'; }).join('') + '</select><small>Los cobros de ese mes en adelante que no estén pagos pasan al monto nuevo. Los anteriores quedan como estaban.</small></div>' +
+      (c.prox ? '<label style="display:flex;gap:8px;align-items:center;font-size:13.5px;margin-bottom:14px"><input type="checkbox" id="pr-cu" style="width:18px;height:18px"' + (comoAjuste || c.ajusteYa ? ' checked' : '') + '> Cuenta como el ajuste del ' + esc(c.prox) + ' (el próximo se calcula desde ahí)</label>' : '') +
+      '<details style="margin-bottom:12px"><summary style="cursor:pointer;font-size:13.5px;color:var(--mut)">Cambiar cómo se ajusta</summary><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px"><div class="campo"><span>Ajuste</span><select id="pr-aj">' + D.ajustes.map(function (a) { return '<option' + (a === c.ajuste ? ' selected' : '') + '>' + esc(a) + '</option>'; }).join('') + '</select></div><div class="campo"><span>Cada (meses)</span><input id="pr-c" inputmode="numeric" value="' + (c.cada || 3) + '"></div></div></details>' +
+      '<div class="campo"><span>Motivo <i style="font-style:normal;color:var(--mut);font-weight:400">opcional, queda anotado en el contrato</i></span><input id="pr-m" maxlength="120" placeholder="Ej.: arreglo de palabra con el inquilino"></div>' +
+      '<button class="btn full" id="pr-ok">Guardar alquiler</button><div class="err" id="pr-err"></div>');
+    $('#pr-aj').onchange = function () { $('#pr-c').disabled = this.value === 'Sin ajuste'; }; $('#pr-aj').onchange();
+    $('#pr-ok').onclick = function () {
+      var b = this; b.disabled = true; $('#pr-err').textContent = '';
+      var q = { accion: 'panel_aq_precio', id: id, alq: $('#pr-a').value, exp: $('#pr-x').value, desde: $('#pr-d').value, motivo: $('#pr-m').value, cuenta: !!($('#pr-cu') && $('#pr-cu').checked) };
+      if ($('#pr-aj').value !== c.ajuste || (+$('#pr-c').value || 0) !== (c.cada || 0)) { q.ajuste = $('#pr-aj').value; q.cada = $('#pr-c').value; }
+      api(q).then(function (x) {
+        b.disabled = false; if (!x.ok) { $('#pr-err').textContent = x.error; return; }
+        var t = 'Hola ' + c.inq.split(' ')[0] + ', te escribo de ' + R.cfg.nombre + '. Como quedamos, desde ' + x.desdeTxt + ' el alquiler de ' + c.dir + ' pasa a ' + plata(x.alq) + (x.exp ? ' más ' + plata(x.exp) + ' de expensas' : '') + '. Cualquier duda, escribime.';
+        hoja('<h3>Alquiler actualizado</h3><div class="sub">Desde ' + esc(x.desdeTxt) + ': ' + plata(x.alq) + (x.exp ? ' + ' + plata(x.exp) + ' de expensas' : '') + '. Quedó anotado en el contrato' + (x.cobros ? ' y se actualizaron ' + x.cobros + (x.cobros === 1 ? ' cobro sin pagar' : ' cobros sin pagar') : '') + '.</div>' +
+          (c.wa ? '<a class="btn full" target="_blank" rel="noopener" href="' + wa(c.wa, t) + '">Avisar al inquilino por WhatsApp</a>' : '') + '<button class="btn full sec" style="margin-top:8px" data-cerrar>Listo</button>');
+        cargar(function () { if (AQX.refrescar) AQX.refrescar(mostrar); });
+      }).catch(function () { b.disabled = false; $('#pr-err').textContent = 'No pudimos guardarlo. Probá de nuevo.'; });
+    };
+  }
   function props() {
+    if (AQX.pintarFicha && AQX.pintarFicha()) return; // propietario con una propiedad abierta: se ve su ficha
     var P = R.props;
-    $('#v-props').innerHTML = '<div style="display:flex;justify-content:flex-end;margin-bottom:10px"><button class="btn chico" id="b-gasto">+ Gasto de una propiedad</button></div><div class="tabla"><div class="f prp h"><span>Propiedad</span><span>Estado</span><span class="c3">Propietario</span><span class="c4">Alquiler pedido</span><span></span></div>' + (P.length ? P.map(function (p) {
-      return '<div class="f prp"><div><b>' + esc(p.dir) + '</b><small>' + esc([p.tipo, p.amb ? p.amb + ' amb.' : '', p.zona].filter(Boolean).join(' · ')) + '</small></div>' +
+    var DU = R.cfg.duenio, FI = DU && !!AQX.ficha;
+    $('#v-props').innerHTML = '<div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-bottom:10px">' + (FI ? '' : '<button class="btn chico sec" id="b-gasto">+ Gasto de una propiedad</button>') + '<button class="btn chico" id="b-prop">+ Propiedad</button></div><div class="tabla"><div class="f prp h"><span>Propiedad</span><span>Estado</span><span class="c3">Propietario</span><span class="c4">Alquiler pedido</span><span></span></div>' + (P.length ? P.map(function (p) {
+      return '<div class="f prp' + (FI ? ' abre" data-fi="' + esc(p.id) + '"' : '"') + '><div><b>' + esc(p.dir) + '</b><small>' + esc([p.tipo, p.amb ? p.amb + ' amb.' : '', p.zona].filter(Boolean).join(' · ')) + '</small></div>' +
         '<div><select data-est="' + esc(p.id) + '" style="padding:6px 8px;font-size:13px">' + ['Disponible', 'Reservada', 'Alquilada', 'No disponible'].map(function (e) { return '<option' + (e === p.estado ? ' selected' : '') + '>' + e + '</option>'; }).join('') + '</select></div>' +
-        '<div class="c3">' + esc(p.duenio || '—') + '</div><div class="c4">' + (p.pedido ? plata(p.pedido) : '—') + '<small>' + (p.publicar ? 'Se ve en la página' : 'No se publica') + '</small></div>' +
-        '<div class="ac"><button data-pub="' + esc(p.id) + '">' + (p.publicar ? 'Ocultar' : 'Publicar') + '</button>' + (p.waD ? '<a target="_blank" rel="noopener" href="' + wa(p.waD) + '">Dueño</a>' : '') + '</div></div>';
-    }).join('') : '<div class="vacio">Cargá las propiedades en la pestaña Propiedades de la planilla.</div>') + '</div>' +
-      (R.gastos.length ? '<h4 style="margin:18px 0 8px;font-size:13px;color:var(--mut);text-transform:uppercase;letter-spacing:.08em">Gastos de ' + esc(R.mesTxt) + '</h4><div class="tabla">' + R.gastos.map(function (g) { return '<div class="f prp"><div><b>' + esc(g.concepto) + '</b><small>' + esc(g.fecha) + '</small></div><div>' + plata(g.monto) + '</div><div class="c3">' + esc(g.paga) + '</div><div class="c4">' + (g.liq ? 'Liquidado' : '') + '</div><div></div></div>'; }).join('') + '</div>' : '');
+        '<div class="c3">' + esc(p.duenio || '—') + '</div><div class="c4">' + (p.pedido ? plata(p.pedido) : '—') + (DU ? '' : '<small>' + (p.publicar ? 'Se ve en la página' : 'No se publica') + '</small>') + '</div>' +
+        '<div class="ac">' + (FI ? '<button class="pri" data-fb="' + esc(p.id) + '">Abrir ›</button>' : '') + (DU ? '' : '<button data-pub="' + esc(p.id) + '">' + (p.publicar ? 'Ocultar' : 'Publicar') + '</button>') + (p.waD && !FI ? '<a target="_blank" rel="noopener" href="' + wa(p.waD) + '">Dueño</a>' : '') + '</div></div>';
+    }).join('') : '<div class="vacio">Todavía no hay propiedades. Tocá «+ Propiedad» para cargar la primera.</div>') + '</div>' +
+      (R.gastos.length && !FI ? '<h4 style="margin:18px 0 8px;font-size:13px;color:var(--mut);text-transform:uppercase;letter-spacing:.08em">Gastos de ' + esc(R.mesTxt) + '</h4><div class="tabla">' + R.gastos.map(function (g) { return '<div class="f prp"><div><b>' + esc(g.concepto) + '</b><small>' + esc(g.fecha) + '</small></div><div>' + plata(g.monto) + '</div><div class="c3">' + esc(g.paga) + '</div><div class="c4">' + (g.liq ? 'Liquidado' : '') + '</div><div></div></div>'; }).join('') + '</div>' : '');
     document.querySelectorAll('[data-est]').forEach(function (s) { s.onchange = function () { api({ accion: 'panel_aq_prop', id: s.dataset.est, estado: s.value }).then(cargar); }; });
     document.querySelectorAll('[data-pub]').forEach(function (b) { b.onclick = function () { var p = P.filter(function (x) { return x.id === b.dataset.pub; })[0]; api({ accion: 'panel_aq_prop', id: p.id, publicar: !p.publicar }).then(cargar); }; });
-    $('#b-gasto').onclick = gasto;
+    if ($('#b-gasto')) $('#b-gasto').onclick = function () { if (!R.props.length) return nuevaProp(); gasto(); };
+    $('#b-prop').onclick = nuevaProp;
+    // Ficha: se abre tocando la fila (menos el selector de estado) o «Abrir».
+    document.querySelectorAll('[data-fi]').forEach(function (f) { f.onclick = function (e) { if (e.target.closest('select,a')) return; AQX.ficha(f.dataset.fi); }; });
   }
-  function gasto() {
+  function gasto(propId) {
     hoja('<h3>Gasto de una propiedad</h3><div class="sub">Se descuenta en la liquidación del propietario si lo paga él.</div>' +
-      '<div class="campo"><span>Propiedad</span><select id="g-p">' + R.props.map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(p.dir) + '</option>'; }).join('') + '</select></div>' +
+      '<div class="campo"><span>Propiedad</span><select id="g-p">' + R.props.map(function (p) { return '<option value="' + esc(p.id) + '"' + (p.id === propId ? ' selected' : '') + '>' + esc(p.dir) + '</option>'; }).join('') + '</select></div>' +
       '<div class="campo"><span>Concepto</span><input id="g-c" maxlength="80" placeholder="Ej.: cambio de termotanque"></div><div class="campo"><span>Monto</span><input id="g-m" inputmode="numeric"></div>' +
       '<div class="campo"><span>Lo paga</span><select id="g-q"><option>Propietario</option><option>Inmobiliaria</option></select></div><button class="btn full" id="g-ok">Guardar</button><div class="err" id="g-err"></div>');
     $('#g-ok').onclick = function () { api({ accion: 'panel_aq_gasto', prop: $('#g-p').value, concepto: $('#g-c').value, monto: $('#g-m').value, paga: $('#g-q').value }).then(function (x) { if (!x.ok) { $('#g-err').textContent = x.error; return; } cerrar(); cargar(); }); };
@@ -725,7 +1028,7 @@ function aqPanelJs_() {
   }
   function tagR(e) { return '<span class="tag ' + (e === 'Resuelto' ? 'ok' : e === 'En curso' ? 'acc' : 'warn') + '">' + esc(e) + '</span>'; }
   function reclamo(id) {
-    var r = R.reclamos.filter(function (x) { return x.id === id; })[0];
+    var r = R.reclamos.filter(function (x) { return x.id === id; })[0] || (AQX.reclamoExtra ? AQX.reclamoExtra(id) : null); if (!r) return;
     hoja('<h3>' + esc(r.tema) + '</h3><div class="sub">' + esc(r.prop) + ' · ' + esc(r.inq) + ' · ' + esc(r.fecha) + '</div><div class="aviso" style="display:block;background:#F7F6F2;color:var(--ink)">' + esc(r.det) + '</div>' +
       '<div class="campo"><span>Estado</span><select id="c-e">' + ['Nuevo', 'En curso', 'Resuelto'].map(function (e) { return '<option' + (e === r.estado ? ' selected' : '') + '>' + e + '</option>'; }).join('') + '</select></div>' +
       '<div class="campo"><span>A cargo de (plomero, cerrajero…)</span><input id="c-c" maxlength="60" value="' + esc(r.cargo) + '"></div>' +
@@ -807,7 +1110,10 @@ function aqPanelJs_() {
       if ($('#l-mar')) $('#l-mar').onclick = function () { this.disabled = true; detalle(true); };
     });
   }
-  cargar();
+  var AQX = window.AQX = { tabs: {}, api: api, hoja: hoja, cerrar: cerrar, esc: esc, plata: plata, wa: wa, cargar: cargar,
+    R: function () { return R; }, mes: function () { return mes; }, ir: function (t) { tab = t; mostrar(); }, mostrar: function () { mostrar(); },
+    pago: pago, recibo: recibo, ajuste: ajuste, precio: precio, acceso: acceso, reclamo: reclamo, nuevoContrato: nuevoContrato, gasto: gasto, comprobante: comprobante, tagEst: tagEst, tagR: tagR, tagS: tagS };
+  setTimeout(cargar, 0);
   setInterval(function () { if (!document.hidden && !$('#hoja').classList.contains('on')) cargar(); }, 120000);
 }
 
@@ -836,7 +1142,7 @@ function aqPreparar_(ssId) {
       { n: 'Inicio', w: 100, textoPlano: true }, { n: 'Fin', w: 100, textoPlano: true }, { n: 'Alquiler', w: 120, precio: true }, { n: 'Expensas', w: 110, precio: true },
       { n: 'Ajuste', w: 110 }, { n: 'Cada (meses)', w: 100, num: true }, { n: 'Último ajuste', w: 110, textoPlano: true }, { n: 'Día de pago', w: 90, num: true },
       { n: 'Recargo % por día', w: 120 }, { n: 'Comisión %', w: 100 }, { n: 'Depósito', w: 110, precio: true },
-      { n: 'Estado', w: 110, estados: { 'Vigente': C.green, 'Finalizado': C.grey, 'Rescindido': C.red } }, { n: 'Código', w: 100, muted: true }, { n: 'Notas', w: 320, wrap: true }], [], {}); hecho.push('Contratos'); }
+      { n: 'Estado', w: 110, estados: { 'Vigente': C.green, 'Finalizado': C.grey, 'Rescindido': C.red } }, { n: 'Código', w: 100, muted: true }, { n: 'Notas', w: 320, wrap: true }, { n: 'Usuario portal', w: 120 }, { n: 'Clave portal', w: 90, muted: true }], [], {}); hecho.push('Contratos'); }
     if (!ss.getSheetByName('Cobros alquiler')) { tabla(ss, 'Cobros alquiler', 'Cobros de alquiler', 'Un cobro por contrato y mes. Los arma el panel (Generar cobros del mes). Mes en formato 2026-12.', [
       { n: 'ID', w: 170, muted: true }, { n: 'Mes', w: 80, textoPlano: true }, { n: 'Contrato', w: 90 }, { n: 'Propiedad', w: 210, bold: true }, { n: 'Inquilino', w: 170 },
       { n: 'Alquiler', w: 110, precio: true }, { n: 'Expensas', w: 100, precio: true }, { n: 'Otros', w: 90, precio: true }, { n: 'Total', w: 110, precio: true }, { n: 'Vence', w: 100, textoPlano: true },
@@ -873,6 +1179,10 @@ function aqAlta_(ss, tipo, d, cfg) {
   try { aqPreparar_(ss.getId()); } catch (e) { console.log('aq alta: ' + e); }
   cfg.turno_mensaje = 'Listo, te esperamos en la visita. Si no podés venir, avisanos por WhatsApp.';
   cfg.aq_comision = cfg.aq_comision || 5;
+  cfg.mod_resena = 'No';
+  // Alta de un propietario (plan Propietario): sin comisión y con la página como portal privado del inquilino.
+  if (d && d.propietario) { cfg.aq_modo = 'Propietario'; cfg.aq_comision = 0; }
+  else if (d && d.quien === 'admin') cfg.aq_modo = 'Inmobiliaria';
 }
 // Correr a mano (editor) en todas las planillas de alquileres registradas.
 function aqMigrarTodo() {
@@ -1024,6 +1334,7 @@ function asPublico_(accion, b, ss, D, c) {
   if (b.archivo) { const r = asComprobante_(ss, s, mes, b.archivo); if (r.error) return { ok: false, error: r.error }; o.Comprobante = r.id; }
   else if (est === 'Pagado') return { ok: false, error: 'Subí la foto o el PDF del comprobante.' };
   asGuardarPago_(ss, mes, s, o);
+  if (b.archivo && typeof apVerificarComprobante_ === 'function') try { apVerificarComprobante_(ss, mes, s, b.archivo, o); } catch (e) { console.log('ap verificar: ' + e); }
   return aqDatosInquilino_(ss, D, c);
 }
 function asPanel_(accion, b, ss, D) {

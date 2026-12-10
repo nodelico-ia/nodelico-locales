@@ -8,7 +8,7 @@ var TU_CID = 'TURN-DEMO-001';
 var TU_ACCENT = '#8E5A6B';   // ciruela suave: distingue el rubro sin salir de la paleta Nodelico
 
 function tuConAcento_(f) { var prev = C.accent; C.accent = TU_ACCENT; try { return f(); } finally { C.accent = prev; } }
-function tuCodigo_() { return Utilities.getUuid().replace(/-/g, '').slice(0, 10); }
+function tuCodigoPanelNuevo_() { return Utilities.getUuid().replace(/-/g, '').slice(0, 10); }
 
 function crearDemoTurnos() {
   return tuConAcento_(function () {
@@ -164,7 +164,7 @@ function tuHojaConfig_(ss, demo) {
     ['turno_mensaje', 'Mensaje al confirmar', v('¡Listo! Te esperamos. Si no podés venir, avisanos así le damos el lugar a otra persona.'), 'Lo ve el cliente al terminar.'],
     ['medios_pago', 'Medios de pago', v('Efectivo, transferencia y Mercado Pago'), ''],
     ['', 'Panel', '', ''],
-    ['codigo_panel', 'Código del panel', tuCodigo_(), 'Va en el link del panel. Si lo cambiás, el link viejo deja de andar.'],
+    ['codigo_panel', 'Código del panel', tuCodigoPanelNuevo_(), 'Va en el link del panel. Si lo cambiás, el link viejo deja de andar.'],
     ['', 'Opiniones y fidelización', '', ''],
     ['mod_resena', 'Pedir opinión después del turno', 'Sí', '', SI_NO],
     ['link_resena', 'Link para dejar reseña en Google', '', 'Se ofrece a todos por igual, sin premios (lo exige Google).'],
