@@ -1204,9 +1204,10 @@ return [{ json: { destino: 'pedido', fila, resp: { ok: true, id, total } } }];
 }
 
 // ── Entrada ────────────────────────────────────────────────────────────────
-function doGet(e) { var acg = typeof acPuerta_ === 'function' ? acPuerta_(e, {}) : null; if (acg) return acg; var plg = typeof plPuerta_ === 'function' ? plPuerta_(e, {}) : null; if (plg) return plg; var rpg = typeof rpInterceptar_ === 'function' ? rpInterceptar_(e) : null; if (rpg) return rpg; var ml = typeof mlInterceptar_ === 'function' ? mlInterceptar_(e, {}) : null; if (ml) return ml; var pa = typeof ppAccesos_ === 'function' ? ppAccesos_(e, {}) : null; if (pa) return pa; var a = altaInterceptar_(e, {}); if (a) return a; var t = tuDespachar_(e, {}); if (t) return t; return nlSalida_(nlManejar_({ query: (e && e.parameter) || {}, body: {} }), e); }
+function doGet(e) { if (typeof gcAnotar_ === 'function') gcAnotar_({}, e && e.parameter); var acg = typeof acPuerta_ === 'function' ? acPuerta_(e, {}) : null; if (acg) return acg; var plg = typeof plPuerta_ === 'function' ? plPuerta_(e, {}) : null; if (plg) return plg; var rpg = typeof rpInterceptar_ === 'function' ? rpInterceptar_(e) : null; if (rpg) return rpg; var ml = typeof mlInterceptar_ === 'function' ? mlInterceptar_(e, {}) : null; if (ml) return ml; var pa = typeof ppAccesos_ === 'function' ? ppAccesos_(e, {}) : null; if (pa) return pa; var a = altaInterceptar_(e, {}); if (a) return a; var t = tuDespachar_(e, {}); if (t) return t; return nlSalida_(nlManejar_({ query: (e && e.parameter) || {}, body: {} }), e); }
 function doPost(e) {
   var b = {}; try { b = JSON.parse((e && e.postData && e.postData.contents) || '{}'); } catch (x) {}
+  if (typeof gcAnotar_ === 'function') gcAnotar_(b, e && e.parameter); // Calendario.gs: avisa que este local cambió
   var ac = typeof acPuerta_ === 'function' ? acPuerta_(e, b) : null; if (ac) return ac; // Acceso.gs: usuario y contraseña
   var pl = typeof plPuerta_ === 'function' ? plPuerta_(e, b) : null; if (pl) return pl; // Planes.gs: lo no contratado
   var ml = typeof mlInterceptar_ === 'function' ? mlInterceptar_(e, b) : null; if (ml) return ml;

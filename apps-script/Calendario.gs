@@ -28,7 +28,28 @@
 // Datos personales (Ley 25.326): el calendario es privado de Nodelico y se comparte solo con el dueño del local.
 // Lleva lo mínimo para atender: nombre, servicio, profesional, WhatsApp y notas del turno.
 
-var GC_ATRAS = 7, GC_ADELANTE = 120, GC_MAX_CAMBIOS = 250, GC_MIN = 10;
+var GC_ATRAS = 7, GC_ADELANTE = 120, GC_MAX_CAMBIOS = 250, GC_MIN = 10, GC_COMPLETA = 60;
+// Lecturas: no avisan al Calendar (lo mismo que contesta el motor rápido, más páginas y estado).
+var GC_LECTURAS = {};
+['panel_agenda', 'panel_clientes', 'panel_numeros', 'panel_ficha', 'panel_tecnica', 'panel_bot', 'panel_cj_dia', 'panel_cj_productos', 'panel_cj_equipo', 'panel_cj_historial',
+  'panel_cl_semana', 'panel_cl_alumnos', 'panel_cl_alumno', 'panel_cl_cobros', 'panel_cl_numeros', 'panel_aq_todo', 'panel_aq_ficha', 'panel_aq_ev_ver', 'panel_aq_servicios',
+  'panel_ap_actas', 'panel_ap_acta', 'panel_ap_duenios', 'panel_ap_facturas', 'panel_ap_vencimientos', 'panel_ca_caja', 'panel_ca_fijos', 'panel_gc_ver', 'panel_ho_ver',
+  'panel_ho_clases', 'panel_lv_tablero', 'panel_sv_ver', 'panel_espera', 'salon_datos', 'salon_resumen', 'salon_reservas', 'salon_caja', 'salon_promos', 'salon_costos',
+  'salon_clientes', 'salon_ajustes', 'salon_horario', 'salon_numeros', 'salon_equipo', 'salon_historial', 'ac_estado', 'tu_galeria', 'plan_ver'
+].forEach(function (a) { GC_LECTURAS[a] = 1; });
+
+// Lo llama doPost/doGet (Pagina_Local.gs) con cada pedido: si puede escribir en un local, lo marca para la próxima vuelta
+// del Calendar (caché 6 h). No toca planillas ni Drive: cuesta ~5 ms. Nunca corta el pedido.
+function gcAnotar_(b, q) {
+  try {
+    b = b || {}; q = q || {};
+    var acc = String(b.accion || q.accion || ''), slug = String(b.slug || (b.params || {}).slug || q.slug || b.l || q.l || '').toLowerCase().trim().slice(0, 60);
+    if (!acc || !slug || GC_LECTURAS[acc] || /^(ad_|alta_)/.test(acc)) return false;
+    CacheService.getScriptCache().put('gcs_' + slug, String(Date.now()), 21600);
+    return true;
+  } catch (x) { return false; }
+}
+function gcHoyDistinto_(ms) { return !ms || Utilities.formatDate(new Date(ms), NL_TZ, 'yyyy-MM-dd') !== tuHoy_(); }
 var GC_COLOR = { normal: '7', pendiente: '5', llego: '10', falto: '8' }; // azul, amarillo, verde, gris (EventColor de CalendarApp)
 
 // ═══ Instalación y corrida ═══
@@ -46,13 +67,27 @@ function gcSincronizar() {
   cache.put('gc_corriendo', '1', 330);
   var t0 = Date.now(), out = { locales: 0, cambios: 0, errores: [] }, lista = gcLocales_();
   var pr = PropertiesService.getScriptProperties(), desde = +(pr.getProperty('GC_SIGUE') || 0);
+  // Por aviso (10/12, pensado para cientos de locales): cada 10 min solo se miran los locales que recibieron un pedido que
+  // escribe (turno, reserva, cambio desde el panel o el bot: gcAnotar_). La vuelta completa, que también agarra lo que el
+  // dueño cambia a mano en la planilla y el cambio de día, va cada GC_COMPLETA minutos.
+  var ultima = +(pr.getProperty('GC_ULTIMA_COMPLETA') || 0), completa = desde > 0 || t0 - ultima >= GC_COMPLETA * 60000 || gcHoyDistinto_(ultima);
+  var marcas = {};
+  if (!completa) {
+    marcas = cache.getAll(lista.map(function (L) { return 'gcs_' + L.slug; })) || {};
+    lista = lista.filter(function (L) { return marcas['gcs_' + L.slug]; });
+    out.porAviso = true;
+  }
   for (var i = 0; i < lista.length; i++) {
     var j = (i + desde) % lista.length;
     if (Date.now() - t0 > 4 * 60 * 1000) { pr.setProperty('GC_SIGUE', String(j)); out.corto = true; break; }
-    try { var r = gcSincLocal_(lista[j]); out.locales++; out.cambios += r.cambios || 0; }
+    try {
+      var r = gcSincLocal_(lista[j]); out.locales++; out.cambios += r.cambios || 0;
+      // La marca se borra solo si es de antes de esta vuelta (un pedido que está escribiendo ahora se mira en la próxima).
+      var m = +(marcas['gcs_' + lista[j].slug] || 0); if (m && m < t0 - 60000) cache.remove('gcs_' + lista[j].slug);
+    }
     catch (e) { out.errores.push(lista[j].slug + ': ' + (e && e.message || e)); gcGuardarEstado_(lista[j].slug, { error: String(e && e.message || e).slice(0, 200) }); }
   }
-  if (!out.corto) pr.deleteProperty('GC_SIGUE');
+  if (!out.corto) { pr.deleteProperty('GC_SIGUE'); if (completa) pr.setProperty('GC_ULTIMA_COMPLETA', String(t0)); }
   cache.remove('gc_corriendo');
   if (out.errores.length) console.log('gcSincronizar: ' + out.errores.join(' | '));
   return out;

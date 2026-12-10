@@ -61,6 +61,9 @@ const acl = []; ctx.Calendar = { Acl: { insert: (r, id, o) => acl.push([r.scope.
 ctx.exLocal_ = b => b.k === 'SALON1' ? { slug: 'la-esquina', ss: R1 } : { error: 'El link del panel no es válido.' };
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
+// Las pruebas de 1 a 10 miran la vuelta completa; la vuelta por aviso se prueba en 11.
+const sincAviso = ctx.gcSincronizar;
+ctx.gcSincronizar = () => { delete props.GC_ULTIMA_COMPLETA; return sincAviso(); };
 const calDe = slug => cals[JSON.parse(props['GC_E_' + slug]).cal];
 const vivos = slug => calDe(slug).evs;
 
@@ -248,5 +251,28 @@ ok(ctx.gcPanelResto_('<html><body></body></html>', { ok: true }, {}).indexOf("('
 
   // Canchas no muestran la sección de equipo; el JS compila.
   new Function(ctx.gcUi_('turnos').replace(/^<script>|<\/script>$/g, '')); ok(true, 'JS con equipo compila');
+}
+// 11. Por aviso (10/12): cada 10 min solo se miran los locales con un pedido que escribe; la vuelta completa cada 60 min.
+{
+  const sa = ctx.SpreadsheetApp.openById, abiertas = [];
+  ctx.SpreadsheetApp.openById = id => { abiertas.push(id); return sa(id); };
+  const c = ctx.CacheService.getScriptCache();
+  ok(ctx.gcAnotar_({ accion: 'panel_agenda', slug: 'estudio' }) === false && !c.get('gcs_estudio'), 'una lectura no avisa');
+  ok(ctx.gcAnotar_({ accion: 'ad_guardar', slug: 'estudio' }) === false, 'el panel de admin no avisa');
+  ok(ctx.gcAnotar_({}, { l: 'estudio' }) === false, 'la página pública sin acción no avisa');
+  r = ctx.gcSincronizar(); ok(!r.porAviso && props.GC_ULTIMA_COMPLETA, 'vuelta completa guarda la hora');
+  abiertas.length = 0; r = sincAviso();
+  ok(r.porAviso && r.locales === 0 && abiertas.every(x => x === 'LOC'), 'sin avisos: no mira ningún local ' + JSON.stringify(r));
+  ok(ctx.gcAnotar_({ accion: 'tu_reservar', slug: 'Estudio' }) === true && c.get('gcs_estudio'), 'un turno nuevo avisa');
+  filaT('T-1')[3] = '16:30'; let mod = 1800000000000; ctx.DriveApp = { getFileById: () => ({ getLastUpdated: () => new Date(mod) }) };
+  c.put('gcs_estudio', String(Date.now() - 120000));
+  r = sincAviso(); ok(r.porAviso && r.locales === 1 && r.cambios >= 1, 'con aviso: solo ese local y pasa el cambio ' + JSON.stringify(r));
+  ok(!c.get('gcs_estudio'), 'el aviso viejo se borra');
+  ok(abiertas.every(x => x === 'T1' || x === 'LOC'), 'no abre las otras planillas: ' + abiertas.join(','));
+  c.put('gcs_estudio', String(Date.now())); sincAviso(); ok(c.get('gcs_estudio'), 'un aviso de recién (pedido escribiendo) queda para la próxima');
+  c.remove('gcs_estudio');
+  props.GC_ULTIMA_COMPLETA = String(Date.now() - 61 * 60000); r = sincAviso(); ok(!r.porAviso && r.locales >= 3, 'pasada la hora: vuelta completa');
+  props.GC_ULTIMA_COMPLETA = String(Date.now() - 86400000 - 1000); r = sincAviso(); ok(!r.porAviso, 'cambio de día: vuelta completa');
+  ctx.SpreadsheetApp.openById = sa;
 }
 console.log(n + ' pruebas OK');
