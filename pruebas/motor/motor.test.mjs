@@ -194,4 +194,10 @@ await t('cupo de Google agotado: Apps Script y pausa', async () => {
   W.cupo = false; W.sheets = 0; const r2 = await api({ slug: 'prueba', k: 'DUENO12345', accion: 'panel_clientes' });
   assert.ok(/^apps/.test(r2.via) && W.sheets === 0, 'en pausa: ' + r2.via);
 });
+await t('cargar.js manda al Worker las mismas lecturas que el motor conoce', async () => {
+  const src = fs.readFileSync(path.join(RAIZ, 'cargar.js'), 'utf8'), m = src.match(/\('(panel_agenda[^)]*)'\)\.split/);
+  const lista = m[1].replace(/' \+\s*'/g, '').split(' ').sort();
+  const api = fs.readFileSync(path.join(RAIZ, 'cloudflare/motor/api.js'), 'utf8').match(/\[('panel_agenda'[\s\S]*?)\]\.forEach/)[1].match(/'([a-z_]+)'/g).map(x => x.slice(1, -1)).sort();
+  assert.deepStrictEqual(lista, api);
+});
 console.log(n + ' pruebas OK');
