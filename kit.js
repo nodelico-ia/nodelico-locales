@@ -49,9 +49,11 @@
   // Página para clientes
   $('kPagina').href = $('kPaginaAbrir').href = o.p; $('kPagina').textContent = sinHttp(o.p);
   $('kPaginaTxt').textContent = solo ? 'La abren con el QR: ahí dejan su opinión y suman visitas a la tarjeta.'
-    : turnos ? 'La abren con el QR o el link. Ahí ven tus servicios y sacan turno solos.'
-    : 'La abren con el QR o el link. Ahí ven tu carta y horarios, piden o reservan.';
-  if (window.QRCode) new QRCode($('qr'), { text: o.p, width: 512, height: 512, colorDark: '#2B2622', colorLight: '#FFFFFF', correctLevel: QRCode.CorrectLevel.M });
+    : turnos ? 'El link es para Instagram y WhatsApp: ven tus servicios, cómo llegar y sacan turno. El QR es para adentro del local: suma WiFi, tarjeta y opinión.'
+    : 'El link es para Instagram y WhatsApp: ven tu carta, horarios y cómo llegar. El QR es para adentro del local: suma WiFi, tarjeta de visitas y opinión.';
+  // El QR impreso va adentro del local: abre la vista con WiFi, carta, tarjeta y opinión (t=local, no suma visitas).
+  var qrTxt = /[?&]a=/.test(o.p) ? o.p : o.p + (o.p.indexOf('?') < 0 ? '?' : '&') + 't=local';
+  if (window.QRCode) new QRCode($('qr'), { text: qrTxt, width: 512, height: 512, colorDark: '#2B2622', colorLight: '#FFFFFF', correctLevel: QRCode.CorrectLevel.M });
   var slug = (o.p.match(/[?&]l=([^&]+)/) || [])[1] || 'local';
   $('bajarCartel').onclick = function () { window.nlCartel({ nombre: o.n, tipo: o.t, rubro: o.r, slug: slug }, $('qr')); };
   $('bajarQr').onclick = function () { window.nlBajarQr($('qr'), slug); };

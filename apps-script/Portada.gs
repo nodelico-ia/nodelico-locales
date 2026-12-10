@@ -14,6 +14,13 @@
 //   promos_semana  → promos para mostrar (una por línea o separadas con ;) con el formato
 //                    "Martes y miércoles: Parrillada para 2 + vino". En restaurantes también se
 //                    muestran las de la pestaña Promociones (las que maneja el panel).
+// Dos vistas (pedido de Facu 10/12):
+//   · Link público (Instagram, WhatsApp, web: sin t=) → toda la info: acción principal, carta/servicios,
+//     cómo llegar, horarios, promos y contacto. Sin WiFi, sin tarjeta de visitas y sin opinión.
+//   · QR o NFC adentro del local (con t=: t=local en el QR impreso del kit, o el código NFC de caja)
+//     → lo útil ahí: WiFi, carta, tarjeta de visitas, opinión y promos. Sin "cómo llegar".
+//   Si afuera no quedaría nada (local "Opiniones y tarjeta"), se muestra todo igual.
+//   t=local NO suma visitas: eso sigue siendo solo con el código NFC de caja (Pagina_Local.gs).
 // Reseñas: la tarjeta de opinión es la misma de siempre (sin filtro por estrellas ni premio por reseñar en Google).
 // ════════════════════════════════════════════════════════════════════════════
 
@@ -83,12 +90,12 @@ function ptPagina_(html, q) {
     if (!/<header>(<img class="dg-logo"[^>]*>)?<div class="tipo">/.test(html) || html.indexOf('<div class="panel">') < 0) return html;
     const d = ptDatos_(slug);
     if (d.lista) return html;
-    return ptTransformar_(html, d);
+    return ptTransformar_(html, Object.assign({}, d, { enLocal: !!String(q.t || '').trim() }));
   } catch (e) { console.log('ptPagina_ ' + e); return html; }
 }
 
 // Transformación pura (sin servicios de Google): se prueba igual en Node y en el navegador.
-// d = { zona, promos: [{ dia, txt, det }] }
+// d = { zona, promos: [{ dia, txt, det }], enLocal }
 function ptTransformar_(html, d) {
   d = d || {};
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -130,7 +137,12 @@ function ptTransformar_(html, d) {
     return '<a class="row ' + cls + '" href="' + f.href + '"' + f.attrs + '><span class="ic">' + f.ic + '</span><span class="rt"><b>' + esc(c.t) + '</b>' + (c.s ? '<small>' + esc(c.s) + '</small>' : '') + '</span>' + (cls === 'pt-main' ? '<span class="go">›</span>' : '') + '</a>';
   };
   const esMapa = f => /google\.com\/maps|maps\.google|maps\.app|goo\.gl\/maps/.test(f.href) || /^c[oó]mo llegar$/i.test(f.t);
-  const main = filas.filter(f => f.tipo === 'main'), tiles = filas.filter(f => f.tipo === 'tile' && !esMapa(f)).concat(filas.filter(f => f.tipo === 'tile' && esMapa(f))); // cómo llegar, al final
+  const deAdentro = f => /^#(tarjeta|opinar)$/.test(f.href) || /^¿?c[oó]mo (estuvo|te fue)/i.test(f.t); // tarjeta de visitas y opinión
+  const main = filas.filter(f => f.tipo === 'main');
+  let tiles = filas.filter(f => f.tipo === 'tile' && !esMapa(f)).concat(filas.filter(f => f.tipo === 'tile' && esMapa(f))); // cómo llegar, al final
+  let afuera = false;
+  if (d.enLocal) tiles = tiles.filter(f => !esMapa(f));
+  else if (main.length + tiles.filter(f => !esMapa(f) && !deAdentro(f)).length > 0) { tiles = tiles.filter(f => !deAdentro(f)); afuera = true; }
   const wa = filas.filter(f => f.tipo === 'wa')[0], ig = filas.filter(f => f.tipo === 'ig')[0];
   const icoWa = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 18.7L4 20z"/></svg>';
   const icoIg = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".6"/></svg>';
@@ -139,10 +151,13 @@ function ptTransformar_(html, d) {
   const bloquePromos = promos.length ? '<section class="pt-promos" aria-label="Promos de la semana"><h2>Promos de la semana</h2><ul>' + promos.map(p =>
     '<li>' + (p.dia ? '<span class="pt-dia">' + esc(p.dia) + '</span>' : '') + '<span class="pt-pt"><b>' + esc(p.txt) + '</b>' + (p.det ? '<small>' + esc(p.det) + '</small>' : '') + '</span></li>').join('') + '</ul></section>' : '';
   const redes = (wa ? boton(wa, 'pt-wa', icoWa, 'WhatsApp') : '') + (ig ? boton(ig, 'pt-ig', icoIg, 'Instagram') : '');
+  const icoHor = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>';
+  const horTile = afuera && html.indexOf('<details class="hor">') >= 0 ? '<a class="row pt-t" href="#" id="pt-hor"><span class="ic">' + icoHor + '</span><span class="rt"><b>Horarios</b><small>Toda la semana</small></span></a>' : '';
   const nuevo = '<div class="pt-portada">' + (mp[1] || '') + main.map(f => tarjeta(f, 'pt-main')).join('') +
-    '<div class="panel pt-grid">' + tiles.map(f => tarjeta(f, 'pt-t')).join('') + '</div>' + bloquePromos +
+    '<div class="panel pt-grid">' + tiles.filter(f => !esMapa(f)).map(f => tarjeta(f, 'pt-t')).join('') + horTile + tiles.filter(esMapa).map(f => tarjeta(f, 'pt-t')).join('') + '</div>' + bloquePromos +
     (redes ? '<div class="pt-redes' + (wa && ig ? '' : ' pt-uno') + '">' + redes + '</div>' : '') + '</div>';
   html = html.replace(mp[0], nuevo);
+  if (afuera) html = html.replace(/<style>#nl-wifi\{[\s\S]*?<\/style><script>\(function\(\)\{var W=[\s\S]*?<\/script>/, ''); // el WiFi, solo adentro
 
   // ── Estilo: usa las variables de cada página y de cada tema (colores, letras) ──
   const css = '<style id="pt-css">' +
@@ -180,6 +195,7 @@ function ptTransformar_(html, d) {
     '</style>';
   html = html.replace(/<\/head>/i, css + '</head>');
   // WiFi (lo agrega Wifi.gs en el navegador): título corto en la tarjeta.
-  const js = '<script>(function(){var r=document.getElementById("nl-wifi-row");if(!r)return;r.classList.add("pt-t");var b=r.querySelector(".rt b"),s=r.querySelector(".rt small");if(b)b.textContent="WiFi";if(s&&/clave/i.test(s.textContent))s.textContent="Tocá y copiá la clave"})();<\/script>';
+  const js = '<script>(function(){var h=document.getElementById("pt-hor"),d=document.querySelector("details.hor");if(h&&d)h.onclick=function(e){e.preventDefault();d.open=true;d.scrollIntoView({behavior:"smooth",block:"start"})};' +
+    'var r=document.getElementById("nl-wifi-row");if(!r)return;r.classList.add("pt-t");var b=r.querySelector(".rt b"),s=r.querySelector(".rt small");if(b)b.textContent="WiFi";if(s&&/clave/i.test(s.textContent))s.textContent="Tocá y copiá la clave"})();<\/script>';
   return html.replace(/<\/body>(?![\s\S]*<\/body>)/, js + '</body>');
 }
