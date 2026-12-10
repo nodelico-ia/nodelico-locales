@@ -158,7 +158,7 @@
       "Web en inglés o portugués",
       "Cambios chicos de carta, horarios y textos"
     ],
-    "nota": "Precios en pesos argentinos, vigentes desde diciembre de 2026. Se paga mes adelantado. Una función a medida se presupuesta aparte.",
+    "nota": "Precios en pesos argentinos, vigentes hasta el 31 de diciembre de 2026. Se paga mes adelantado y el abono se ajusta 10% el 1 de enero y el 1 de julio. Una función a medida se presupuesta aparte.",
     "n0_mas": "Para arrancar, incluye:",
     "ver_todo": "Ver todo lo incluido",
     "n0_x": [
@@ -220,6 +220,10 @@
         "1.000 por mes"
       ],
       [
+        "Mensajes de WhatsApp (Meta)",
+        "Gratis hasta 1.000 por mes; el resto lo paga el local"
+      ],
+      [
         "Números",
         "1 WhatsApp y 1 Instagram"
       ],
@@ -250,6 +254,10 @@
         "2.000 por mes"
       ],
       [
+        "Mensajes de WhatsApp (Meta)",
+        "Gratis hasta 1.000 por mes; el resto lo paga el local"
+      ],
+      [
         "Números",
         "1 WhatsApp y 1 Instagram"
       ],
@@ -278,6 +286,10 @@
       [
         "Conversaciones con IA",
         "3.000 por mes"
+      ],
+      [
+        "Mensajes de WhatsApp (Meta)",
+        "Gratis hasta 1.000 por mes; el resto lo paga el local"
       ],
       [
         "Números",
@@ -373,7 +385,7 @@
       ],
       [
         "Cuánto cuesta?",
-        "Desde $ 45.000 por mes con el Plan Página, y desde $ 125.000 con bot, sin costo de instalación ni permanencia. Aparte van los mensajes de plantilla que cobra Meta (recordatorios y promos) y la comisión de Mercado Pago si cobrás por ahí."
+        "Desde $ 45.000 por mes con el Plan Página, y desde $ 125.000 con bot, sin costo de instalación ni permanencia. El abono se ajusta 10% el 1 de enero y el 1 de julio. Aparte, a cargo del local: lo que cobre Meta si pasás los 1.000 mensajes gratis del mes o mandás plantillas (recordatorios y promos), y la comisión de Mercado Pago si cobrás por ahí."
       ],
       [
         "Puedo dar de baja cuando quiera?",
@@ -1153,8 +1165,16 @@
         "Plan Página y Nivel 1 son para 1 sucursal. En Nivel 2 y 3 sumás sucursales y las ves todas desde el mismo panel; la instalación de cada sucursal nueva te la cotizamos antes. En todos los planes podés sumar más usuarios del panel."
       ],
       [
-        "Costos aparte",
-        "Meta cobra los mensajes de plantilla, como recordatorios y promociones, y Mercado Pago cobra su comisión si cobrás por ahí. Los dos van a cargo del local."
+        "Mensajes de WhatsApp: lo que cobra Meta lo paga el local",
+        "Meta, la dueña de WhatsApp, regala los primeros 1.000 mensajes de respuesta por mes en cada número. Ojo: cuenta mensajes, no conversaciones, así que rinden unas 200 a 300 charlas. Si tu local pasa ese límite, Meta cobra cada mensaje extra (hoy USD 0,026 en Argentina), y los mensajes de plantilla, como recordatorios y promociones, se cobran siempre. Ese costo no está incluido en el abono y lo paga el local: se carga a tu medio de pago en tu cuenta de Meta o, si tu número está en nuestra cuenta, te lo pasamos tal cual, sin recargo, en el próximo cobro."
+      ],
+      [
+        "Mercado Pago",
+        "Si cobrás con Mercado Pago, su comisión va a cargo del local, igual que con cualquier cobro tuyo."
+      ],
+      [
+        "Ajuste de precio: 10% el 1 de enero y el 1 de julio",
+        "El abono sube 10% dos veces por año, siempre en esas fechas. Lo sabés desde el primer día, no hay aumentos sorpresa en el medio y está pensado para quedar por debajo de la inflación. El primer ajuste es proporcional: si llegás a esa fecha con menos de 3 meses en Nodelico, no se ajusta y esperás a la siguiente; si llevás 3 meses o más, sube solo 5%. Desde ahí, 10% en cada fecha. Y sigue sin haber permanencia: si no te conviene, te das de baja antes del próximo cobro."
       ]
     ]
   },
@@ -1192,7 +1212,7 @@
     "r_neto": "Te queda por mes, después del abono",
     "ok": "Con estos números, el plan se pagaría solo.",
     "bajo": "Con estos números el abono pesa más que lo que recuperarías. Te conviene empezar por el Plan Página o charlarlo con nosotros.",
-    "nota": "Simulación con los valores que elegiste. No garantiza ventas y no incluye impuestos, cargos de Meta ni otros costos.",
+    "nota": "Simulación con los valores que elegiste. No garantiza ventas y no incluye impuestos, los mensajes de WhatsApp que cobra Meta (a cargo del local) ni otros costos.",
     "cta": "Hablemos con tus números",
     "def": {
       "consultas": 400,
@@ -1653,7 +1673,7 @@
       "faq": [
         [
           "Cuánto cuesta?",
-          "Depende de cuántos contratos administrás: desde $ 15.000 por mes hasta 5 contratos y $ 45.000 hasta 40. Con el asistente de WhatsApp, $ 120.000 hasta 100 contratos. Sin costo de instalación ni permanencia."
+          "Desde $ 45.000 por mes con el Plan Página, y desde $ 125.000 con bot, sin costo de instalación ni permanencia. El abono se ajusta 10% el 1 de enero y el 1 de julio. Aparte, a cargo del local: lo que cobre Meta si pasás los 1.000 mensajes gratis del mes o mandás plantillas (recordatorios y promos), y la comisión de Mercado Pago si cobrás por ahí."
         ],
         [
           "Los inquilinos tienen que bajar una app?",
@@ -1746,7 +1766,7 @@
           }
         ],
         "extra": "Más contratos: $ 15.000 por mes cada 50. Más de 400 contratos, plan a medida.",
-        "nota": "Aparte: la comisión de Mercado Pago y las plantillas de Meta para mensajes fuera de las 24 horas.",
+        "nota": "El abono se ajusta 10% el 1 de enero y el 1 de julio. Aparte, a cargo del local: la comisión de Mercado Pago y lo que cobre Meta por los mensajes de WhatsApp (gratis hasta 1.000 por mes; las plantillas se cobran siempre).",
         "planes_calc": [
           [
             "aq0",
@@ -2078,6 +2098,14 @@
             "Sin permanencia",
             "Sin permanencia",
             "Sin permanencia"
+          ],
+          [
+            "Ajuste de precio",
+            "10% el 1 de enero y el 1 de julio, igual en todos los planes."
+          ],
+          [
+            "Mensajes de WhatsApp que cobra Meta",
+            "Planes con bot: los primeros 1.000 por mes son gratis. Lo que pase, y las plantillas, lo paga el local, al costo de Meta."
           ]
         ]
       }
