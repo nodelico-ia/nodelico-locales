@@ -1,0 +1,22 @@
+[
+ [
+  "Resto_Plus",
+  "  if (a === 'salon_plano') return typeof mplQue_ === 'function' ? mplQue_(b, r) : null; // Mesas_Plano.gs\n",
+  "  if (a === 'salon_plano') return typeof mplQue_ === 'function' ? mplQue_(b, r) : null; // Mesas_Plano.gs\n  if (a === 'salon_apps') return typeof daQue_ === 'function' ? daQue_(b, r) : null; // Delivery_Apps.gs\n"
+ ],
+ [
+  "Resto_Plus",
+  "    if (typeof mplPanel_ === 'function') html = mplPanel_(html, V, L); // Mesas_Plano.gs: plano de mesas\n",
+  "    if (typeof mplPanel_ === 'function') html = mplPanel_(html, V, L); // Mesas_Plano.gs: plano de mesas\n    if (typeof daPanel_ === 'function') html = daPanel_(html, V, L); // Delivery_Apps.gs: pedidos de PedidosYa, Rappi y otras apps\n"
+ ],
+ [
+  "Panel_Pro",
+  "      pago: PP_PAGOS.indexOf(pago) >= 0 ? pago : '', mesa: mesa,",
+  "      pago: PP_PAGOS.indexOf(pago) >= 0 || (typeof DA_PAGO !== 'undefined' && pago === DA_PAGO) ? pago : '', mesa: mesa,"
+ ],
+ [
+  "Panel_Pro",
+  "  var medios = {}; PP_PAGOS.concat(['Sin definir']).forEach(",
+  "  var medios = {}; PP_PAGOS.concat(typeof DA_PAGO !== 'undefined' && peds.some(function (p) { return p.pago === DA_PAGO; }) ? [DA_PAGO] : [], ['Sin definir']).forEach("
+ ]
+]

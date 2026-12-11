@@ -587,6 +587,7 @@ function rpQue_(b, r) {
   var a = String(b.accion || ''), op = String(b.op || ''), t = function (x) { return String(x == null ? '' : x).slice(0, 120); };
   if (!RP_ACC[a]) return null;
   if (a === 'salon_plano') return typeof mplQue_ === 'function' ? mplQue_(b, r) : null; // Mesas_Plano.gs
+  if (a === 'salon_apps') return typeof daQue_ === 'function' ? daQue_(b, r) : null; // Delivery_Apps.gs
   if (a === 'salon_mozos') return ['Mozos', op === 'asignar' ? 'Mesa ' + t(b.mesa) + ' → ' + t(b.mozo) : op === 'propina' ? 'Propina $' + t(b.monto) + ' · ' + t(b.mozo || 'propia') : 'Borró una propina'];
   if (a === 'salon_reparto') return ['Delivery', op === 'asignar' ? t(b.id) + ' → ' + (t(b.repartidor) || 'sin repartidor') : 'Repartidores: ' + t(b.lista)];
   if (a === 'salon_compras') return ['Compras', op === 'compra' ? 'Compra a ' + t(b.proveedor) + (r && r.hecho ? ' · $' + r.hecho.total : '') : op === 'pagar' ? 'Pagó la compra ' + t(b.id) : op === 'stock_unidad' ? 'Stock ' + t(b.producto || 'por unidad') + (b.producto ? ' → ' + t(b.stock) : ' activado') : 'Proveedor ' + t(b.nombre)];
@@ -692,6 +693,7 @@ function rpPanel_(html, V, L) {
     html = html.slice(0, i) + '<style>' + css + '</style><script>var RP=' + JSON.stringify(datos).replace(/</g, '\\u003c') + ';(' + rpCliente_.toString() + ')();</script>' + html.slice(i);
     if (typeof gcPanelResto_ === 'function') html = gcPanelResto_(html, V, L); // Calendario.gs
     if (typeof mplPanel_ === 'function') html = mplPanel_(html, V, L); // Mesas_Plano.gs: plano de mesas
+    if (typeof daPanel_ === 'function') html = daPanel_(html, V, L); // Delivery_Apps.gs: pedidos de PedidosYa, Rappi y otras apps
     return html;
   } catch (e) { console.log('rpPanel_: ' + e); return html; }
 }
