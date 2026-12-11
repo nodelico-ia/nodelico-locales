@@ -1,5 +1,5 @@
-// GENERADO por construir.js desde apps-script/_vivo (no editar a mano). Huella 5b4ae49790ab.
-export const GAS_HUELLA = "5b4ae49790ab";
+// GENERADO por construir.js desde apps-script/_vivo (no editar a mano). Huella ac306be4cef7.
+export const GAS_HUELLA = "ac306be4cef7";
 export function crearGas(G) {
   const { SpreadsheetApp, PropertiesService, CacheService, LockService, Utilities, ScriptApp, ContentService, HtmlService, UrlFetchApp, DriveApp, MailApp, GmailApp, Session, Logger, Calendar, CalendarApp, Sheets, DocumentApp, Maps, MimeType, LanguageApp, console } = G;
 // ── Alta.gs ──
@@ -24381,9 +24381,10 @@ function daCargar_(c, f) {
   if (total > 50000000) return err('Revisá el total.');
   var pct = daPct_(f.comision); if (pct === null) pct = daPct_(cfg[daClave_(app)]); if (pct === null) pct = 0;
   var comision = Math.round(total * pct / 100);
-  var nombre = ppTxt_(f.nombre, 60) || (app + (nro ? ' #' + nro : ''));
+  // El nombre arranca con la app: así se ve en Pedidos, Cocina y Caja sin pedir nada más al servidor.
+  var cli = ppTxt_(f.nombre, 40), nombre = (app + (nro ? ' #' + nro : '') + (cli ? ' · ' + cli : '')).slice(0, 80);
   return ppLock_(function () {
-    var sh = ss.getSheetByName('Pedidos'); ppCols_(sh, DA_COLS);
+    var sh = ss.getSheetByName('Pedidos'); ppCols_(sh, DA_COLS); daPermitir_(sh, 'Entrega', app); daPermitir_(sh, 'Pago', DA_PAGO);
     if (nro && ppLeer_(ss, 'Pedidos').some(function (r) { return ppMismo_(r.App, app) && ppMismo_(r['Nº app'], nro) && !/cancel/i.test(r.Estado || ''); }))
       return err('El pedido #' + nro + ' de ' + app + ' ya está cargado.');
     var id = ppId_('P');
@@ -24397,6 +24398,17 @@ function daCargar_(c, f) {
     }
     return { ok: true, id: id, app: app, total: total, comision: comision, neto: total - comision };
   });
+}
+
+// Las planillas de restaurante traen listas desplegables en Entrega (Delivery/Retiro/Mesa) y Pago que rechazan otros valores:
+// se suma la app (o "App de delivery") a la lista para que la fila se guarde completa.
+function daPermitir_(sh, col, valor) {
+  try {
+    var c = nlEncabezados_(sh).indexOf(col) + 1, T = SpreadsheetApp.DataValidationCriteria; if (!c || !T) return;
+    var dv = sh.getRange(4, c).getDataValidation(); if (!dv || dv.getCriteriaType() !== T.VALUE_IN_LIST) return;
+    var lista = (dv.getCriteriaValues()[0] || []).map(String); if (lista.indexOf(valor) >= 0) return;
+    sh.getRange(4, c, Math.max(sh.getMaxRows() - 3, 1), 1).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(lista.concat([valor]), true).setAllowInvalid(false).build());
+  } catch (e) { console.log('daPermitir_ ' + col + ': ' + e); }
 }
 
 // Historial del panel (lo llama rpQue_).
@@ -24496,12 +24508,16 @@ function daCliente_() {
     bt.parentNode.insertBefore(n, bt.nextSibling);
   }
 
-  // Etiqueta de la app en las tarjetas de pedidos y cocina
+  // Etiqueta de la app en las tarjetas de pedidos y cocina (el nombre del pedido empieza con la app).
+  function nombres() { var n = DA.apps.slice(); (APPS && APPS.apps || []).forEach(function (a) { if (n.indexOf(a.nombre) < 0) n.push(a.nombre); }); return n; }
   function marcar() {
-    document.querySelectorAll('.card .tipo, .card .chip').forEach(function (e) {
-      if (e.getAttribute('data-da')) return; var t = (e.textContent || '').trim();
-      if (/^pedidos ?ya$/i.test(t)) { e.setAttribute('data-da', '1'); e.classList.add('da-chip', 'pya'); }
-      else if (/^rappi$/i.test(t)) { e.setAttribute('data-da', '1'); e.classList.add('da-chip', 'rappi'); }
+    var ns = nombres();
+    document.querySelectorAll('.card').forEach(function (c) {
+      var big = c.querySelector('.big'), tipo = c.querySelector('.tipo'); if (!big || !tipo || tipo.getAttribute('data-da')) return;
+      var t = (big.textContent || '').trim(), app = ns.filter(function (a) { return t.indexOf(a + ' #') === 0 || t.indexOf(a + ' ·') === 0 || t === a; })[0];
+      if (!app) return;
+      tipo.setAttribute('data-da', '1'); tipo.textContent = app; tipo.classList.add('da-chip');
+      if (app === 'PedidosYa') tipo.classList.add('pya'); else if (app === 'Rappi') tipo.classList.add('rappi');
     });
   }
   marcar();

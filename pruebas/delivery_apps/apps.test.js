@@ -35,7 +35,7 @@ let r = C({ comision: '25', nombre: 'Juan <b>', nota: 'sin sal' });
 ok(r.ok && r.total === 24000 && r.comision === 6000 && r.neto === 18000, 'total de la carta y comisión 25%');
 let f = ped().find(x => x.ID === r.id);
 ok(f.Entrega === 'PedidosYa' && f.Pago === 'App de delivery' && f.Estado === 'Nuevo' && f.Pedido === '2 x Muzzarella' && f.App === 'PedidosYa', 'fila en Pedidos');
-ok(f['Nº app'] === '48213' && f['Comisión %'] === '25' && f['Comisión'] === '6000' && f.Nombre === 'Juan b' && f.Notas === 'sin sal' && f.WhatsApp === '', 'columnas de app, sin datos de más');
+ok(f['Nº app'] === '48213' && f['Comisión %'] === '25' && f['Comisión'] === '6000' && f.Nombre === 'PedidosYa #48213 · Juan b' && f.Notas === 'sin sal' && f.WhatsApp === '', 'columnas de app, sin datos de más');
 ok(ctx.ppCfg_(S).da_comision_pedidosya === '25', 'recuerda la comisión de PedidosYa');
 ok(ctx.AGREGADOS.filter(x => x[0] === 'Pedidos').length === 1, 'pasa por nlAgregar_ (stock y avisos)');
 ok(C({}).error.includes('ya está cargado'), 'no duplica el mismo número de la app');
@@ -82,4 +82,13 @@ const pp = fs.readFileSync(R('apps-script/_vivo/Panel_Pro.gs'), 'utf8'), rp = fs
 ok(pp.includes("pago === DA_PAGO) ? pago : ''") && pp.includes('return p.pago === DA_PAGO;'), 'ganchos Panel_Pro');
 ok(rp.includes('daPanel_(html, V, L)') && rp.includes("a === 'salon_apps'"), 'ganchos Resto_Plus');
 ok(fs.readFileSync(R('apps-script/_vivo/Delivery_Apps.gs'), 'utf8') === fs.readFileSync(R('apps-script/Delivery_Apps.gs'), 'utf8'), '_vivo igual al archivo del PR');
+
+// Listas desplegables de Entrega y Pago: suma la app sin perder las opciones de siempre
+{ let puesta = null; const dv = { getCriteriaType: () => 'LIST', getCriteriaValues: () => [['Delivery', 'Retiro', 'Mesa'], true] };
+  const sh = { getRange: (r, c, nr) => ({ getDisplayValues: () => [['ID', 'Entrega', 'Pago']], getDataValidation: () => dv, setDataValidation: x => { puesta = x; } }), getLastColumn: () => 3, getMaxRows: () => 100 };
+  ctx.SpreadsheetApp.DataValidationCriteria = { VALUE_IN_LIST: 'LIST' };
+  ctx.SpreadsheetApp.newDataValidation = () => { const o = { l: null, requireValueInList(l) { o.l = l; return o; }, setAllowInvalid() { return o; }, build() { return o; } }; return o; };
+  ctx.daPermitir_(sh, 'Entrega', 'PedidosYa');
+  ok(puesta && puesta.l.join() === 'Delivery,Retiro,Mesa,PedidosYa', 'agrega la app a la lista de Entrega');
+  puesta = null; ctx.daPermitir_(sh, 'Entrega', 'Retiro'); ok(puesta === null, 'no toca si ya está'); }
 console.log(n + ' OK');
