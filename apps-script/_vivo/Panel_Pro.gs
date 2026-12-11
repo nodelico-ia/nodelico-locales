@@ -131,7 +131,7 @@ function ppPedidos_(ss, desde, hasta) {
     if (!pago && mesa) { var c = cuentas.filter(function (x) { return x.mesa === mesa && x.t >= t - 6e4 && x.pago; })[0]; if (c) pago = c.pago; }
     return { id: String(r.ID), t: t, hora: t ? ppHora_(t) : '', nombre: String(r.Nombre || ''), wa: String(r.WhatsApp || '').replace(/\D/g, ''),
       pedido: String(r.Pedido || ''), total: ppPlata_(r.Total), tipo: String(r.Entrega || 'Otro') || 'Otro', estado: String(r.Estado || 'Nuevo'),
-      pago: PP_PAGOS.indexOf(pago) >= 0 ? pago : '', mesa: mesa, cancelado: /cancel/i.test(r.Estado || '') };
+      pago: PP_PAGOS.indexOf(pago) >= 0 || (typeof DA_PAGO !== 'undefined' && pago === DA_PAGO) ? pago : '', mesa: mesa, cancelado: /cancel/i.test(r.Estado || '') };
   }).filter(function (p) { return p.t >= (desde || 0) && p.t < (hasta || Infinity); });
 }
 
@@ -190,7 +190,7 @@ function ppCajaCuenta_(ss, est) {
   var desde = est.abierta ? est.abierta.t : ppInicioHoy_();
   var todos = ppPedidos_(ss, desde), peds = todos.filter(function (p) { return !p.cancelado; }), canc = todos.filter(function (p) { return p.cancelado; });
   var porTipo = {}; peds.forEach(function (p) { var t = porTipo[p.tipo] = porTipo[p.tipo] || { tipo: p.tipo, n: 0, total: 0 }; t.n++; t.total += p.total; });
-  var medios = {}; PP_PAGOS.concat(['Sin definir']).forEach(function (m) { medios[m] = { medio: m, total: 0, n: 0 }; });
+  var medios = {}; PP_PAGOS.concat(typeof DA_PAGO !== 'undefined' && peds.some(function (p) { return p.pago === DA_PAGO; }) ? [DA_PAGO] : [], ['Sin definir']).forEach(function (m) { medios[m] = { medio: m, total: 0, n: 0 }; });
   peds.forEach(function (p) { var m = medios[p.pago || 'Sin definir']; m.total += p.total; m.n++; });
   var ing = 0, egr = 0, ingEf = 0, egrEf = 0;
   est.movs.forEach(function (m) { if (m.tipo === 'Ingreso') { ing += m.monto; if (m.medio === 'Efectivo') ingEf += m.monto; } else { egr += m.monto; if (m.medio === 'Efectivo') egrEf += m.monto; } });
