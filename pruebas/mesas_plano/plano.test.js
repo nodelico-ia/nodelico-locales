@@ -23,6 +23,7 @@ ok(A({ k: 'mal' }).error, 'link inválido');
 let v = A({});
 ok(v.ok && v.plano === null && v.mesas.join() === '1,2,3,4', 'sin plano: devuelve las mesas para armar uno de ejemplo');
 ok(v.espacios.length === 2 && v.espacios[1].sector === 'Terraza', 'sectores de Espacios');
+ok(Math.abs(v.ts - Date.now()) < 5000 && v.estados[2].reservas[0].t > v.ts, 'hora del servidor para contar los minutos que faltan a cada reserva (aviso a los mozos)');
 const e1 = v.estados[1], e3 = v.estados[3];
 ok(e1.abierta && e1.codigo === '1234' && e1.min >= 49 && e1.min <= 51, 'mesa 1 abierta hace 50 min');
 ok(e1.total === 12500 && e1.pedidos === 2, 'consumo: solo pedidos desde que se abrió y sin cancelados');

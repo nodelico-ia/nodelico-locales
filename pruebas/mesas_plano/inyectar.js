@@ -17,8 +17,14 @@ const MOCK = {
   },
   sinMesa: [{ id: 'R-0009', hora: '22:00', nombre: 'Grupo', personas: 6, sector: 'Salón' }], puedeEditar: true, puedeReservas: true, rol: 'Dueño'
 };
+// Reservas con hora real (t) para ver los avisos: mesa 1 ocupada con reserva en 5 min, mesa 4 libre con reserva en 7 min, una sin mesa en 3 min.
 process.stdout.write(`(function(){
 var MOCK=${JSON.stringify(MOCK)};
+var T=Date.now(), hm=function(m){var d=new Date(T+m*6e4);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');};
+MOCK.ts=T; MOCK.estados[4].reservas=[{id:'R-0002',hora:hm(7),nombre:'Martín',personas:2,t:T+7*6e4,en:7}];
+MOCK.estados[1].reservas=[{id:'R-0003',hora:hm(5),nombre:'Lucía',personas:4,t:T+5*6e4,en:5}];
+MOCK.estados[6].reservas=[{id:'R-0004',hora:hm(60),nombre:'Pedro',personas:3,t:T+60*6e4,en:60}];
+MOCK.sinMesa=[{id:'R-0009',hora:hm(3),nombre:'Grupo',personas:6,sector:'Salón',t:T+3*6e4,en:3}];
 var api0=window.api; window.api=function(o){ if(o.accion==='salon_plano'){ if(o.op==='guardar'){ MOCK.plano=o.plano; var r=JSON.parse(JSON.stringify(MOCK)); r.nuevas=[]; return Promise.resolve(r);} return Promise.resolve(JSON.parse(JSON.stringify(MOCK))); }
  if(['salon_mesa','salon_estado','salon_reservas'].indexOf(o.accion)>=0){ console.log('MP-PRUEBA',JSON.stringify(o)); return Promise.resolve({ok:true,mesa:o.mesa}); } return api0(o); };
 var st=document.createElement('style'); st.textContent=${JSON.stringify(css)}; document.head.appendChild(st);
