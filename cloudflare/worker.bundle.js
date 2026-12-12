@@ -1,6 +1,6 @@
 // GENERADO por cloudflare/motor/construir.js: worker.js + motor. Pegar este archivo en el editor del Worker.
-// GENERADO por construir.js desde apps-script/_vivo (no editar a mano). Huella fd91d814fb91.
-const GAS_HUELLA = "fd91d814fb91";
+// GENERADO por construir.js desde apps-script/_vivo (no editar a mano). Huella ce59be2f086c.
+const GAS_HUELLA = "ce59be2f086c";
 function crearGas(G) {
   const { SpreadsheetApp, PropertiesService, CacheService, LockService, Utilities, ScriptApp, ContentService, HtmlService, UrlFetchApp, DriveApp, MailApp, GmailApp, Session, Logger, Calendar, CalendarApp, Sheets, DocumentApp, Maps, MimeType, LanguageApp, console } = G;
 // ── Alta.gs ──
@@ -25436,7 +25436,7 @@ function crearDemoInmobiliaria() {
   const T = [['Valentina Ficticia', '5491100000801', 1, '11:00', 'Martín'], ['Martín Demo', '5491100000802', -1, '17:30', 'Sofía'], ['Carla Ejemplo', '5491100000803', -3, '10:30', 'Sofía'],
     ['Joaquín Demo', '5491100000806', -6, '16:00', 'Sofía'], ['Nicolás Ejemplo', '5491100000810', -25, '12:00', 'Sofía'], ['Florencia Ficticia', '5491100000805', 2, '18:00', 'Martín']];
   T.forEach((x, i) => { const iso = tuSumarDias_(hoy, x[2]); nlAgregar_(ss, 'Turnos', { Comercio_ID: cid, ID: 'T-DEMO-INM-' + (i + 1), Fecha: aqDdmm_(iso), Hora: x[3], 'Duración (min)': 30, Servicio: 'Visita a una propiedad', Profesional: x[4],
-    Nombre: x[0], WhatsApp: "'" + x[1], Precio: 0, Estado: x[2] < 0 ? 'Asistió' : 'Confirmado', Origen: 'Bot', Notas: 'Demo' }, 'ID'); });
+    Nombre: x[0], WhatsApp: "'" + x[1], Precio: 0, Estado: x[2] < 0 ? 'Llegó' : 'Confirmado', Origen: 'WhatsApp', Notas: 'Demo' }, 'ID'); });
   ss.rename('Nodelico_Inmobiliaria_DEMO_Inmobiliaria_Ficticia');
   const lc = SpreadsheetApp.openById(nlProp_('LOCALES_ID'));
   nlActualizar_(lc, 'Locales', 'Slug', { Slug: 'inmobiliaria-ficticia', Nombre: 'Inmobiliaria Ficticia (demo)', Planilla: id, Comercio_ID: cid, Activo: 'Sí', Alta: Utilities.formatDate(new Date(), NL_TZ, 'dd/MM/yyyy'), Rubro: 'Turnos', Tipo: AQ_TIPO, WhatsApp_ID: 'PRUEBA-INMOBILIARIA', Bot_activo: 'Sí' }, true);
