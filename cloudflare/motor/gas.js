@@ -1,5 +1,5 @@
-// GENERADO por construir.js desde apps-script/_vivo (no editar a mano). Huella ce59be2f086c.
-export const GAS_HUELLA = "ce59be2f086c";
+// GENERADO por construir.js desde apps-script/_vivo (no editar a mano). Huella 444a0f3349b7.
+export const GAS_HUELLA = "444a0f3349b7";
 export function crearGas(G) {
   const { SpreadsheetApp, PropertiesService, CacheService, LockService, Utilities, ScriptApp, ContentService, HtmlService, UrlFetchApp, DriveApp, MailApp, GmailApp, Session, Logger, Calendar, CalendarApp, Sheets, DocumentApp, Maps, MimeType, LanguageApp, console } = G;
 // ── Alta.gs ──
@@ -18851,7 +18851,8 @@ function gcJs_(modo) {
 //   barras con banquetas, plantas, zonas (Cocina, Entrada, Baños), paredes y puertas (simple, doble o corrediza).
 // - 9/12: todo se agranda o achica arrastrando las manijas de las esquinas y los lados (con el mouse o el dedo).
 // - Cada mesa muestra su estado en vivo: libre, ocupada (minutos y consumo), pidió la cuenta, llama al mozo
-//   o reservada (hora y nombre). Tocándola se abre, se carga un pedido, se cobra o se le asigna una reserva.
+//   o reservada (hora y nombre). 12/12: verde libre, rojo ocupada (late si pide la cuenta o llama), amarillo reservada;
+//   10 min antes de una reserva la mesa late en amarillo y sale un aviso arriba del panel para los mozos (en cualquier pestaña). Tocándola se abre, se carga un pedido, se cobra o se le asigna una reserva.
 // - El dueño (o el encargado con permiso de Ajustes) la acomoda arrastrando; se guarda en la pestaña "Plano de mesas".
 //   Las mesas nuevas del plano se suman solas a "Códigos de mesa".
 // Acción: salon_plano (op ver | guardar). Ganchos en Resto_Plus.gs: rpPuede_ › mplPuede_, rpQue_ › mplQue_, rpPanel_ › mplPanel_.
@@ -19023,7 +19024,7 @@ function mplVer_(ss) {
   } catch (e) { console.log('mp mozos: ' + e); }
   sinMesa.sort(function (a, b) { return a.t - b.t; });
   return { ok: true, ahora: ppHora_(ahora), plano: pl, espacios: esp, mesas: cods.map(function (r) { return ppPlata_(r.Mesa); }), estados: est,
-    sinMesa: sinMesa, puedeEditar: mplPuedeEditar_(), puedeReservas: puedeResv, rol: rol.rol };
+    sinMesa: sinMesa, puedeEditar: mplPuedeEditar_(), puedeReservas: puedeResv, rol: rol.rol, ts: ahora };
 }
 
 // ── Panel: estilos y código del plano dentro de la pestaña Mesas ──
@@ -19053,12 +19054,23 @@ var MPL_CSS_ = [
   '.mpl-m.r{border-radius:50%}.mpl-m.c{border-radius:12px}',
   '.mpl-m .n{font-size:17px;font-weight:800;letter-spacing:-.02em;line-height:1}.mpl-m .s{font-size:10.5px;font-weight:700;margin-top:3px;opacity:.8;white-space:nowrap;line-height:1.15;text-align:center}.mpl-m .s2{font-size:10px;font-weight:600;opacity:.7;white-space:nowrap}',
   '.mpl-m .sil{position:absolute;border-radius:6px;background:#E6DED4;pointer-events:none}',
-  '.mpl-m.ocu{background:var(--acc);border-color:var(--acc);color:#fff}.mpl-m.ocu .sil{background:var(--acc);opacity:.4}',
-  '.mpl-m.cta{background:#F2B544;border-color:#E3A12A;color:#3B2804}.mpl-m.cta .sil{background:#E3A12A;opacity:.55}',
-  '.mpl-m.lla{background:#C8423A;border-color:#B5342C;color:#fff}.mpl-m.lla .sil{background:#C8423A;opacity:.45}',
-  '.mpl-m.res{background:#EEF3FB;border:1.5px dashed #7C9BC8;color:#24538A}.mpl-m.res .sil{background:#C9D7EC}',
-  '.mpl-m.cta::after,.mpl-m.lla::after{content:"";position:absolute;inset:-7px;border-radius:inherit;border:2px solid currentColor;opacity:0;animation:mplLatido 1.8s ease-out infinite}',
-  '.mpl-m.cta::after{border-color:#E3A12A}.mpl-m.lla::after{border-color:#C8423A}',
+  // 12/12 colores pedidos por Facu: verde libre, rojo ocupada, amarillo reservada. Pedir la cuenta o llamar al mozo = rojo que late.
+  '.mpl-m.lib{background:#E8F5EC;border-color:#3FA66A;color:#17603A}.mpl-m.lib .sil{background:#BFE3CC}',
+  '.mpl-m.ocu,.mpl-m.cta,.mpl-m.lla{background:#D64541;border-color:#BF342F;color:#fff}.mpl-m.ocu .sil,.mpl-m.cta .sil,.mpl-m.lla .sil{background:#D64541;opacity:.45}',
+  '.mpl-m.res{background:#F7C948;border-color:#DDA70F;color:#3D2C00}.mpl-m.res .sil{background:#F2D57A}',
+  '.mpl-m.cta::after,.mpl-m.lla::after,.mpl-m.pronto::before{content:"";position:absolute;inset:-7px;border-radius:inherit;border:2px solid #BF342F;opacity:0;animation:mplLatido 1.8s ease-out infinite;pointer-events:none}',
+  '.mpl-m.pronto::before{border:3px solid #F2B705;inset:-9px;animation-duration:1.4s}',
+  '.mpl-m.pronto{box-shadow:0 0 0 3px #F7C948,0 10px 22px -10px rgba(120,90,0,.55)}',
+  '.mpl-m .rp{position:absolute;bottom:-11px;left:50%;transform:translateX(-50%);height:22px;padding:0 8px;box-sizing:border-box;border-radius:99px;background:#F2B705;color:#3D2C00;font-size:10.5px;font-weight:800;display:flex;align-items:center;gap:4px;box-shadow:0 2px 6px rgba(0,0,0,.2);z-index:3;white-space:nowrap}',
+  // Aviso de reserva por llegar: arriba del panel, en cualquier pestaña.
+  '#mpl-av{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:45;width:min(560px,calc(100vw - 20px));display:grid;gap:8px;pointer-events:none}',
+  '.mpl-av{pointer-events:auto;display:flex;align-items:center;gap:12px;background:#FFF8E1;border:1.5px solid #F2B705;border-left-width:6px;border-radius:14px;padding:10px 10px 10px 12px;box-shadow:0 14px 34px -14px rgba(60,40,0,.45);color:#3D2C00;font-size:14px;animation:mplEntra .3s cubic-bezier(.2,.8,.2,1)}',
+  '.mpl-av .q{flex:none;width:42px;height:42px;border-radius:12px;background:#F7C948;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;line-height:1}.mpl-av .q small{font-size:9px;letter-spacing:.06em;text-transform:uppercase;opacity:.75}.mpl-av .q b{font-size:18px}',
+  '.mpl-av .t{flex:1;min-width:0}.mpl-av .t b{font-size:14.5px}.mpl-av .t div{font-size:12.5px;font-weight:600;opacity:.8;margin-top:2px}.mpl-av .oc{color:#A3261F;font-weight:800;opacity:1}',
+  '.mpl-av button{font:inherit;border:0;cursor:pointer;flex:none}.mpl-av .ver{background:#3D2C00;color:#fff;font-size:13px;font-weight:700;border-radius:10px;padding:8px 12px}.mpl-av .x{background:none;color:#3D2C00;font-size:20px;width:30px;height:30px;border-radius:50%;opacity:.6}',
+  '@keyframes mplEntra{0%{opacity:0;transform:translateY(-12px)}100%{opacity:1;transform:none}}',
+  '.mpl-av.mas{justify-content:center;font-size:12.5px;font-weight:700;padding:7px 12px;border-left-width:1.5px}',
+  '@media (max-width:640px){#mpl-av{top:6px;gap:6px}.mpl-av{font-size:13px;gap:9px;padding:8px 8px 8px 10px}.mpl-av .q{width:36px;height:36px}.mpl-av .q b{font-size:16px}.mpl-av .t b{font-size:13.5px}.mpl-av .t div{font-size:12px}.mpl-av .ver{padding:7px 10px}.mpl-av .x{width:26px}}',
   '@keyframes mplLatido{0%{opacity:.75;transform:scale(.94)}100%{opacity:0;transform:scale(1.18)}}',
   '.mpl-m .mz{position:absolute;top:-9px;right:-9px;min-width:22px;height:22px;padding:0 5px;box-sizing:border-box;border-radius:99px;background:#fff;color:var(--ink);font-size:10.5px;font-weight:800;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.18);z-index:3}',
   '.mpl-barra{background:linear-gradient(180deg,#5A4A3F,#463830);border-radius:10px;color:#F4ECE3;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;box-shadow:0 8px 18px -12px rgba(0,0,0,.6);z-index:1}',
@@ -19145,7 +19157,10 @@ function mplCliente_() {
     return api({ accion: 'salon_plano' }).then(function (r) {
       if (!r || !r.ok) { if (!R) cont.innerHTML = barra() + '<div class="mpl-vacio">' + e((r && r.error) || 'No se pudo cargar el plano.') + '</div>'; ligar(); return; }
       var sinPlano = !r.plano; R = r; R.auto = sinPlano; if (sinPlano) R.plano = auto(r);
+      if (r.ts) DESFASE = r.ts - Date.now();
+      FIRMA = firma();
       if (MODO === 'ver') dibujar();
+      avisos();
     }).catch(function () {});
   }
 
@@ -19183,16 +19198,25 @@ function mplCliente_() {
     return { w: Math.max(110, por * 40 + 34), h: 78 };
   }
 
+  // Minutos que faltan para una reserva, con el reloj del servidor (el del celular puede estar corrido).
+  var DESFASE = 0;
+  function faltan(r) { return r.t ? Math.round((r.t - (Date.now() + DESFASE)) / 6e4) : r.en; }
+  var PRONTO = 10, TARDE = 20; // aviso desde 10 min antes hasta 20 min después de la hora (si no los marcaron como llegados)
+  function reservaYa(m) {
+    var x = (R && R.estados || {})[m] || {};
+    return (x.reservas || []).filter(function (r) { var f = faltan(r); return f <= PRONTO && f >= -TARDE; })[0] || null;
+  }
   function estadoDe(m) {
     var x = (R.estados || {})[m] || {};
     if (x.llamado && x.llamado.pide === 'Cuenta') return 'cta';
     if (x.llamado) return 'lla';
     if (x.abierta) return 'ocu';
-    if ((x.reservas || []).some(function (r) { return r.en <= 120; })) return 'res';
+    if ((x.reservas || []).some(function (r) { return faltan(r) <= 120; })) return 'res';
     return 'lib';
   }
   var NOM = { lib: 'Libre', ocu: 'Ocupada', cta: 'Pidió la cuenta', lla: 'Llama al mozo', res: 'Reservada' };
-  var COL = { lib: ['#fff', '#E2D9CE', 'var(--ink2)', 'var(--line2)'], ocu: ['var(--acc)', 'var(--acc)', '#fff', 'var(--accs)'], cta: ['#F2B544', '#E3A12A', '#3B2804', '#FDF0D3'], lla: ['#C8423A', '#B5342C', '#fff', '#F8E0DA'], res: ['#EEF3FB', '#7C9BC8', '#24538A', '#E1ECF8'] };
+  // [fondo, borde, texto, fondo del chip, texto del chip]
+  var COL = { lib: ['#E8F5EC', '#3FA66A', '#17603A', '#E3F3E9', '#17603A'], ocu: ['#D64541', '#BF342F', '#fff', '#FBE3E1', '#A3261F'], cta: ['#D64541', '#BF342F', '#fff', '#FBE3E1', '#A3261F'], lla: ['#D64541', '#BF342F', '#fff', '#FBE3E1', '#A3261F'], res: ['#F7C948', '#DDA70F', '#3D2C00', '#FDF3D2', '#6B4E00'] };
 
   function plano() { return MODO === 'editar' ? ED : R.plano; }
   function enSector(s) { return plano().items.map(function (x, i) { x._i = i; return x; }).filter(function (x) { return x.sector === s; }); }
@@ -19215,7 +19239,8 @@ function mplCliente_() {
       var lib = MODO === 'ver' ? ms.filter(function (x) { return estadoDe(x.mesa) === 'lib'; }).length : 0;
       return '<button class="mpl-sec' + (s === SECT ? ' on' : '') + '" data-s="' + e(s) + '">' + e(s) + '<small>' + (MODO === 'ver' ? lib + '/' + ms.length + ' libres' : ms.length + ' mesas') + '</small></button>';
     }).join('') + (MODO === 'editar' ? '<button class="mpl-sec mas" id="mpl-ns">+ Sector</button>' : '') + '</div>';
-    if (MODO === 'ver') h += '<div class="mpl-ley">' + ['lib', 'ocu', 'res', 'cta', 'lla'].map(function (k) { return '<span><i style="background:' + COL[k][0] + ';border:1.5px solid ' + COL[k][1] + '"></i>' + NOM[k] + '</span>'; }).join('') + '</div>';
+    if (MODO === 'ver') h += '<div class="mpl-ley">' + ['lib', 'ocu', 'res'].map(function (k) { return '<span><i style="background:' + COL[k][0] + ';border:1.5px solid ' + COL[k][1] + '"></i>' + NOM[k] + '</span>'; }).join('') +
+      '<span><i style="background:#D64541;box-shadow:0 0 0 2px #fff,0 0 0 3.5px #BF342F"></i>Late: pide la cuenta o llama</span><span><i style="background:#fff;box-shadow:0 0 0 2px #F2B705"></i>Reserva en ' + PRONTO + ' min</span></div>';
     else h += herramientas();
     h += '<div class="mpl-piso' + (MODO === 'editar' ? ' mpl-ed' : '') + '" id="mpl-piso"><div class="mpl-lienzo" id="mpl-lz"></div></div>';
     if (MODO === 'ver') {
@@ -19279,17 +19304,19 @@ function mplCliente_() {
       return '<div class="mpl-it mpl-barra" data-i="' + x._i + '" style="' + st + '">' + (W > 90 && H > 26 ? e(x.texto || 'Barra') : '') + ban + '</div>';
     }
     var k = MODO === 'ver' ? estadoDe(x.mesa) : 'lib', es = (R.estados || {})[x.mesa] || {};
-    var cls = 'mpl-it mpl-m ' + (x.forma === 'Redonda' ? 'r' : 'c') + (k !== 'lib' ? ' ' + k : '');
+    var pr = MODO === 'ver' ? reservaYa(x.mesa) : null;
+    var cls = 'mpl-it mpl-m ' + (x.forma === 'Redonda' ? 'r' : 'c') + (MODO === 'ver' ? ' ' + k : '') + (pr ? ' pronto' : '');
     var sub = '', sub2 = '';
     if (MODO === 'ver') {
       if (k === 'cta') sub = 'Cuenta';
       else if (k === 'lla') sub = 'Llama';
       else if (k === 'ocu') { sub = es.min ? mins(es.min) : 'Abierta'; if (es.total) sub2 = pesos(es.total); }
-      else if (k === 'res') { var rv = es.reservas[0]; sub = rv.hora; sub2 = rv.nombre; }
+      else if (k === 'res') { var rv = pr || es.reservas[0]; sub = rv.hora; sub2 = rv.nombre; }
       else sub = x.lugares + ' lug.';
     } else sub = x.lugares + ' lug.';
     var chico = Math.min(W, H) < 62;
     var mz = MODO === 'ver' && es.mozo && k !== 'lib' && k !== 'res' ? '<span class="mz" title="' + e(es.mozo) + '">' + e(es.mozo.slice(0, 2).toUpperCase()) + '</span>' : '';
+    if (pr) { var f = faltan(pr); mz += '<span class="rp">' + e(pr.hora) + ' · ' + (f > 0 ? 'en ' + f + ' min' : f === 0 ? 'ahora' : 'tarde ' + (-f) + ' min') + '</span>'; }
     return '<div class="' + cls + '" data-i="' + x._i + '" data-m="' + x.mesa + '" role="button" tabindex="0" aria-label="Mesa ' + x.mesa + ', ' + NOM[k] + '" style="' + st + '">' +
       sillas(x, W, H, s) + '<span class="n">' + x.mesa + '</span>' + (sub ? '<span class="s">' + e(sub) + '</span>' : '') + (sub2 && !chico ? '<span class="s2">' + e(sub2) + '</span>' : '') + mz + '</div>';
   }
@@ -19570,7 +19597,9 @@ function mplCliente_() {
     var it = R.plano.items.filter(function (x) { return x.tipo === 'Mesa' && +x.mesa === m; })[0] || { lugares: '', sector: '' };
     var es = (R.estados || {})[m] || { reservas: [] }, k = estadoDe(m), c = COL[k];
     var h = '<div class="mpl-fc"><div class="cab"><div><h3>Mesa ' + m + '</h3><div class="mpl-sub">' + e(it.sector || 'Sin ubicar') + (it.lugares ? ' · ' + it.lugares + ' lugares' : '') + (it.forma ? ' · ' + it.forma.toLowerCase() : '') + '</div></div><button class="x" aria-label="Cerrar">×</button></div>';
-    h += '<span class="mpl-chip" style="background:' + c[3] + ';color:' + (k === 'lib' ? 'var(--ink2)' : k === 'cta' ? '#7A5206' : c[1]) + '"><i style="width:8px;height:8px;border-radius:50%;background:' + c[1] + '"></i>' + NOM[k] + '</span>';
+    h += '<span class="mpl-chip" style="background:' + c[3] + ';color:' + c[4] + '"><i style="width:8px;height:8px;border-radius:50%;background:' + c[1] + '"></i>' + NOM[k] + '</span>';
+    var pr = reservaYa(m);
+    if (pr) { var fa = faltan(pr); h += '<div class="mpl-alerta" style="background:#FFF3CC;color:#5A4200"><span>Reserva ' + e(pr.hora) + ' · ' + e(pr.nombre) + ' · ' + pr.personas + ' p. <small style="font-weight:700">' + (fa > 0 ? 'en ' + fa + ' min' : fa === 0 ? 'ahora' : 'hace ' + (-fa) + ' min') + '</small>' + (es.abierta ? '<br><small style="color:#A3261F;font-weight:800">La mesa sigue ocupada</small>' : '') + '</span></div>'; }
     if (es.llamado) {
       var cu = es.llamado.pide === 'Cuenta';
       h += '<div class="mpl-alerta" style="background:' + (cu ? '#FDF0D3;color:#7A5206' : '#F8E0DA;color:#8A2E1F') + '"><span>' + (cu ? 'Pide la cuenta' + (es.llamado.pago ? ' · ' + e(es.llamado.pago) : '') : 'Llama al mozo') + ' <small style="font-weight:600;opacity:.75">' + e(es.llamado.hora) + '</small></span>' +
@@ -19640,7 +19669,70 @@ function mplCliente_() {
   new MutationObserver(function () { if (sec.classList.contains('on')) { if (VISTA === 'plano') { if (!R) cargar(); else if (MODO === 'ver') { cargar(); lienzo(); } } } }).observe(sec, { attributes: true, attributeFilter: ['class'] });
   var ancho = 0; window.addEventListener('resize', function () { var w = cont.clientWidth; if (w && Math.abs(w - ancho) > 20) { ancho = w; lienzo(); } });
   window.addEventListener('beforeunload', function (ev) { if (MODO === 'editar' && SUCIO) { ev.preventDefault(); ev.returnValue = ''; } });
+  // ── Aviso de reservas por llegar (12/12): arriba del panel, en cualquier pestaña, desde 10 min antes ──
+  var FIRMA = '', AVISADAS = {}, CERRADAS = {};
+  try { CERRADAS = JSON.parse(sessionStorage.getItem('mpl_av_x') || '{}'); } catch (x) {}
+  var caja = document.createElement('div'); caja.id = 'mpl-av'; caja.setAttribute('role', 'status'); caja.setAttribute('aria-live', 'polite'); document.body.appendChild(caja);
+  function firma() { if (!R) return ''; return Object.keys(R.estados || {}).map(function (m) { var p = reservaYa(m); return m + estadoDe(m) + (p ? 'p' + faltan(p) : ''); }).join('|'); }
+  function pendientes() {
+    if (!R) return [];
+    var l = [];
+    Object.keys(R.estados || {}).forEach(function (m) {
+      var x = R.estados[m], p = reservaYa(m);
+      if (p) l.push({ mesa: +m, r: p, f: faltan(p), ocupada: !!x.abierta });
+    });
+    (R.sinMesa || []).forEach(function (r) { var f = faltan(r); if (f <= PRONTO && f >= -TARDE) l.push({ mesa: 0, r: r, f: f }); });
+    return l.sort(function (a, b) { return a.r.t - b.r.t; });
+  }
+  // El navegador solo deja sonar después de un toque: se prepara el audio con el primer toque en el panel.
+  document.addEventListener('pointerdown', function prep() { try { var C = window.AudioContext || window.webkitAudioContext; if (C) { sonar.ac = sonar.ac || new C(); if (sonar.ac.resume) sonar.ac.resume(); } } catch (x) {} document.removeEventListener('pointerdown', prep); });
+  function sonar() {
+    try { if (navigator.vibrate) navigator.vibrate([180, 90, 180]); } catch (x) {}
+    try {
+      var C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+      var ac = sonar.ac; if (!ac || ac.state !== 'running') return; var t = ac.currentTime;
+      [880, 1175].forEach(function (hz, i) { var o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = hz; o.connect(g); g.connect(ac.destination); g.gain.setValueAtTime(0.0001, t + i * .22); g.gain.exponentialRampToValueAtTime(0.25, t + i * .22 + .02); g.gain.exponentialRampToValueAtTime(0.0001, t + i * .22 + .2); o.start(t + i * .22); o.stop(t + i * .22 + .21); });
+    } catch (x) {}
+  }
+  function avisos() {
+    var l = pendientes().filter(function (a) { return !CERRADAS[a.r.id]; }), nueva = false;
+    var mas = l.length - 2;
+    // Justo debajo de la barra de arriba del panel (que queda fija), centrado en el contenido.
+    var hd = document.querySelector('header.top');
+    if (hd) { var b = hd.getBoundingClientRect(); if (b.height) { caja.style.top = Math.max(6, b.bottom + 8) + 'px'; caja.style.left = (b.left + b.width / 2) + 'px'; caja.style.width = 'min(560px,' + Math.round(b.width - 20) + 'px)'; } }
+    var html = l.slice(0, 2).map(function (a) {
+      if (!AVISADAS[a.r.id]) { AVISADAS[a.r.id] = 1; nueva = true; }
+      var cuando = a.f > 0 ? 'Llegan en ' + a.f + ' min' : a.f === 0 ? 'Llegan ahora' : 'Llevan ' + (-a.f) + ' min de atraso';
+      return '<div class="mpl-av" data-id="' + e(a.r.id) + '"><div class="q"><small>' + (a.mesa ? 'Mesa' : 'Sin') + '</small><b>' + (a.mesa || '—') + '</b></div>' +
+        '<div class="t"><b>Reserva ' + e(a.r.hora) + ' · ' + e(a.r.nombre) + (a.r.personas ? ' · ' + a.r.personas + ' p.' : '') + '</b><div>' + cuando +
+        (a.ocupada ? ' · <span class="oc">la mesa sigue ocupada</span>' : a.mesa ? ' · dejala lista' : ' · falta asignarle mesa') + '</div></div>' +
+        '<button class="ver" data-m="' + a.mesa + '">Ver</button><button class="x" aria-label="Ocultar aviso">×</button></div>';
+    }).join('') + (mas > 0 ? '<div class="mpl-av mas">+' + mas + (mas === 1 ? ' reserva más' : ' reservas más') + ' por llegar · cerrá un aviso para verla</div>' : '');
+    if (html === caja._html) return; // sin cambios: no se redibuja (si no, la animación de entrada se repite)
+    caja._html = html; caja.innerHTML = html;
+    l.slice(2).forEach(function (a) { if (!AVISADAS[a.r.id]) { AVISADAS[a.r.id] = 1; nueva = true; } });
+    if (nueva) sonar();
+    caja.querySelectorAll('.mpl-av[data-id]').forEach(function (d) {
+      d.querySelector('.x').onclick = function () { CERRADAS[d.getAttribute('data-id')] = 1; try { sessionStorage.setItem('mpl_av_x', JSON.stringify(CERRADAS)); } catch (x) {} avisos(); };
+      d.querySelector('.ver').onclick = function () {
+        var m = +this.getAttribute('data-m');
+        if (typeof tab === 'function') try { tab('mesas'); } catch (x) {}
+        if (VISTA !== 'plano') vista('plano');
+        if (m) { var it = R.plano.items.filter(function (x) { return x.tipo === 'Mesa' && +x.mesa === m; })[0]; if (it && it.sector !== SECT) { SECT = it.sector; dibujar(); } ficha(m); }
+      };
+    });
+  }
+  // Cada 15 s: recalcula minutos con el reloj (sin pedir nada). Cada 60 s, si el panel está a la vista pero en otra pestaña, trae datos nuevos.
+  var vuelta = 0;
+  setInterval(function () {
+    if (!R) return;
+    var f = firma(); if (f !== FIRMA) { FIRMA = f; if (visible() && MODO === 'ver' && !fic.classList.contains('on')) lienzo(); }
+    avisos();
+    if (++vuelta % 4 === 0 && document.visibilityState === 'visible' && !visible() && MODO === 'ver') cargar();
+  }, 15000);
+
   vista(VISTA); latir();
+  if (!R) cargar();
 }
 
 ;
