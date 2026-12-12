@@ -879,7 +879,7 @@ function crearDemoInmobiliaria() {
   const T = [['Valentina Ficticia', '5491100000801', 1, '11:00', 'Martín'], ['Martín Demo', '5491100000802', -1, '17:30', 'Sofía'], ['Carla Ejemplo', '5491100000803', -3, '10:30', 'Sofía'],
     ['Joaquín Demo', '5491100000806', -6, '16:00', 'Sofía'], ['Nicolás Ejemplo', '5491100000810', -25, '12:00', 'Sofía'], ['Florencia Ficticia', '5491100000805', 2, '18:00', 'Martín']];
   T.forEach((x, i) => { const iso = tuSumarDias_(hoy, x[2]); nlAgregar_(ss, 'Turnos', { Comercio_ID: cid, ID: 'T-DEMO-INM-' + (i + 1), Fecha: aqDdmm_(iso), Hora: x[3], 'Duración (min)': 30, Servicio: 'Visita a una propiedad', Profesional: x[4],
-    Nombre: x[0], WhatsApp: "'" + x[1], Precio: 0, Estado: x[2] < 0 ? 'Asistió' : 'Confirmado', Origen: 'WhatsApp', Notas: 'Demo' }, 'ID'); });
+    Nombre: x[0], WhatsApp: "'" + x[1], Precio: 0, Estado: x[2] < 0 ? 'Llegó' : 'Confirmado', Origen: 'WhatsApp', Notas: 'Demo' }, 'ID'); });
   ss.rename('Nodelico_Inmobiliaria_DEMO_Inmobiliaria_Ficticia');
   const lc = SpreadsheetApp.openById(nlProp_('LOCALES_ID'));
   nlActualizar_(lc, 'Locales', 'Slug', { Slug: 'inmobiliaria-ficticia', Nombre: 'Inmobiliaria Ficticia (demo)', Planilla: id, Comercio_ID: cid, Activo: 'Sí', Alta: Utilities.formatDate(new Date(), NL_TZ, 'dd/MM/yyyy'), Rubro: 'Turnos', Tipo: AQ_TIPO, WhatsApp_ID: 'PRUEBA-INMOBILIARIA', Bot_activo: 'Sí' }, true);
