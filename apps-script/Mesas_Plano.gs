@@ -850,7 +850,10 @@ function mplCliente_() {
   function avisos() {
     var l = pendientes().filter(function (a) { return !CERRADAS[a.r.id]; }), nueva = false;
     var mas = l.length - 2;
-    caja.innerHTML = l.slice(0, 2).map(function (a) {
+    // Justo debajo de la barra de arriba del panel (que queda fija), centrado en el contenido.
+    var hd = document.querySelector('header.top');
+    if (hd) { var b = hd.getBoundingClientRect(); if (b.height) { caja.style.top = Math.max(6, b.bottom + 8) + 'px'; caja.style.left = (b.left + b.width / 2) + 'px'; caja.style.width = 'min(560px,' + Math.round(b.width - 20) + 'px)'; } }
+    var html = l.slice(0, 2).map(function (a) {
       if (!AVISADAS[a.r.id]) { AVISADAS[a.r.id] = 1; nueva = true; }
       var cuando = a.f > 0 ? 'Llegan en ' + a.f + ' min' : a.f === 0 ? 'Llegan ahora' : 'Llevan ' + (-a.f) + ' min de atraso';
       return '<div class="mpl-av" data-id="' + e(a.r.id) + '"><div class="q"><small>' + (a.mesa ? 'Mesa' : 'Sin') + '</small><b>' + (a.mesa || '—') + '</b></div>' +
@@ -858,7 +861,10 @@ function mplCliente_() {
         (a.ocupada ? ' · <span class="oc">la mesa sigue ocupada</span>' : a.mesa ? ' · dejala lista' : ' · falta asignarle mesa') + '</div></div>' +
         '<button class="ver" data-m="' + a.mesa + '">Ver</button><button class="x" aria-label="Ocultar aviso">×</button></div>';
     }).join('') + (mas > 0 ? '<div class="mpl-av mas">+' + mas + (mas === 1 ? ' reserva más' : ' reservas más') + ' por llegar · cerrá un aviso para verla</div>' : '');
+    if (html === caja._html) return; // sin cambios: no se redibuja (si no, la animación de entrada se repite)
+    caja._html = html; caja.innerHTML = html;
     l.slice(2).forEach(function (a) { if (!AVISADAS[a.r.id]) { AVISADAS[a.r.id] = 1; nueva = true; } });
+    if (nueva) sonar();
     caja.querySelectorAll('.mpl-av[data-id]').forEach(function (d) {
       d.querySelector('.x').onclick = function () { CERRADAS[d.getAttribute('data-id')] = 1; try { sessionStorage.setItem('mpl_av_x', JSON.stringify(CERRADAS)); } catch (x) {} avisos(); };
       d.querySelector('.ver').onclick = function () {
@@ -868,7 +874,6 @@ function mplCliente_() {
         if (m) { var it = R.plano.items.filter(function (x) { return x.tipo === 'Mesa' && +x.mesa === m; })[0]; if (it && it.sector !== SECT) { SECT = it.sector; dibujar(); } ficha(m); }
       };
     });
-    if (nueva) sonar();
   }
   // Cada 15 s: recalcula minutos con el reloj (sin pedir nada). Cada 60 s, si el panel está a la vista pero en otra pestaña, trae datos nuevos.
   var vuelta = 0;
