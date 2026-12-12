@@ -137,15 +137,19 @@ function aqGenerarUno_(ss, c, mes, ya) {
 
 // ── Router ──
 function aqManejar_(q, b, T, ss, D, L, lock) {
-  const accion = String(b.accion || ''), esAq = /^(aq_|ap_|panel_aq_|panel_ap_)/.test(accion);
+  const accion = String(b.accion || ''), esAq = /^(aq_|ap_|im_|panel_aq_|panel_ap_|panel_im_)/.test(accion);
   if (!esAq && accion) return null;
   if (!aqActivo_(ss, D)) return esAq ? { resp: { ok: false, error: 'Este local no administra alquileres.' } } : null;
   if (!accion) {
     if (q.vista === 'salon') return { html: aqHtmlPanel_(D, L), titulo: (D.cfg.nombre_local || '') + ' · Alquileres' };
     if (q.vista === 'propietario' && typeof apHtmlPropietario_ === 'function') return { html: apHtmlPropietario_(D, L), titulo: (D.cfg.nombre_local || '') + ' · Propietarios' };
-    if (!q.vista && !q.t) return { html: aqHtmlPagina_(D, L, aqProps_(ss)), titulo: D.cfg.nombre_local || '' };
+    if (!q.vista && !q.t) {
+      if (typeof imCartera_ === 'function') try { if (imActivo_(ss, D, L.slug)) { imPrepararUnaVez_(ss); D.imCartera = imCartera_(ss); } } catch (e) { console.log('im pagina: ' + e); } // Inmobiliaria.gs
+      return { html: aqHtmlPagina_(D, L, aqProps_(ss)), titulo: D.cfg.nombre_local || '' };
+    }
     return null;
   }
+  if (/^(im_|panel_im_)/.test(accion)) return { resp: typeof imManejar_ === 'function' ? imManejar_(accion, b, T, ss, D, L, lock) : { ok: false, error: 'Acción desconocida.' } }; // Inmobiliaria.gs
   if (/^ap_/.test(accion)) return { resp: typeof apPropietario_ === 'function' ? apPropietario_(accion, b, T, ss, D, L) : { ok: false, error: 'Acción desconocida.' } };
   // La ficha y los pedazos de video no escriben la planilla con riesgo de choque: van sin el candado (un video tarda varios segundos por parte).
   const r = /^panel_aq_(ficha|ev_parte|ev_ver)$/.test(accion) ? aqPanel_(accion, b, T, ss, D, L) : /^panel_a[qp]_/.test(accion) ? lock(() => aqPanel_(accion, b, T, ss, D, L)) : (/^aq_(informar|reclamo|servicio|acta_ok|acta_obs)$/.test(accion) ? lock(() => aqPublico_(accion, b, T, ss, D, L)) : aqPublico_(accion, b, T, ss, D, L));
@@ -526,7 +530,7 @@ body.duenio header{padding-bottom:40px}body.duenio main{margin-top:0}
 <section id="v-props"></section><section id="v-inq" hidden></section>
 <div class="mas" id="mas"></div><footer>Hecho con Nodelico</footer></main>
 <div class="hoja" id="hoja"><div class="in"><button class="cerrar" aria-label="Cerrar" data-cerrar>×</button><div id="hoja-c"></div></div></div>
-<script>var D=${tuJ_(datos)};(${aqPaginaJs_.toString()})();</script>${typeof apPaginaExtra_ === 'function' ? apPaginaExtra_(D, L) : ''}</body></html>`;
+<script>var D=${tuJ_(datos)};(${aqPaginaJs_.toString()})();</script>${typeof apPaginaExtra_ === 'function' ? apPaginaExtra_(D, L) : ''}${typeof imPaginaExtra_ === 'function' ? imPaginaExtra_(D, L) : ''}</body></html>`;
 }
 
 // Corre en el navegador.
@@ -745,7 +749,7 @@ body{background:#EFEDE7}
 <div class="kpis" id="kpis"></div><div id="avisos"></div>
 <section id="v-cobros"><div class="vacio">Cargando…</div></section><section id="v-contratos" hidden></section><section id="v-props" hidden></section><section id="v-reclamos" hidden></section><section id="v-servs" hidden></section><section id="v-liq" hidden></section></div>
 <div class="hoja" id="hoja"><div class="in"><button class="cerrar noimp" aria-label="Cerrar" data-cerrar>×</button><div id="hoja-c"></div></div></div>
-<script>var D=${tuJ_(datos)};(${aqPanelJs_.toString()})();</script>${typeof apPanelExtra_ === 'function' ? apPanelExtra_(D, L) : ''}${datos.duenio ? dnPanelExtra_(D, L) : ''}</body></html>`;
+<script>var D=${tuJ_(datos)};(${aqPanelJs_.toString()})();</script>${typeof apPanelExtra_ === 'function' ? apPanelExtra_(D, L) : ''}${datos.duenio ? dnPanelExtra_(D, L) : ''}${!datos.duenio && typeof imPanelExtra_ === 'function' && !/^no$/i.test(String(cfg.im_comercial || '').trim()) ? imPanelExtra_(D, L) : ''}</body></html>`;
 }
 
 function aqPanelJs_() {
@@ -1135,7 +1139,8 @@ function aqBotContexto_(D, ss) {
     (p.pedido ? ', ' + tuPlata_(p.pedido) + ' por mes' + (p.exp ? ' + ' + tuPlata_(p.exp) + ' de expensas' : '') : '') + (p.desc ? '. ' + p.desc.slice(0, 160) : '')).join('\n') : 'Ahora no hay propiedades disponibles publicadas.') +
     '\nREGLAS: no des la dirección exacta de una propiedad disponible; para visitarla, tomá nombre y día que prefiere y avisá a una persona' + (D.servicios && D.servicios.some(s => s.online) ? ' o sacá un turno de visita con ver_horarios_libres y sacar_turno' : '') + '. ' +
     'Si es inquilino y pregunta cuánto paga, cómo pagar, o quiere avisar que pagó o hacer un reclamo, mandale el portal del inquilino: ' + link + '#inquilino (entra con su WhatsApp y el código del contrato). ' +
-    'Nunca des datos de un contrato, montos de otro inquilino ni datos de propietarios. Si es una urgencia (gas, agua, luz), pedile que también llame o escriba a la administración y avisá a una persona.';
+    'Nunca des datos de un contrato, montos de otro inquilino ni datos de propietarios. Si es una urgencia (gas, agua, luz), pedile que también llame o escriba a la administración y avisá a una persona.' +
+    (typeof imBotContexto_ === 'function' ? (function () { try { return imBotContexto_(D, ss); } catch (e) { console.log('im bot: ' + e); return ''; } })() : ''); // Inmobiliaria.gs
 }
 
 // ── Alta, migración y plantilla ──

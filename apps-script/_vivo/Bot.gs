@@ -121,6 +121,7 @@ function botLocal_(b) {
   if (typeof brModo_ === 'function') base.respuesta = brModo_(ss); // pausa humana o inmediata (ver "Velocidad de respuesta" al final)
   if (!R.bot || pausa) return base;
   if (wa && typeof reAnotar_ === 'function') try { reAnotar_(R, ss, wa, b); } catch (e) { console.log(e); } // Reactivador.gs (Nivel 3)
+  if (wa && typeof imAnotar_ === 'function') try { imAnotar_(R, ss, wa, b); } catch (e) { console.log('im anotar: ' + e); } // Inmobiliaria.gs
   const x = R.rubro === 'turnos' ? botContextoTurnos_(R, ss) : botContextoResto_(R, ss);
   if (R.rubro === 'turnos' && typeof clBotContexto_ === 'function') try { clBotContexto_(ss, x, R.slug); } catch (e) { console.log('clases bot: ' + e); }
   if (wa) x.cliente = botCliente_(ss, wa, R.rubro);
