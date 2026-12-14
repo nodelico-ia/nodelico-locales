@@ -159,7 +159,7 @@ function tuHojaConfig_(ss, demo) {
     ['mod_turnos', 'Sacar turno desde la página', 'Sí', '', SI_NO],
     ['turno_anticipacion_horas', 'Anticipación mínima (horas)', 2, 'No se puede sacar un turno para dentro de menos tiempo.'],
     ['turno_dias_adelante', 'Hasta cuántos días adelante', 21, ''],
-    ['turno_intervalo_min', 'Cada cuántos minutos se ofrecen horarios', 30, '15, 30 o 60.'],
+    ['turno_intervalo_min', 'Cada cuántos minutos se ofrecen horarios', 30, 'En minutos: 15, 30, 60, 90, 120 (2 h), 180 (3 h)… entre 5 y 480.'],
     ['turno_cancelar_horas', 'Cancelar sin costo hasta (horas antes)', 4, 'Se muestra al confirmar el turno.'],
     ['turno_mensaje', 'Mensaje al confirmar', v('¡Listo! Te esperamos. Si no podés venir, avisanos así le damos el lugar a otra persona.'), 'Lo ve el cliente al terminar.'],
     ['medios_pago', 'Medios de pago', v('Efectivo, transferencia y Mercado Pago'), ''],

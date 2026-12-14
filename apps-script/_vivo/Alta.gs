@@ -345,7 +345,7 @@ function alCrear_(b) {
     if (turnos) {
       codigoPanel = alCodigo_(10);
       cfg = Object.assign(comunes, {
-        codigo_panel: codigoPanel, mod_turnos: 'Sí', turno_intervalo_min: [15, 30, 60].indexOf(+d.intervalo) >= 0 ? +d.intervalo : 30,
+        codigo_panel: codigoPanel, mod_turnos: 'Sí', turno_intervalo_min: +d.intervalo >= 5 && +d.intervalo <= 480 ? Math.round(+d.intervalo / 5) * 5 : 30,
         turno_mensaje: '¡Listo! Te esperamos. Si no podés venir, avisanos así le damos el lugar a otra persona.'
       });
       const servs = alParsearLista_(d.lista, true).map(s => {
