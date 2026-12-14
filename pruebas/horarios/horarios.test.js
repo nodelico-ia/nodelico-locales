@@ -78,6 +78,9 @@ ok(A({ accion: 'panel_ho_ver' }).especiales.length === 3, 'borrado');
 // Reglas
 r = A({ accion: 'panel_ho_reglas', turno_anticipacion_horas: '3', turno_dias_adelante: '500', turno_intervalo_min: '22', turno_cancelar_horas: '' }); ok(r.ok && r.n === 3, 'reglas');
 const cfg = D().cfg; ok(cfg.turno_anticipacion_horas === '3' && cfg.turno_dias_adelante === '60' && cfg.turno_intervalo_min === '20' && cfg.turno_cancelar_horas === undefined, 'reglas acotadas ' + JSON.stringify(cfg));
+r = A({ accion: 'panel_ho_reglas', turno_intervalo_min: '120' }); ok(r.ok && D().cfg.turno_intervalo_min === '120', 'intervalo de 2 horas');
+r = A({ accion: 'panel_ho_reglas', turno_intervalo_min: '1000' }); ok(r.ok && D().cfg.turno_intervalo_min === '480', 'intervalo máximo 8 h');
+r = A({ accion: 'panel_ho_reglas', turno_intervalo_min: '20' }); ok(r.ok && D().cfg.turno_intervalo_min === '20', 'vuelve a 20');
 ok(ctx.nlLeer_(S, 'Configuración').find(x => x.Clave === 'turno_dias_adelante')['Opción'] === 'Hasta cuántos días adelante', 'no pisa el texto de la planilla');
 const dc = Object.assign(D(), { cancha: true });
 ok(A({ accion: 'panel_ho_reglas', hora_noche: '19:30' }, undefined, dc).ok && D().cfg.hora_noche === '19:30', 'hora noche canchas');

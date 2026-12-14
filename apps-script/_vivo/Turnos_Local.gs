@@ -97,11 +97,16 @@ function tuLibre_(O, iso, prof, a, b) {
   if ((O.occ[iso + '|' + prof] || []).some(x => a < x[1] && b > x[0])) return false;
   return !O.bloq.some(x => x.iso === iso && (x.p === 'Todos' || x.p === prof) && a < x.b && b > x.a);
 }
+// Cada cuántos minutos se ofrecen horarios (Configuración › turno_intervalo_min). 5 a 480 min, de a 5; si no hay valor, 30.
+function tuPaso_(cfg) { const n = Math.round(tuNum_(cfg && cfg.turno_intervalo_min) / 5) * 5; return n >= 5 && n <= 480 ? n : 30; }
+// Primer horario de un tramo: si el intervalo entra justo en la hora (15, 20, 30, 60) se alinea al reloj (9:30, 10:00…);
+// si no (45, 90, 2 h, 3 h…) arranca a la hora en que abre: 9:00, 11:00, 13:00.
+function tuPrimerSlot_(ini, paso) { return 60 % paso === 0 ? Math.ceil(ini / paso) * paso : Math.ceil(ini / 5) * 5; }
 // Horarios libres para un servicio. prof = nombre o '' (primer disponible).
 function tuDisponible_(D, O, servicio, prof, dias) {
   const S = D.servicios.find(s => s.nombre === servicio); if (!S) return [];
   const quienes = prof ? S.profes.filter(n => n === prof) : S.profes;
-  const paso = [15, 20, 30, 45, 60].indexOf(tuNum_(D.cfg.turno_intervalo_min)) >= 0 ? tuNum_(D.cfg.turno_intervalo_min) : 30;
+  const paso = tuPaso_(D.cfg);
   const minimo = tuAhoraMin_() + (tuNum_(D.cfg.turno_anticipacion_horas) || 0) * 60;
   const hoy = tuHoy_(), out = [];
   for (let i = 0; i < dias.length; i++) {
@@ -109,7 +114,7 @@ function tuDisponible_(D, O, servicio, prof, dias) {
     quienes.forEach(n => {
       const P = D.profes.find(p => p.nombre === n); if (!P) return;
       P.dias[u].forEach(rg => {
-        for (let t = Math.ceil(rg[0] / paso) * paso; t + S.dur <= rg[1]; t += paso) {
+        for (let t = tuPrimerSlot_(rg[0], paso); t + S.dur <= rg[1]; t += paso) {
           if (dIdx * 1440 + t < minimo) continue;
           if (!slots[t] && tuLibre_(O, iso, n, t, t + S.dur)) slots[t] = n;
         }

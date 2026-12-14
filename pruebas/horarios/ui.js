@@ -54,6 +54,13 @@ ${ctx.hoPanelClases_(D(), L)}</body></html>`;
   await p.click('[data-tab="horarios"]'); await p.waitForSelector('.ho-card');
   await p.click('.ho-card[data-i="2"] .ho-cab');
   await p.screenshot({ path: OUT + '/1_horarios_compu.png', fullPage: true });
+  // intervalo: 2 horas y valor a mano
+  await p.selectOption('#ho-r-int-sel', '120'); await p.click('#ho-r-ok'); await p.waitForTimeout(400);
+  if (String(D().cfg.turno_intervalo_min) !== '120') errores.push('intervalo 2 h no se guardó: ' + D().cfg.turno_intervalo_min);
+  await p.selectOption('#ho-r-int-sel', 'otro'); await p.fill('#ho-r-turno_intervalo_min', '100');
+  await p.locator('#ho-r-ok').scrollIntoViewIfNeeded(); await p.screenshot({ path: OUT + '/7_intervalo_otro.png' });
+  await p.click('#ho-r-ok'); await p.waitForTimeout(400);
+  if (String(D().cfg.turno_intervalo_min) !== '100') errores.push('intervalo a mano no se guardó: ' + D().cfg.turno_intervalo_min);
   // editar Vale: sábado sin atender, sumar corte al viernes y guardar
   const vale = '.ho-card[data-i="2"]';
   await p.uncheck(vale + ' .ho-dia[data-d="5"] label input');

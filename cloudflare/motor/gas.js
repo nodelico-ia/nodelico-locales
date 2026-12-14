@@ -1,5 +1,5 @@
-// GENERADO por construir.js desde apps-script/_vivo (no editar a mano). Huella 444a0f3349b7.
-export const GAS_HUELLA = "444a0f3349b7";
+// GENERADO por construir.js desde apps-script/_vivo (no editar a mano). Huella 80a306562aa1.
+export const GAS_HUELLA = "80a306562aa1";
 export function crearGas(G) {
   const { SpreadsheetApp, PropertiesService, CacheService, LockService, Utilities, ScriptApp, ContentService, HtmlService, UrlFetchApp, DriveApp, MailApp, GmailApp, Session, Logger, Calendar, CalendarApp, Sheets, DocumentApp, Maps, MimeType, LanguageApp, console } = G;
 // ── Alta.gs ──
@@ -350,7 +350,7 @@ function alCrear_(b) {
     if (turnos) {
       codigoPanel = alCodigo_(10);
       cfg = Object.assign(comunes, {
-        codigo_panel: codigoPanel, mod_turnos: 'Sí', turno_intervalo_min: [15, 30, 60].indexOf(+d.intervalo) >= 0 ? +d.intervalo : 30,
+        codigo_panel: codigoPanel, mod_turnos: 'Sí', turno_intervalo_min: +d.intervalo >= 5 && +d.intervalo <= 480 ? Math.round(+d.intervalo / 5) * 5 : 30,
         turno_mensaje: '¡Listo! Te esperamos. Si no podés venir, avisanos así le damos el lugar a otra persona.'
       });
       const servs = alParsearLista_(d.lista, true).map(s => {
@@ -2626,7 +2626,7 @@ function caClientePagina_() {
 // ── Panel: Grilla, Fijos y Caja (se agrega antes de </body>) ──
 function caPanelUi_(D, L, k) {
   const datos = { canchas: D.profes.map(p => ({ n: p.nombre, dep: p.dep || '' })), deportes: CA_DEPORTES, medios: CA_MEDIOS, dias: TU_DIAS,
-    paso: [15, 20, 30, 45, 60].indexOf(tuNum_(D.cfg.turno_intervalo_min)) >= 0 ? tuNum_(D.cfg.turno_intervalo_min) : 30,
+    paso: (function (p) { return 60 % p === 0 ? p : 30; })(typeof tuPaso_ === 'function' ? tuPaso_(D.cfg) : 30), // filas de la grilla (con 90 min o 2 h se dibuja cada 30)
     servicios: D.servicios.map(s => ({ n: s.nombre, dur: s.dur, profes: s.profes, precio: s.precio, dep: s.dep || '' })) };
   const css = `<style>
 .ca-sec{max-width:1100px}.ca-sec h2{font-size:15px;margin:4px 0 6px}.ca-sec p.ay{font-size:13px;color:var(--mut);margin-bottom:10px}
@@ -13873,11 +13873,16 @@ function tuLibre_(O, iso, prof, a, b) {
   if ((O.occ[iso + '|' + prof] || []).some(x => a < x[1] && b > x[0])) return false;
   return !O.bloq.some(x => x.iso === iso && (x.p === 'Todos' || x.p === prof) && a < x.b && b > x.a);
 }
+// Cada cuántos minutos se ofrecen horarios (Configuración › turno_intervalo_min). 5 a 480 min, de a 5; si no hay valor, 30.
+function tuPaso_(cfg) { const n = Math.round(tuNum_(cfg && cfg.turno_intervalo_min) / 5) * 5; return n >= 5 && n <= 480 ? n : 30; }
+// Primer horario de un tramo: si el intervalo entra justo en la hora (15, 20, 30, 60) se alinea al reloj (9:30, 10:00…);
+// si no (45, 90, 2 h, 3 h…) arranca a la hora en que abre: 9:00, 11:00, 13:00.
+function tuPrimerSlot_(ini, paso) { return 60 % paso === 0 ? Math.ceil(ini / paso) * paso : Math.ceil(ini / 5) * 5; }
 // Horarios libres para un servicio. prof = nombre o '' (primer disponible).
 function tuDisponible_(D, O, servicio, prof, dias) {
   const S = D.servicios.find(s => s.nombre === servicio); if (!S) return [];
   const quienes = prof ? S.profes.filter(n => n === prof) : S.profes;
-  const paso = [15, 20, 30, 45, 60].indexOf(tuNum_(D.cfg.turno_intervalo_min)) >= 0 ? tuNum_(D.cfg.turno_intervalo_min) : 30;
+  const paso = tuPaso_(D.cfg);
   const minimo = tuAhoraMin_() + (tuNum_(D.cfg.turno_anticipacion_horas) || 0) * 60;
   const hoy = tuHoy_(), out = [];
   for (let i = 0; i < dias.length; i++) {
@@ -13885,7 +13890,7 @@ function tuDisponible_(D, O, servicio, prof, dias) {
     quienes.forEach(n => {
       const P = D.profes.find(p => p.nombre === n); if (!P) return;
       P.dias[u].forEach(rg => {
-        for (let t = Math.ceil(rg[0] / paso) * paso; t + S.dur <= rg[1]; t += paso) {
+        for (let t = tuPrimerSlot_(rg[0], paso); t + S.dur <= rg[1]; t += paso) {
           if (dIdx * 1440 + t < minimo) continue;
           if (!slots[t] && tuLibre_(O, iso, n, t, t + S.dur)) slots[t] = n;
         }
@@ -15541,7 +15546,7 @@ function tuHojaConfig_(ss, demo) {
     ['mod_turnos', 'Sacar turno desde la página', 'Sí', '', SI_NO],
     ['turno_anticipacion_horas', 'Anticipación mínima (horas)', 2, 'No se puede sacar un turno para dentro de menos tiempo.'],
     ['turno_dias_adelante', 'Hasta cuántos días adelante', 21, ''],
-    ['turno_intervalo_min', 'Cada cuántos minutos se ofrecen horarios', 30, '15, 30 o 60.'],
+    ['turno_intervalo_min', 'Cada cuántos minutos se ofrecen horarios', 30, 'En minutos: 15, 30, 60, 90, 120 (2 h), 180 (3 h)… entre 5 y 480.'],
     ['turno_cancelar_horas', 'Cancelar sin costo hasta (horas antes)', 4, 'Se muestra al confirmar el turno.'],
     ['turno_mensaje', 'Mensaje al confirmar', v('¡Listo! Te esperamos. Si no podés venir, avisanos así le damos el lugar a otra persona.'), 'Lo ve el cliente al terminar.'],
     ['medios_pago', 'Medios de pago', v('Efectivo, transferencia y Mercado Pago'), ''],
@@ -17224,7 +17229,7 @@ const HO_REGLAS = [
   // clave, texto en la planilla, mínimo, máximo, valor por defecto
   ['turno_anticipacion_horas', 'Anticipación mínima (horas)', 0, 168, 2],
   ['turno_dias_adelante', 'Hasta cuántos días adelante', 1, 60, 21],
-  ['turno_intervalo_min', 'Cada cuántos minutos se ofrecen horarios', 15, 60, 30],
+  ['turno_intervalo_min', 'Cada cuántos minutos se ofrecen horarios', 5, 480, 30],
   ['turno_cancelar_horas', 'Cancelar sin costo hasta (horas antes)', 0, 168, 4]
 ];
 const HO_REGLAS_CL = [
@@ -17257,7 +17262,7 @@ function hoGuardarReglas_(ss, b, lista) {
     if (b[R[0]] === undefined || b[R[0]] === '') return;
     let n = Math.round(Number(b[R[0]]));
     if (!isFinite(n)) return;
-    if (R[0] === 'turno_intervalo_min') n = [15, 20, 30, 45, 60].reduce((a, x) => Math.abs(x - n) < Math.abs(a - n) ? x : a, 30);
+    if (R[0] === 'turno_intervalo_min') n = Math.round(n / 5) * 5; // de a 5 minutos, entre 5 min y 8 h
     n = Math.min(Math.max(n, R[2]), R[3]);
     cambios.push([R, n]);
   });
@@ -17283,12 +17288,13 @@ function hoManejar_(q, b, T, ss, D, L, lock, R) {
 }
 // Para el historial de Caja_Turnos.gs: las lecturas no se anotan y los cambios llevan nombre claro.
 function hoRegistrar_() {
-  try { if (typeof CJ_LEE === 'object') { CJ_LEE.panel_ho_ver = 1; CJ_LEE.panel_ho_clases = 1; } } catch (e) {}
+  try { if (typeof CJ_LEE === 'object') { CJ_LEE.panel_ho_ver = 1; CJ_LEE.panel_ho_clases = 1; CJ_LEE.panel_ho_mes = 1; } } catch (e) {}
   try { if (typeof CJ_QUE === 'object') Object.keys(HO_QUE).forEach(k => { CJ_QUE[k] = HO_QUE[k]; }); } catch (e) {}
 }
 function hoAccion_(accion, b, ss, D, lock) {
   switch (accion) {
     case 'panel_ho_ver': return hoVer_(ss, D);
+    case 'panel_ho_mes': return hoMes_(ss, D, b);
     case 'panel_ho_profe': return lock(() => hoProfe_(ss, D, b));
     case 'panel_ho_especial': return lock(() => hoEspecial_(ss, D, b));
     case 'panel_ho_especial_borrar': return lock(() => hoEspecialBorrar_(ss, b));
@@ -17304,6 +17310,24 @@ function hoAccion_(accion, b, ss, D, lock) {
     case 'panel_ho_reglas_cl': return lock(() => ({ ok: true, n: hoGuardarReglas_(ss, b, HO_REGLAS_CL) }));
   }
   return { ok: false, error: 'Acción desconocida.' };
+}
+
+// ── Calendario del mes para historias de Instagram ──
+// Por día: los horarios que ofrece el local según el intervalo (como en la página) y si quedan libres.
+// Un horario está ocupado si nadie del equipo que trabaja a esa hora puede tomarlo (turnos o bloqueos de esa persona).
+// Los bloqueos de todo el local (feriados, vacaciones) no se muestran: ese horario no se ofrece. Lo que ya pasó sale tachado.
+function hoMes_(ss, D, b) {
+  const hoy = tuHoy_(), mes = /^\d{4}-\d{2}$/.test(String(b.mes || '')) ? String(b.mes) : hoy.slice(0, 7);
+  const y = +mes.slice(0, 4), m = +mes.slice(5, 7), n = new Date(Date.UTC(y, m, 0)).getUTCDate(), dd = i => mes + '-' + ('0' + i).slice(-2);
+  const O = tuOcupado_(ss, dd(1), dd(n)), paso = tuPaso_(D.cfg), ahora = tuAhoraMin_(), dias = [];
+  for (let i = 1; i <= n; i++) {
+    const iso = dd(i), u = tuDiaSemana_(iso), cand = {};
+    D.profes.forEach(P => (P.dias[u] || []).forEach(rg => { for (let t = tuPrimerSlot_(rg[0], paso); t + paso <= rg[1]; t += paso) (cand[t] = cand[t] || []).push(P.nombre); }));
+    const s = Object.keys(cand).map(Number).sort((a, c) => a - c).filter(t => !O.bloq.some(x => x.iso === iso && x.p === 'Todos' && t < x.b && t + paso > x.a))
+      .map(t => [tuHora_(t), iso > hoy || (iso === hoy && t >= ahora) ? (cand[t].some(p => tuLibre_(O, iso, p, t, t + paso)) ? 1 : 0) : 0]);
+    dias.push({ d: i, u: u - 1, s });
+  }
+  return { ok: true, mes, paso, nombre: String(D.cfg.nombre_local || ''), ig: String(D.cfg.instagram || '').replace(/^https?:\/\/(www\.)?instagram\.com\//, '').replace(/[/?].*$/, '').replace(/^@/, ''), dias };
 }
 
 // ── 1 y 2. Equipo / canchas y días especiales ──
@@ -17505,6 +17529,7 @@ const HO_CSS = `.ho-sec{max-width:880px;--hc:var(--card,var(--paper,#fff));--hl:
 .ho-vac{font-size:13px;color:var(--hm);padding:6px 2px 10px}
 .ho-chips{display:flex;gap:6px;flex-wrap:wrap}.ho-chips button{font:inherit;font-size:13px;font-weight:600;padding:7px 11px;border-radius:99px;border:1px solid var(--hl);background:#fff;color:var(--hi);cursor:pointer}.ho-chips button.on{background:var(--hi);color:#fff;border-color:var(--hi)}
 .ho-nuevo{border-style:dashed}
+.ho-hm-vista{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap;margin-top:12px}.ho-hm-vista img{width:220px;border-radius:14px;border:1px solid var(--line,#ddd);box-shadow:0 6px 22px rgba(0,0,0,.08)}.ho-hm-vista>div{flex:1;min-width:200px}.ho-hm-vista a.ho-btn{display:inline-block;text-decoration:none}
 .ho-aviso{background:#FBEBC8;color:#6B4A0C;border-radius:12px;padding:10px 12px;font-size:13px;margin:0 0 12px;line-height:1.45}
 @media(max-width:600px){.ho-dia{grid-template-columns:1fr;gap:4px}.ho-dia>label{padding-top:2px}.ho-g{grid-template-columns:1fr}.ho-sec input[type=time]{width:136px}}`;
 
@@ -17574,13 +17599,27 @@ function hoJs_() {
     h += V.especiales.length ? V.especiales.map(function (x, i) { return '<div class="ho-row"><div class="q"><b>' + esc(x.etiqueta) + '</b> · ' + esc(x.p === 'Todos' ? (C.cancha ? 'Todo el complejo' : 'Todo el local') : x.p) +
       '<small>' + (x.desde || x.hasta ? esc((x.desde || '00:00') + ' a ' + (x.hasta || '24:00')) : 'Todo el día') + (x.motivo ? ' · ' + esc(x.motivo) : '') + '</small></div><button type="button" data-esp-b="' + i + '">Quitar</button></div>'; }).join('') : '<div class="ho-vac">No hay días especiales próximos.</div>';
     var R = V.reglas;
+    function hoIntervaloUi_(v) {
+      var ops = [[15, '15 min'], [20, '20 min'], [30, '30 min'], [45, '45 min'], [60, '1 hora'], [90, '1 h 30 min'], [120, '2 horas'], [150, '2 h 30 min'], [180, '3 horas'], [240, '4 horas'], [300, '5 horas'], [360, '6 horas']];
+      var esta = ops.some(function (o) { return o[0] === v; });
+      return '<label>Cada cuánto se ofrecen turnos<select id="ho-r-int-sel">' + ops.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === v ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') +
+        '<option value="otro"' + (esta ? '' : ' selected') + '>Otro (en minutos)…</option></select>' +
+        '<input type="number" min="5" max="480" step="5" id="ho-r-turno_intervalo_min" value="' + v + '" placeholder="Minutos, ej. 100"' + (esta ? ' hidden' : '') + ' style="margin-top:6px"></label>';
+    }
     h += '<h2>Reglas de los turnos</h2><p class="ho-ay">Cómo se ofrecen los horarios en la página y en el bot.</p><div class="ho-card"><div style="padding:14px"><div class="ho-f">' +
       num('turno_anticipacion_horas', 'Anticipación mínima (horas)', R.turno_anticipacion_horas) + num('turno_dias_adelante', 'Se puede reservar hasta (días)', R.turno_dias_adelante) +
-      '<label>Cada cuántos minutos<select id="ho-r-turno_intervalo_min">' + [15, 20, 30, 45, 60].map(function (n) { return '<option' + (+R.turno_intervalo_min === n ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select></label>' +
+      hoIntervaloUi_(+R.turno_intervalo_min || 30) +
       num('turno_cancelar_horas', 'Cancelar sin costo hasta (horas antes)', R.turno_cancelar_horas) +
       (C.cancha ? '<label>Precio de noche desde<input type="time" id="ho-r-hora_noche" value="' + esc(R.hora_noche || '18:00') + '"></label>' : '') +
       '</div><div class="ho-pie"><button class="ho-btn" type="button" id="ho-r-ok">Guardar reglas</button><span class="ho-err" id="ho-r-err"></span></div></div></div>';
+    h += '<h2>Calendario para historias</h2><p class="ho-ay">Una imagen del mes con tus horarios y los ocupados tachados, lista para subir a tus historias de Instagram. Se arma con los turnos de ese momento: volvé a crearla cuando quieras actualizarla.</p>' +
+      '<div class="ho-card"><div style="padding:14px"><div class="ho-f"><label>Mes<select id="ho-hm-mes">' + [0, 1, 2].map(function (i) { var d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + i);
+        return '<option value="' + d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '">' + HM_MESES[d.getMonth()] + ' ' + d.getFullYear() + '</option>'; }).join('') + '</select></label></div>' +
+      '<div class="ho-pie"><button class="ho-btn" type="button" id="ho-hm-ok">Crear imagen</button><span class="ho-err" id="ho-hm-err"></span></div><div id="ho-hm-out"></div></div></div>';
     sec.innerHTML = h;
+    (function () { var s = q('#ho-r-int-sel'), i = q('#ho-r-turno_intervalo_min'); if (!s || !i) return;
+      s.onchange = function () { if (s.value === 'otro') { i.hidden = false; i.focus(); } else { i.hidden = true; i.value = s.value; } }; })();
+    q('#ho-hm-ok').onclick = crearHistoria;
     q('#ho-nuevo').onclick = function () { var n = { nuevo: true, fila: 0, nombre: '', esp: '', activo: true, com: V.conCom ? '' : null, dep: '', dias: [[], [], [], [], [], [], []] };
       var d = document.createElement('div'); d.innerHTML = tarjeta(n, -1); var el = d.firstChild; q('#ho-lista').insertBefore(el, q('#ho-lista').firstChild); ligar(el, n); el.classList.add('ab'); var i = q('input[data-k="nombre"]', el); if (i) i.focus(); this.disabled = true; };
     qa('.ho-card[data-i]', sec).forEach(function (el) { ligar(el, V.profes[+el.dataset.i]); if (S.abiertos[V.profes[+el.dataset.i].nombre]) el.classList.add('ab'); });
@@ -17658,6 +17697,73 @@ function hoJs_() {
     if (b.dataset.seg !== '1') { b.dataset.seg = '1'; b.textContent = '¿Seguro?'; setTimeout(function () { if (b.dataset.seg === '1') { b.dataset.seg = ''; b.textContent = 'Quitar'; } }, 4000); return; }
     b.disabled = true; api({ accion: 'panel_ho_especial_borrar', fila: x.fila, iso: x.iso, motivo: x.motivo }).then(function (r) { if (!r.ok) { b.disabled = false; b.textContent = 'Quitar'; aviso(r.error); return; } cargar(); if (cargar0) cargar0(); })
       .catch(function () { b.disabled = false; });
+  }
+  // ── Calendario del mes para historias (imagen 1080×1920 con los colores y letras del local) ──
+  var HM_MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+  function crearHistoria() {
+    var b = this, mes = q('#ho-hm-mes').value, out = q('#ho-hm-out'); b.disabled = true; q('#ho-hm-err').textContent = 'Armando…';
+    api({ accion: 'panel_ho_mes', mes: mes }).then(function (r) {
+      if (!r.ok) throw new Error(r.error || 'No se pudo');
+      return dibujarHistoria(r).then(function (cv) {
+        cv.toBlob(function (blob) {
+          b.disabled = false; q('#ho-hm-err').textContent = '';
+          var url = URL.createObjectURL(blob), nombre = 'calendario-' + HM_MESES[+mes.slice(5) - 1].toLowerCase() + '-' + mes.slice(0, 4) + '.png';
+          var file = null; try { file = new File([blob], nombre, { type: 'image/png' }); } catch (e) {}
+          var comp = file && navigator.canShare && navigator.canShare({ files: [file] });
+          out.innerHTML = '<div class="ho-hm-vista"><img alt="Calendario del mes" src="' + url + '"><div><a class="ho-btn" href="' + url + '" download="' + nombre + '">Descargar imagen</a>' +
+            (comp ? ' <button class="ho-btn sec" type="button" id="ho-hm-comp">Compartir / Guardar en fotos</button>' : '') +
+            '<p class="ho-ay" style="margin-top:10px">En el celular: tocá Compartir y elegí Instagram o "Guardar imagen". Si tu horario cambia, creala de nuevo.</p></div></div>';
+          if (comp) q('#ho-hm-comp').onclick = function () { navigator.share({ files: [file] }).catch(function () {}); };
+        }, 'image/png');
+      });
+    }).catch(function (e) { b.disabled = false; q('#ho-hm-err').textContent = (e && e.message) || 'Sin conexión.'; });
+  }
+  function dibujarHistoria(r) {
+    var cs = getComputedStyle(document.documentElement), cb = getComputedStyle(document.body);
+    function v(n, d) { return (cs.getPropertyValue(n) || cb.getPropertyValue(n) || '').trim() || d; }
+    var acc = v('--acc', v('--hi', '#9C7A55')), onacc = v('--onacc', '#fff'), bg = v('--bg', '#F3EEE8'), card = v('--card', '#fff'), ink = v('--ink', '#2B2522'), mut = v('--mut', '#8A817A'), line = v('--line', '#DDD5CC');
+    var tf = v('--tf', 'Georgia, serif'), bf = v('--bf', 'system-ui, sans-serif');
+    var listo = document.fonts && document.fonts.load ? Promise.all([document.fonts.load('600 60px ' + tf), document.fonts.load('500 30px ' + bf)]).catch(function () {}) : Promise.resolve();
+    return listo.then(function () {
+      var W = 1080, H = 1920, cv = document.createElement('canvas'); cv.width = W; cv.height = H; var c = cv.getContext('2d');
+      function rr(x, y, w, h, rad) { c.beginPath(); c.moveTo(x + rad, y); c.arcTo(x + w, y, x + w, y + h, rad); c.arcTo(x + w, y + h, x, y + h, rad); c.arcTo(x, y + h, x, y, rad); c.arcTo(x, y, x + w, y, rad); c.closePath(); }
+      function esp(t, x, y, ls) { if ('letterSpacing' in c) { c.letterSpacing = ls + 'px'; c.fillText(t, x, y); c.letterSpacing = '0px'; } else c.fillText(t, x, y); }
+      c.fillStyle = bg; c.fillRect(0, 0, W, H);
+      c.fillStyle = card; rr(54, 120, W - 108, H - 240, 44); c.fill();
+      c.fillStyle = ink; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+      c.font = '600 92px ' + tf; esp((HM_MESES[+r.mes.slice(5) - 1] + ' ' + r.mes.slice(0, 4)).toUpperCase(), W / 2, 300, 2);
+      c.fillStyle = mut; c.font = '500 30px ' + bf; esp('TURNOS DISPONIBLES', W / 2, 356, 6);
+      var x0 = 96, gw = W - 192, cw = gw / 7, y0 = 410, hh = 84, pie = 1660;
+      c.fillStyle = acc; c.fillRect(x0, y0, gw, hh);
+      c.fillStyle = onacc; c.font = '600 34px ' + bf; c.textBaseline = 'middle';
+      ['L', 'M', 'M', 'J', 'V', 'S', 'D'].forEach(function (l, i) { c.fillText(l, x0 + cw * i + cw / 2, y0 + hh / 2 + 2); });
+      var off = r.dias.length ? r.dias[0].u : 0, semanas = Math.ceil((off + r.dias.length) / 7), ch = (pie - y0 - hh) / semanas;
+      var max = r.dias.reduce(function (a, d) { return Math.max(a, d.s.length); }, 0), muchos = max > 10;
+      var fs = Math.min(34, (ch - 62) / Math.max(max, 1) * 0.86, cw / 3.7), lh = Math.min(fs * 1.18, (ch - 62) / Math.max(max, 1));
+      for (var k = 0; k < semanas * 7; k++) {
+        var cx = x0 + (k % 7) * cw, cy = y0 + hh + Math.floor(k / 7) * ch, d = r.dias[k - off];
+        c.strokeStyle = line; c.lineWidth = 2; c.strokeRect(cx, cy, cw, ch);
+        if (!d) continue;
+        c.fillStyle = mut; c.font = '500 40px ' + tf; c.textAlign = 'right'; c.textBaseline = 'top'; c.fillText(String(d.d), cx + cw - 12, cy + 10);
+        if (!d.s.length) continue;
+        var libres = d.s.filter(function (x) { return x[1]; }).length;
+        c.textAlign = 'center'; c.textBaseline = 'middle';
+        if (muchos) {
+          c.fillStyle = libres ? ink : mut; c.font = '600 34px ' + bf; c.fillText(libres ? String(libres) : '—', cx + cw / 2, cy + ch / 2 + 6);
+          c.font = '500 20px ' + bf; c.fillText(libres === 1 ? 'libre' : 'libres', cx + cw / 2, cy + ch / 2 + 38);
+        } else {
+          var top = cy + 62 + Math.max(0, (ch - 62 - lh * d.s.length) / 2 - 6);
+          d.s.forEach(function (x, j) {
+            var ty = top + lh * j + lh / 2; c.font = '500 ' + fs + 'px ' + bf; c.fillStyle = x[1] ? ink : mut; c.fillText(x[0], cx + cw / 2, ty);
+            if (!x[1]) { var tw = c.measureText(x[0]).width; c.strokeStyle = acc; c.lineWidth = Math.max(2, fs / 11); c.beginPath(); c.moveTo(cx + cw / 2 - tw / 2 - 4, ty); c.lineTo(cx + cw / 2 + tw / 2 + 4, ty); c.stroke(); }
+          });
+        }
+        if (!libres) { c.strokeStyle = acc; c.lineWidth = 5; c.beginPath(); c.moveTo(cx + 16, cy + 16); c.lineTo(cx + cw - 16, cy + ch - 16); c.moveTo(cx + cw - 16, cy + 16); c.lineTo(cx + 16, cy + ch - 16); c.stroke(); }
+      }
+      c.fillStyle = mut; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.font = '500 34px ' + bf;
+      esp(r.ig ? '@' + r.ig : (r.nombre || '').toLowerCase(), W / 2, 1738, 6);
+      return cv;
+    });
   }
   function guardarReglas() {
     var b = this, o = { accion: 'panel_ho_reglas' }; ['turno_anticipacion_horas', 'turno_dias_adelante', 'turno_intervalo_min', 'turno_cancelar_horas', 'hora_noche'].forEach(function (k) { var i = q('#ho-r-' + k); if (i) o[k] = i.value; });

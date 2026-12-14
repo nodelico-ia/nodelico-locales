@@ -339,7 +339,7 @@ function caClientePagina_() {
 // ── Panel: Grilla, Fijos y Caja (se agrega antes de </body>) ──
 function caPanelUi_(D, L, k) {
   const datos = { canchas: D.profes.map(p => ({ n: p.nombre, dep: p.dep || '' })), deportes: CA_DEPORTES, medios: CA_MEDIOS, dias: TU_DIAS,
-    paso: [15, 20, 30, 45, 60].indexOf(tuNum_(D.cfg.turno_intervalo_min)) >= 0 ? tuNum_(D.cfg.turno_intervalo_min) : 30,
+    paso: (function (p) { return 60 % p === 0 ? p : 30; })(typeof tuPaso_ === 'function' ? tuPaso_(D.cfg) : 30), // filas de la grilla (con 90 min o 2 h se dibuja cada 30)
     servicios: D.servicios.map(s => ({ n: s.nombre, dur: s.dur, profes: s.profes, precio: s.precio, dep: s.dep || '' })) };
   const css = `<style>
 .ca-sec{max-width:1100px}.ca-sec h2{font-size:15px;margin:4px 0 6px}.ca-sec p.ay{font-size:13px;color:var(--mut);margin-bottom:10px}
