@@ -596,10 +596,14 @@ function imPanelJs_() {
   var mesBar = $('.mes'), avisos = $('#avisos');
   tabs.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; var mio = b.dataset.t === 'interesados' || b.dataset.t === 'cartera'; mesBar.style.display = mio ? 'none' : ''; avisos.style.display = mio ? 'none' : ''; }, true);
   function usd(n) { return 'U$S ' + String(Math.round(n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+  var esperan = []; // si ya hay un pedido en camino, se espera a ese (antes se perdía el aviso y quedaba «Cargando…»)
   function traer(cb) {
-    if (cargando) return; cargando = true;
-    api({ accion: 'panel_im_todo' }).then(function (x) { cargando = false; if (!x.ok) { var s = $('#v-interesados'); if (s) s.innerHTML = '<div class="err">' + esc(x.error) + '</div>'; return; } M = x; if (cb) cb(); })
-      .catch(function () { cargando = false; });
+    if (cb) esperan.push(cb); if (cargando) return; cargando = true;
+    api({ accion: 'panel_im_todo' }).then(function (x) {
+      cargando = false; var L = esperan; esperan = [];
+      if (!x.ok) { var s = $('#v-interesados'); if (s) s.innerHTML = '<div class="err">' + esc(x.error) + '</div>'; return; }
+      M = x; L.forEach(function (f) { try { f(); } catch (e) { console.log(e); } });
+    }).catch(function () { cargando = false; esperan = []; });
   }
   function refrescarPagina() { if (M && M.pagina) try { fetch(M.pagina.split('?')[0].replace(/\/?$/, '/') + '_n/refrescar?l=' + encodeURIComponent((window.D && window.D.slug) || ''), { mode: 'no-cors' }); } catch (e) {} }
   function kpis(tipo) {
@@ -619,7 +623,7 @@ function imPanelJs_() {
   X.imProp = function (id) { return M ? prop(id) || null : null; };
   X.imPersona = function (id) { return M ? pers(id) || null : null; };
   X.imInteresados = function (id) { return M ? M.interesados.filter(function (i) { return i.prop === id; }) : []; };
-  X.imTraer = function (cb) { cargando = false; traer(function () { if (cb) cb(); else repintar(); }); };
+  X.imTraer = function (cb) { traer(function () { if (cb) cb(); else repintar(); }); };
   X.im = { editar: function (id) { editar(id ? prop(id) : null); }, fotos: function (id) { fotos(prop(id)); }, informe: function (id) { informe(id); }, cruce: function (id) { cruce(prop(id)); },
     abrir: function (id) { abrir(id); }, tagEst: function (e) { return tagEst(e); }, pagina: function () { return M ? M.pagina : ''; } };
   function repintar() {
