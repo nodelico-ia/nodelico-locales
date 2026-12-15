@@ -381,7 +381,7 @@ function aqPanelResto_(accion, b, T, ss, D, L, hoy) {
   if (accion === 'panel_aq_prop') { // estado y publicar desde el panel
     const p = aqProps_(ss).find(x => x.id === String(b.id || '')); if (!p) return { ok: false, error: 'No encontramos esa propiedad.' };
     const o = { ID: p.id };
-    if (b.estado !== undefined) { if (['Disponible', 'Reservada', 'Alquilada', 'No disponible'].indexOf(String(b.estado)) < 0) return { ok: false, error: 'Estado no válido.' }; o.Estado = String(b.estado); }
+    if (b.estado !== undefined) { if (['Disponible', 'Reservada', 'Alquilada', 'Vendida', 'No disponible'].indexOf(String(b.estado)) < 0) return { ok: false, error: 'Estado no válido.' }; o.Estado = String(b.estado); }
     if (b.publicar !== undefined) o.Publicar = !!b.publicar;
     if (b.pedido !== undefined) o['Alquiler pedido'] = aqPlata_(b.pedido) || '';
     nlActualizar_(ss, 'Propiedades', 'ID', o, false);
@@ -698,6 +698,8 @@ function aqHtmlPanel_(D, L) {
   const base = L.pub ? nlLinkLocal_(L.pub, L.slug, '') : '';
   const datos = { slug: L.slug, api: L.api, k, nombre: cfg.nombre_local || '', pagina: base, agenda: (L.panel || '') + '?l=' + L.slug + '&k=' + k + '&vista=panel', temas: AQ_TEMAS, ajustes: AQ_AJUSTES,
     duenio: aqEsDuenio_(D, L.slug) && typeof dnPanelExtra_ === 'function' };
+  // Inmobiliaria con parte comercial (Inmobiliaria.gs): también abre la ficha de cada propiedad (AlquileresDuenio.gs).
+  datos.im = !datos.duenio && typeof imPanelExtra_ === 'function' && !/^no$/i.test(String(cfg.im_comercial || '').trim());
   // Propietario: panel simple con 4 pestañas (Propiedades, Cobros, Contratos, Reclamos) y ficha por propiedad (AlquileresDuenio.gs).
   const tabs = datos.duenio ? [['props', 'Propiedades'], ['cobros', 'Cobros'], ['contratos', 'Contratos'], ['reclamos', 'Reclamos']]
     : [['cobros', 'Cobros'], ['contratos', 'Contratos'], ['props', 'Propiedades'], ['reclamos', 'Reclamos'], ['servs', 'Servicios'], ['liq', 'Liquidaciones']];
@@ -749,7 +751,7 @@ body{background:#EFEDE7}
 <div class="kpis" id="kpis"></div><div id="avisos"></div>
 <section id="v-cobros"><div class="vacio">Cargando…</div></section><section id="v-contratos" hidden></section><section id="v-props" hidden></section><section id="v-reclamos" hidden></section><section id="v-servs" hidden></section><section id="v-liq" hidden></section></div>
 <div class="hoja" id="hoja"><div class="in"><button class="cerrar noimp" aria-label="Cerrar" data-cerrar>×</button><div id="hoja-c"></div></div></div>
-<script>var D=${tuJ_(datos)};(${aqPanelJs_.toString()})();</script>${typeof apPanelExtra_ === 'function' ? apPanelExtra_(D, L) : ''}${datos.duenio ? dnPanelExtra_(D, L) : ''}${!datos.duenio && typeof imPanelExtra_ === 'function' && !/^no$/i.test(String(cfg.im_comercial || '').trim()) ? imPanelExtra_(D, L) : ''}</body></html>`;
+<script>var D=${tuJ_(datos)};(${aqPanelJs_.toString()})();</script>${typeof apPanelExtra_ === 'function' ? apPanelExtra_(D, L) : ''}${datos.im ? imPanelExtra_(D, L) : ''}${(datos.duenio || datos.im) && typeof dnPanelExtra_ === 'function' ? dnPanelExtra_(D, L) : ''}</body></html>`;
 }
 
 function aqPanelJs_() {
@@ -1004,22 +1006,32 @@ function aqPanelJs_() {
     };
   }
   function props() {
-    if (AQX.pintarFicha && AQX.pintarFicha()) return; // propietario con una propiedad abierta: se ve su ficha
-    var P = R.props;
-    var DU = R.cfg.duenio, FI = DU && !!AQX.ficha;
-    $('#v-props').innerHTML = '<div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-bottom:10px">' + (FI ? '' : '<button class="btn chico sec" id="b-gasto">+ Gasto de una propiedad</button>') + '<button class="btn chico" id="b-prop">+ Propiedad</button></div><div class="tabla"><div class="f prp h"><span>Propiedad</span><span>Estado</span><span class="c3">Propietario</span><span class="c4">Alquiler pedido</span><span></span></div>' + (P.length ? P.map(function (p) {
-      return '<div class="f prp' + (FI ? ' abre" data-fi="' + esc(p.id) + '"' : '"') + '><div><b>' + esc(p.dir) + '</b><small>' + esc([p.tipo, p.amb ? p.amb + ' amb.' : '', p.zona].filter(Boolean).join(' · ')) + '</small></div>' +
-        '<div><select data-est="' + esc(p.id) + '" style="padding:6px 8px;font-size:13px">' + ['Disponible', 'Reservada', 'Alquilada', 'No disponible'].map(function (e) { return '<option' + (e === p.estado ? ' selected' : '') + '>' + e + '</option>'; }).join('') + '</select></div>' +
-        '<div class="c3">' + esc(p.duenio || '—') + '</div><div class="c4">' + (p.pedido ? plata(p.pedido) : '—') + (DU ? '' : '<small>' + (p.publicar ? 'Se ve en la página' : 'No se publica') + '</small>') + '</div>' +
-        '<div class="ac">' + (FI ? '<button class="pri" data-fb="' + esc(p.id) + '">Abrir ›</button>' : '') + (DU ? '' : '<button data-pub="' + esc(p.id) + '">' + (p.publicar ? 'Ocultar' : 'Publicar') + '</button>') + (p.waD && !FI ? '<a target="_blank" rel="noopener" href="' + wa(p.waD) + '">Dueño</a>' : '') + '</div></div>';
-    }).join('') : '<div class="vacio">Todavía no hay propiedades. Tocá «+ Propiedad» para cargar la primera.</div>') + '</div>' +
-      (R.gastos.length && !FI ? '<h4 style="margin:18px 0 8px;font-size:13px;color:var(--mut);text-transform:uppercase;letter-spacing:.08em">Gastos de ' + esc(R.mesTxt) + '</h4><div class="tabla">' + R.gastos.map(function (g) { return '<div class="f prp"><div><b>' + esc(g.concepto) + '</b><small>' + esc(g.fecha) + '</small></div><div>' + plata(g.monto) + '</div><div class="c3">' + esc(g.paga) + '</div><div class="c4">' + (g.liq ? 'Liquidado' : '') + '</div><div></div></div>'; }).join('') + '</div>' : '');
-    document.querySelectorAll('[data-est]').forEach(function (s) { s.onchange = function () { api({ accion: 'panel_aq_prop', id: s.dataset.est, estado: s.value }).then(cargar); }; });
-    document.querySelectorAll('[data-pub]').forEach(function (b) { b.onclick = function () { var p = P.filter(function (x) { return x.id === b.dataset.pub; })[0]; api({ accion: 'panel_aq_prop', id: p.id, publicar: !p.publicar }).then(cargar); }; });
+    if (AQX.pintarFicha && AQX.pintarFicha()) return; // con una propiedad abierta se ve su ficha
+    var DU = R.cfg.duenio, FI = !!AQX.ficha;
+    // Inmobiliaria: cada propiedad trae su operación (alquiler / venta) de la cartera (Inmobiliaria.gs) y se puede filtrar.
+    var IMC = !DU && !!AQX.imProp, opDe = function (p) { var m = IMC && AQX.imProp(p.id); return m ? m.op : 'Alquiler'; };
+    var esV = function (p) { return /venta/i.test(opDe(p)); }, esA = function (p) { return /alquiler|temporario/i.test(opDe(p)); };
+    var fOp = IMC ? (AQX.fOp || 'todas') : 'todas';
+    var P = R.props.filter(function (p) { return fOp === 'todas' || (fOp === 'venta' ? esV(p) : esA(p)); });
+    var estados = function (p) { var L = ['Disponible', 'Reservada'].concat(esA(p) ? ['Alquilada'] : [], IMC && esV(p) ? ['Vendida'] : [], ['No disponible']); if (L.indexOf(p.estado) < 0) L.push(p.estado); return L; };
+    var opTag = function (p) { if (!IMC) return ''; var o = opDe(p); return '<span class="op-tag ' + (esV(p) && esA(p) ? 'op-av' : esV(p) ? 'op-v' : 'op-a') + '">' + esc(o) + '</span> '; };
+    var precio = function (p) { var m = IMC && AQX.imProp(p.id); return m ? esc(m.precioTxt) : p.pedido ? plata(p.pedido) : '—'; };
+    var filtros = IMC ? '<div class="filtros" style="margin:0">' + [['todas', 'Todas', R.props.length], ['alquiler', 'En alquiler', R.props.filter(esA).length], ['venta', 'En venta', R.props.filter(esV).length]].map(function (f) {
+      return '<button data-fop="' + f[0] + '" class="' + (fOp === f[0] ? 'on' : '') + '">' + f[1] + ' · ' + f[2] + '</button>'; }).join('') + '</div>' : '<span></span>';
+    $('#v-props').innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">' + filtros + '<div style="display:flex;gap:8px;flex-wrap:wrap">' + (FI && DU ? '' : '<button class="btn chico sec" id="b-gasto">+ Gasto de una propiedad</button>') + '<button class="btn chico" id="b-prop">+ Propiedad</button></div></div><div class="tabla"><div class="f prp h"><span>Propiedad</span><span>Estado</span><span class="c3">Propietario</span><span class="c4">' + (IMC ? 'Precio' : 'Alquiler pedido') + '</span><span></span></div>' + (P.length ? P.map(function (p) {
+      return '<div class="f prp' + (FI ? ' abre" data-fi="' + esc(p.id) + '"' : '"') + '><div><b>' + opTag(p) + esc(p.dir) + '</b><small>' + esc([IMC ? p.id : '', p.tipo, p.amb ? p.amb + ' amb.' : '', p.zona].filter(Boolean).join(' · ')) + '</small></div>' +
+        '<div><select data-est="' + esc(p.id) + '" style="padding:6px 8px;font-size:13px">' + estados(p).map(function (e) { return '<option' + (e === p.estado ? ' selected' : '') + '>' + esc(e) + '</option>'; }).join('') + '</select></div>' +
+        '<div class="c3">' + esc(p.duenio || '—') + '</div><div class="c4">' + precio(p) + (DU ? '' : '<small>' + (p.publicar ? 'Se ve en la página' : 'No se publica') + '</small>') + '</div>' +
+        '<div class="ac">' + (FI ? '<button class="pri" data-fb="' + esc(p.id) + '">' + (DU ? 'Abrir ›' : 'Ver ficha ›') + '</button>' : '') + (DU ? '' : '<button data-pub="' + esc(p.id) + '">' + (p.publicar ? 'Ocultar' : 'Publicar') + '</button>') + (p.waD && !FI ? '<a target="_blank" rel="noopener" href="' + wa(p.waD) + '">Dueño</a>' : '') + '</div></div>';
+    }).join('') : '<div class="vacio">' + (R.props.length ? 'No hay propiedades ' + (fOp === 'venta' ? 'en venta.' : 'en alquiler.') : 'Todavía no hay propiedades. Tocá «+ Propiedad» para cargar la primera.') + '</div>') + '</div>' +
+      (R.gastos.length && !(FI && DU) ? '<h4 style="margin:18px 0 8px;font-size:13px;color:var(--mut);text-transform:uppercase;letter-spacing:.08em">Gastos de ' + esc(R.mesTxt) + '</h4><div class="tabla">' + R.gastos.map(function (g) { return '<div class="f prp"><div><b>' + esc(g.concepto) + '</b><small>' + esc(g.fecha) + '</small></div><div>' + plata(g.monto) + '</div><div class="c3">' + esc(g.paga) + '</div><div class="c4">' + (g.liq ? 'Liquidado' : '') + '</div><div></div></div>'; }).join('') + '</div>' : '');
+    document.querySelectorAll('[data-est]').forEach(function (s) { s.onchange = function () { api({ accion: 'panel_aq_prop', id: s.dataset.est, estado: s.value }).then(function () { cargar(); if (AQX.imTraer) AQX.imTraer(); }); }; });
+    document.querySelectorAll('[data-pub]').forEach(function (b) { b.onclick = function () { var p = P.filter(function (x) { return x.id === b.dataset.pub; })[0]; api({ accion: 'panel_aq_prop', id: p.id, publicar: !p.publicar }).then(function () { cargar(); if (AQX.imTraer) AQX.imTraer(); }); }; });
+    document.querySelectorAll('[data-fop]').forEach(function (b) { b.onclick = function () { AQX.fOp = b.dataset.fop; props(); }; });
     if ($('#b-gasto')) $('#b-gasto').onclick = function () { if (!R.props.length) return nuevaProp(); gasto(); };
-    $('#b-prop').onclick = nuevaProp;
-    // Ficha: se abre tocando la fila (menos el selector de estado) o «Abrir».
-    document.querySelectorAll('[data-fi]').forEach(function (f) { f.onclick = function (e) { if (e.target.closest('select,a')) return; AQX.ficha(f.dataset.fi); }; });
+    $('#b-prop').onclick = IMC && AQX.im ? function () { AQX.im.editar(null); } : nuevaProp;
+    // Ficha: se abre tocando la fila (menos el selector de estado y los botones) o «Abrir».
+    document.querySelectorAll('[data-fi]').forEach(function (f) { f.onclick = function (e) { if (e.target.closest('select,a,[data-pub]')) return; AQX.ficha(f.dataset.fi); }; });
   }
   function gasto(propId) {
     hoja('<h3>Gasto de una propiedad</h3><div class="sub">Se descuenta en la liquidación del propietario si lo paga él.</div>' +
