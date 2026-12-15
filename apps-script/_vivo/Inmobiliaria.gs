@@ -140,6 +140,9 @@ function imManejar_(accion, b, T, ss, D, L, lock) {
   if (accion === 'panel_im_todo') return imTodo_(T, ss, D, L);
   if (accion === 'panel_im_informe') return imInforme_(b, T, ss, D, L);
   if (accion === 'panel_im_foto') return lock(() => imFoto_(b, T, ss));
+  // Ficha completa de la propiedad (AlquileresDuenio.gs), igual que la del propietario. La ficha y las partes de video van sin candado.
+  const fi = accion.match(/^panel_im_(ficha|ev_foto|ev_iniciar|ev_parte|ev_ver|ev_quitar|ev_pagina)$/);
+  if (fi && typeof dnPanel_ === 'function') { const a = 'panel_aq_' + fi[1]; return /^(ficha|ev_parte|ev_ver)$/.test(fi[1]) ? dnPanel_(a, b, T, ss, D, L) : lock(() => dnPanel_(a, b, T, ss, D, L)); }
   return lock(() => imPanelGuardar_(accion, b, T, ss, D, L));
 }
 
@@ -423,7 +426,7 @@ const IM_CSS_PAGINA = `.im-fil{display:flex;flex-wrap:wrap;gap:8px;align-items:c
 .im-pz{font-size:26px;font-weight:700;letter-spacing:-.3px}.im-pz small{display:block;font-size:13.5px;font-weight:500;color:var(--mut);letter-spacing:0}
 .im-gr{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin:18px 0}.im-gr div{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 .im-gr small{display:block;color:var(--mut);font-size:11.5px;text-transform:uppercase;letter-spacing:.08em;font-weight:600}.im-gr b{font-size:16px}
-.im-tx{font-size:15px;line-height:1.6;color:var(--ink2);white-space:pre-line}.im-h{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);margin:24px 0 8px;font-weight:600}
+.im-tx{font-size:15px;line-height:1.6;color:var(--ink2);white-space:pre-line}.im-vid{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:14px;background:#0E1417}.im-h{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);margin:24px 0 8px;font-weight:600}
 .im-map{width:100%;height:240px;border:0;border-radius:14px;background:#E4E8E6}
 .im-lado{position:sticky;top:70px;background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:8px}
 .im-lado .btn{width:100%}.im-ok{background:var(--acc2);color:var(--acc);border-radius:12px;padding:14px;font-size:14px}
@@ -440,6 +443,12 @@ function imPaginaJs_() {
   function usd(n) { return 'U$S ' + String(Math.round(n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
   function venta(p) { return /venta/i.test(p.op); }
   function alq(p) { return /alquiler|temporario/i.test(p.op); }
+  // Video de la propiedad dentro de la ficha: Drive (subido desde el panel) o YouTube; Instagram y otros quedan como link.
+  function embed(u) {
+    var m = String(u || '').match(/drive\.google\.com\/file\/d\/([A-Za-z0-9_-]{20,})/); if (m) return 'https://drive.google.com/file/d/' + m[1] + '/preview';
+    m = String(u || '').match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/); if (m) return 'https://www.youtube-nocookie.com/embed/' + m[1];
+    return '';
+  }
   function titulo(p) { return (p.tipo || 'Propiedad') + (p.amb ? ' · ' + p.amb + (p.amb === 1 ? ' ambiente' : ' ambientes') : ''); }
   function precio(p, corto) {
     var v = venta(p) && p.venta ? (p.moneda === 'ARS' ? plata(p.venta) : usd(p.venta)) : '', a = alq(p) && p.precio ? plata(p.precio) + (corto ? ' /mes' : ' por mes') : '';
@@ -489,7 +498,7 @@ function imPaginaJs_() {
       (p.desc ? '<div class="im-h">Descripción</div><div class="im-tx">' + esc(p.desc) + '</div>' : '') +
       (p.amen ? '<div class="im-h">Amenities</div><div class="im-tx">' + esc(p.amen) + '</div>' : '') +
       (p.req && alq(p) ? '<div class="im-h">Requisitos para alquilar</div><div class="im-tx">' + esc(p.req) + '</div>' : '') +
-      (p.video ? '<div class="im-h">Video</div><a class="btn sec" target="_blank" rel="noopener" href="' + esc(p.video) + '">Ver el video de la propiedad</a>' : '') +
+      (p.video ? '<div class="im-h">Video</div>' + (embed(p.video) ? '<iframe class="im-vid" src="' + esc(embed(p.video)) + '" allow="autoplay; fullscreen; encrypted-media" allowfullscreen loading="lazy"></iframe>' : '<a class="btn sec" target="_blank" rel="noopener" href="' + esc(p.video) + '">Ver el video de la propiedad</a>') : '') +
       (p.zona ? '<div class="im-h">Zona</div><iframe class="im-map" loading="lazy" referrerpolicy="no-referrer" src="https://maps.google.com/maps?q=' + encodeURIComponent(p.zona + ', ' + M.ciudad) + '&z=14&output=embed"></iframe><div class="st" style="font-size:12.5px;margin-top:6px">La dirección exacta te la pasamos al coordinar la visita.</div>' : '') +
       '</div><div class="im-lado"><b style="font-size:15px">¿Te interesa?</b><div class="st" style="margin:0;font-size:13px">Escribinos o dejanos tus datos y coordinamos la visita.</div><div class="im-btns" style="display:flex;flex-direction:column;gap:8px">' + btns + '</div><div id="im-form"></div></div></div>' +
       '<div class="im-barra">' + btns + '</div>';
@@ -562,7 +571,8 @@ const IM_CSS_PANEL = `.im-k{display:grid;grid-template-columns:repeat(4,minmax(0
 .im-chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.im-chips span{font-size:11.5px;background:#F1F0EB;border-radius:99px;padding:2px 8px;color:var(--ink2)}.im-chips span.vis{background:var(--acc2);color:var(--acc);font-weight:600}.im-chips span.seg{background:var(--warn2);color:var(--warn);font-weight:600}
 .im-d{text-align:right;display:flex;flex-direction:column;gap:6px;align-items:flex-end}
 .im-car{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}.im-c{background:var(--paper);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
-.im-c .ft{aspect-ratio:16/10;background:#E4E8E6 center/cover;position:relative}.im-c .ft .tag{position:absolute;left:10px;top:10px}.im-c .ft .op{position:absolute;right:10px;top:10px;background:rgba(23,37,43,.82);color:#fff;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;padding:4px 8px;border-radius:99px}
+.im-c .ft{aspect-ratio:16/10;background:#E4E8E6 center/cover;position:relative}.im-c .ft .tag{position:absolute;left:10px;top:10px}.im-c .ft .op{position:absolute;right:10px;top:10px;background:rgba(23,37,43,.82);color:#fff;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;padding:4px 8px;border-radius:99px}.im-c .ft .op.v{background:rgba(138,75,18,.92)}.im-c .ft .op.a{background:rgba(44,74,107,.92)}.im-c .ft{cursor:pointer}.im-c .cu b.ab{cursor:pointer}.im-c .cu b.ab:hover{text-decoration:underline}
+.kp.fil{cursor:pointer}.kp.fil.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
 .im-c .cu{padding:12px 14px 14px;display:flex;flex-direction:column;gap:4px;flex:1}.im-c .cu b{font-size:15px}.im-c .cu small{color:var(--mut);font-size:12.5px}
 .im-c .st2{display:flex;gap:10px;font-size:12.5px;color:var(--ink2);margin-top:4px}.im-c .ac{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.im-c .ac button,.im-c .ac a{font-size:12.5px;font-weight:600;border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 10px}
 .im-c .ac .pri{background:var(--acc);color:#fff;border-color:var(--acc)}
@@ -586,10 +596,14 @@ function imPanelJs_() {
   var mesBar = $('.mes'), avisos = $('#avisos');
   tabs.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; var mio = b.dataset.t === 'interesados' || b.dataset.t === 'cartera'; mesBar.style.display = mio ? 'none' : ''; avisos.style.display = mio ? 'none' : ''; }, true);
   function usd(n) { return 'U$S ' + String(Math.round(n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+  var esperan = []; // si ya hay un pedido en camino, se espera a ese (antes se perdía el aviso y quedaba «Cargando…»)
   function traer(cb) {
-    if (cargando) return; cargando = true;
-    api({ accion: 'panel_im_todo' }).then(function (x) { cargando = false; if (!x.ok) { var s = $('#v-interesados'); if (s) s.innerHTML = '<div class="err">' + esc(x.error) + '</div>'; return; } M = x; if (cb) cb(); })
-      .catch(function () { cargando = false; });
+    if (cb) esperan.push(cb); if (cargando) return; cargando = true;
+    api({ accion: 'panel_im_todo' }).then(function (x) {
+      cargando = false; var L = esperan; esperan = [];
+      if (!x.ok) { var s = $('#v-interesados'); if (s) s.innerHTML = '<div class="err">' + esc(x.error) + '</div>'; return; }
+      M = x; L.forEach(function (f) { try { f(); } catch (e) { console.log(e); } });
+    }).catch(function () { cargando = false; esperan = []; });
   }
   function refrescarPagina() { if (M && M.pagina) try { fetch(M.pagina.split('?')[0].replace(/\/?$/, '/') + '_n/refrescar?l=' + encodeURIComponent((window.D && window.D.slug) || ''), { mode: 'no-cors' }); } catch (e) {} }
   function kpis(tipo) {
@@ -597,13 +611,28 @@ function imPanelJs_() {
     $('#kpis').innerHTML = (tipo === 'i' ? '<div class="kp"><small>Consultas nuevas (7 días)</small><b>' + K.nuevos + '</b><em>' + K.activos + ' interesados activos</em></div>' +
       '<div class="kp"><small>Visitas agendadas</small><b>' + K.visitas + '</b><em>&nbsp;</em></div><div class="kp' + (K.ofertas ? ' ok' : '') + '"><small>Ofertas</small><b>' + K.ofertas + '</b><em>&nbsp;</em></div>' +
       '<div class="kp' + (K.seguir ? ' bad' : '') + '"><small>Seguimientos para hoy</small><b>' + K.seguir + '</b><em>&nbsp;</em></div>'
-      : '<div class="kp"><small>Publicadas</small><b>' + K.publicadas + '</b><em>se ven en la página</em></div><div class="kp"><small>En venta</small><b>' + K.venta + '</b><em>&nbsp;</em></div>' +
-      '<div class="kp"><small>En alquiler</small><b>' + K.alquiler + '</b><em>&nbsp;</em></div><div class="kp"><small>Interesados activos</small><b>' + K.activos + '</b><em>&nbsp;</em></div>');
+      : '<div class="kp"><small>Publicadas</small><b>' + K.publicadas + '</b><em>se ven en la página</em></div><div class="kp"><small>En venta</small><b>' + K.venta + '</b><em>disponibles o reservadas</em></div>' +
+      '<div class="kp"><small>En alquiler</small><b>' + K.alquiler + '</b><em>disponibles o reservadas</em></div><div class="kp"><small>Interesados activos</small><b>' + K.activos + '</b><em>&nbsp;</em></div>');
   }
   function tagEst(e) { return '<span class="tag ' + ({ 'Nuevo': 'warn', 'Calificado': 'acc', 'Visita agendada': 'acc', 'Visitó': '', 'Oferta': 'ok', 'Cerrado': 'ok', 'Perdido': '' }[e] || '') + '">' + esc(e) + '</span>'; }
   function prop(id) { return M.props.filter(function (p) { return p.id === id; })[0]; }
   function pers(id) { return M.interesados.filter(function (p) { return p.id === id; })[0]; }
   function nombre1(n) { return String(n || '').split(' ')[0] || ''; }
+  // Para la ficha de cada propiedad (AlquileresDuenio.gs) y la lista de Propiedades (Alquileres.gs).
+  var fOpC = 'todas';
+  X.imProp = function (id) { return M ? prop(id) || null : null; };
+  X.imPersona = function (id) { return M ? pers(id) || null : null; };
+  X.imInteresados = function (id) { return M ? M.interesados.filter(function (i) { return i.prop === id; }) : []; };
+  X.imTraer = function (cb) { traer(function () { if (cb) cb(); else repintar(); }); };
+  X.im = { editar: function (id) { editar(id ? prop(id) : null); }, fotos: function (id) { fotos(prop(id)); }, informe: function (id) { informe(id); }, cruce: function (id) { cruce(prop(id)); },
+    abrir: function (id) { abrir(id); }, tagEst: function (e) { return tagEst(e); }, pagina: function () { return M ? M.pagina : ''; } };
+  function repintar() {
+    if (X.fichaAbierta && X.fichaAbierta()) return X.mostrar();
+    var t = $('#tabs button.on'); t = t && t.dataset.t;
+    if (t === 'cartera' || t === 'interesados') X.tabs[t](); else if (t === 'props') X.mostrar();
+  }
+  var irViejo = X.ir; X.ir = function (t) { var mio = t === 'interesados' || t === 'cartera'; mesBar.style.display = mio ? 'none' : ''; avisos.style.display = mio ? 'none' : ''; if (mio && X.cerrarFicha) X.cerrarFicha(); irViejo(t); };
+  setTimeout(function () { traer(function () { var t = $('#tabs button.on'); if (t && t.dataset.t === 'props') X.mostrar(); }); }, 300);
   // ── Interesados ──
   X.tabs.interesados = function () {
     var el = $('#v-interesados'); mesBar.style.display = 'none'; avisos.style.display = 'none';
@@ -639,7 +668,7 @@ function imPanelJs_() {
     var tOp = i.link ? tSaludo + '¿Qué te pareció la visita' + (p ? ' a ' + p.titulo + ' en ' + p.zona : '') + '? Si nos dejás tu opinión acá nos ayuda un montón (son 20 segundos): ' + i.link : '';
     var mails = i.coincide.map(prop).filter(Boolean);
     hoja('<h3>' + esc(i.nombre || '+' + i.wa) + '</h3><div class="sub">' + esc(i.origen) + ' · desde ' + esc(i.fecha) + (i.wa ? ' · +' + esc(i.wa) : '') + '</div>' +
-      (p ? '<div class="it" style="display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:10px"><div style="width:54px;height:54px;border-radius:8px;background:#E4E8E6 url(\'' + esc(p.fotos[0] || '') + '\') center/cover;flex:0 0 54px"></div><div><b>' + esc(p.id + ' · ' + p.titulo) + '</b><div style="color:var(--mut);font-size:12.5px">' + esc(p.zona + ' · ' + p.precioTxt) + '</div></div></div>' : '') +
+      (p ? '<div class="it" style="display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:10px"><div style="width:54px;height:54px;border-radius:8px;background:#E4E8E6 url(\'' + esc(p.fotos[0] || '') + '\') center/cover;flex:0 0 54px"></div><div><b>' + esc(p.id + ' · ' + p.titulo) + '</b><div style="color:var(--mut);font-size:12.5px">' + esc(p.zona + ' · ' + p.precioTxt) + '</div></div><button class="btn chico sec" id="ie-fi" style="margin-left:auto">Ver ficha</button></div>' : '') +
       (i.visita ? '<div class="aviso" style="background:var(--acc2);color:var(--acc)">Visita agendada: ' + esc(i.visita.f + ' ' + i.visita.h) + (i.visita.quien ? ' con ' + esc(i.visita.quien) : '') + '</div>' : '') +
       (i.opinion ? '<div class="aviso" style="background:#F7F6F2;color:var(--ink2)"><span><b>' + '★'.repeat(i.puntaje) + ' ' + esc(i.interes) + '</b><br>' + esc(i.opinion) + '</span></div>' : '') +
       '<div class="im-2"><div class="campo"><span>Estado</span><select id="ie-e">' + M.estados.map(function (e) { return '<option' + (e === i.estado ? ' selected' : '') + '>' + esc(e) + '</option>'; }).join('') + '</select></div>' +
@@ -665,6 +694,7 @@ function imPanelJs_() {
       api({ accion: 'panel_im_estado', id: i.id, estado: $('#ie-e').value, seg: $('#ie-s').value, nota: $('#ie-n').value, op: $('#ie-op').value, zona: $('#ie-z').value, pres: $('#ie-p').value }).then(function (x) {
         b.disabled = false; if (!x.ok) { $('#ie-err').textContent = x.error; return; } cerrar(); traer(X.tabs.interesados); });
     };
+    if ($('#ie-fi')) $('#ie-fi').onclick = function () { cerrar(); X.ficha(p.id, 'resumen', X.fichaAbierta && X.fichaAbierta() ? 'props' : 'interesados'); };
     if ($('#ie-op2')) $('#ie-op2').addEventListener('click', function () { api({ accion: 'panel_im_avisado', id: i.id, que: 'opinion' }); });
     document.querySelectorAll('[data-of]').forEach(function (a) { a.addEventListener('click', function () { a.textContent = 'Ofrecida ✓'; api({ accion: 'panel_im_avisado', id: i.id, prop: a.dataset.of }); }); });
     $('#ie-del').onclick = function () { if (!confirm('¿Borrar los datos de ' + (i.nombre || 'esta persona') + '? No se puede deshacer.')) return; api({ accion: 'panel_im_borrar', id: i.id }).then(function () { cerrar(); traer(X.tabs.interesados); }); };
@@ -687,17 +717,25 @@ function imPanelJs_() {
     var el = $('#v-cartera'); mesBar.style.display = 'none'; avisos.style.display = 'none';
     if (!M) { el.innerHTML = '<div class="vacio">Cargando…</div>'; traer(X.tabs.cartera); return; }
     kpis('c');
-    var h = '<div class="cab" style="margin-bottom:10px"><div class="st" style="margin:0;color:var(--mut);font-size:13.5px">Lo que publicás se ve en <a href="' + esc(M.pagina) + '" target="_blank" rel="noopener" style="text-decoration:underline">tu página</a>, cada una con su ficha para mandar por WhatsApp o Instagram.</div><button class="btn chico" id="im-np">+ Propiedad</button></div>';
-    h += '<div class="im-car">' + M.props.map(function (p) {
+    var esV = function (p) { return /venta/i.test(p.op); }, esA = function (p) { return /alquiler|temporario/i.test(p.op); };
+    var LP = M.props.filter(function (p) { return fOpC === 'todas' || (fOpC === 'venta' ? esV(p) : esA(p)); });
+    var h = '<div class="cab" style="margin-bottom:10px"><div class="filtros" style="margin:0">' + [['todas', 'Todas', M.props.length], ['alquiler', 'En alquiler', M.props.filter(esA).length], ['venta', 'En venta', M.props.filter(esV).length]].map(function (f) {
+      return '<button data-fop="' + f[0] + '" class="' + (fOpC === f[0] ? 'on' : '') + '">' + f[1] + ' · ' + f[2] + '</button>'; }).join('') + '</div><button class="btn chico" id="im-np">+ Propiedad</button></div>' +
+      '<div class="st" style="margin:0 0 12px;color:var(--mut);font-size:13.5px">Tocá una propiedad para ver su ficha completa. Lo que publicás se ve en <a href="' + esc(M.pagina) + '" target="_blank" rel="noopener" style="text-decoration:underline">tu página</a>, cada una con su link para mandar por WhatsApp o Instagram.</div>';
+    h += '<div class="im-car">' + (LP.length ? LP.map(function (p) {
       var vis = p.publicar && /Disponible|Reservada/.test(p.estado);
-      return '<div class="im-c"><div class="ft"' + (p.fotos[0] ? ' style="background-image:url(\'' + esc(p.fotos[0]) + '\')"' : '') + '><span class="tag ' + (p.estado === 'Disponible' ? 'ok' : p.estado === 'Reservada' ? 'warn' : '') + '">' + esc(p.estado) + '</span><span class="op">' + esc(p.op) + '</span></div>' +
-        '<div class="cu"><b>' + esc(p.id + ' · ' + p.titulo) + '</b><small>' + esc(p.dir + (p.zona ? ' · ' + p.zona : '')) + '</small><div style="font-weight:700;margin-top:2px">' + esc(p.precioTxt) + '</div>' +
-        '<div class="st2"><span>' + p.consultas + ' consultas</span><span>' + p.visitas + ' visitas</span><span>' + (vis ? 'Publicada' : 'No se ve en la página') + '</span></div>' +
-        '<div class="ac"><button data-ed="' + esc(p.id) + '">Editar</button><button data-fo="' + esc(p.id) + '">Fotos (' + p.fotos.length + ')</button>' + (vis ? '<button data-sh="' + esc(p.id) + '">Copiar link</button>' : '') +
+      return '<div class="im-c"><div class="ft" data-fi="' + esc(p.id) + '"' + (p.fotos[0] ? ' style="background-image:url(\'' + esc(p.fotos[0]) + '\')"' : '') + '><span class="tag ' + (p.estado === 'Disponible' ? 'ok' : p.estado === 'Reservada' ? 'warn' : '') + '">' + esc(p.estado) + '</span><span class="op ' + (esV(p) && !esA(p) ? 'v' : esA(p) && !esV(p) ? 'a' : '') + '">' + esc(p.op) + '</span></div>' +
+        '<div class="cu"><b class="ab" data-fi="' + esc(p.id) + '">' + esc(p.id + ' · ' + p.titulo) + '</b><small>' + esc(p.dir + (p.zona ? ' · ' + p.zona : '')) + '</small><div style="font-weight:700;margin-top:2px">' + esc(p.precioTxt) + '</div>' +
+        '<div class="st2"><span>' + p.consultas + (p.consultas === 1 ? ' consulta' : ' consultas') + '</span><span>' + p.visitas + (p.visitas === 1 ? ' visita' : ' visitas') + '</span><span>' + (vis ? 'Publicada' : 'No se ve en la página') + '</span></div>' +
+        '<div class="ac"><button class="pri" data-fi="' + esc(p.id) + '">Ver ficha</button><button data-ed="' + esc(p.id) + '">Editar</button><button data-fo="' + esc(p.id) + '">Fotos (' + p.fotos.length + ')</button>' + (vis ? '<button data-sh="' + esc(p.id) + '">Copiar link</button>' : '') +
         '<button data-in="' + esc(p.id) + '">Informe al dueño</button>' + (p.interesados.length ? '<button class="pri" data-cr="' + esc(p.id) + '">' + p.interesados.length + (p.interesados.length === 1 ? ' interesado busca esto' : ' interesados buscan esto') + '</button>' : '') + '</div></div></div>';
-    }).join('') + '</div>';
+    }).join('') : '<div class="tabla" style="grid-column:1/-1"><div class="vacio">No hay propiedades ' + (fOpC === 'venta' ? 'en venta.' : 'en alquiler.') + '</div></div>') + '</div>';
     el.innerHTML = h;
     $('#im-np').onclick = function () { editar(null); };
+    el.querySelectorAll('[data-fop]').forEach(function (b) { b.onclick = function () { fOpC = b.dataset.fop; X.tabs.cartera(); }; });
+    el.querySelectorAll('[data-fi]').forEach(function (b) { b.onclick = function () { X.ficha(b.dataset.fi, 'resumen', 'cartera'); }; });
+    // Las tarjetas «En venta» / «En alquiler» de arriba también filtran.
+    var kp = document.querySelectorAll('#kpis .kp'); [[1, 'venta'], [2, 'alquiler']].forEach(function (k) { var d = kp[k[0]]; if (!d) return; d.classList.add('fil'); d.classList.toggle('on', fOpC === k[1]); d.onclick = function () { fOpC = fOpC === k[1] ? 'todas' : k[1]; X.tabs.cartera(); }; });
     el.querySelectorAll('[data-ed]').forEach(function (b) { b.onclick = function () { editar(prop(b.dataset.ed)); }; });
     el.querySelectorAll('[data-fo]').forEach(function (b) { b.onclick = function () { fotos(prop(b.dataset.fo)); }; });
     el.querySelectorAll('[data-in]').forEach(function (b) { b.onclick = function () { informe(b.dataset.in); }; });
@@ -731,7 +769,7 @@ function imPanelJs_() {
       api(o).then(function (x) {
         b.disabled = false; if (!x.ok) { $('#ep-e').textContent = x.error; return; }
         cerrar(); document.getElementById('hoja').classList.remove('im-big'); refrescarPagina();
-        traer(function () { X.tabs.cartera(); if (!p) fotos(prop(x.id)); });
+        traer(function () { if (X.fichaAbierta && X.fichaAbierta()) { X.cargar(); X.mostrar(); } else X.tabs.cartera(); if (!p) fotos(prop(x.id)); });
       });
     };
   }
@@ -760,7 +798,7 @@ function imPanelJs_() {
         sig();
       };
     }
-    function hecho() { refrescarPagina(); traer(function () { if (!$('#hoja').classList.contains('on')) X.tabs.cartera(); }); }
+    function hecho() { refrescarPagina(); traer(function () { if ($('#hoja').classList.contains('on')) return; if (X.fichaAbierta && X.fichaAbierta()) X.mostrar(); else X.tabs.cartera(); }); }
     hoja('<h3>Fotos de ' + esc(p.id) + '</h3><div class="sub">' + esc(p.titulo + ' · ' + p.zona) + '. Hasta 12. La primera es la portada (★ para cambiarla). Se achican solas antes de subir.</div><div class="im-fts" id="fp-l"></div><div class="err" id="fp-e" style="color:var(--mut)"></div><button class="btn full" data-cerrar style="margin-top:10px">Listo</button>');
     pintar();
   }
@@ -796,6 +834,27 @@ function imPanelJs_() {
   setInterval(function () { if (!document.hidden && !$('#hoja').classList.contains('on')) traer(function () { var t = $('#tabs button.on'); if (t && X.tabs[t.dataset.t] && /interesados|cartera/.test(t.dataset.t)) X.tabs[t.dataset.t](); }); }, 120000);
 }
 
+// Actas de la demo: baja fotos de ejemplo (Unsplash) a la carpeta privada de actas y arma dos actas. Borra las de la corrida anterior.
+function imDemoActas_(ss, K, P, m, U) {
+  const sh = ss.getSheetByName('Actas'); if (!sh) return;
+  apActas_(ss).forEach(a => a.amb.forEach(x => x.f.forEach(f => { try { DriveApp.getFileById(f).setTrashed(true); } catch (e) {} })));
+  if (sh.getLastRow() > 3) sh.getRange(4, 1, sh.getLastRow() - 3, sh.getLastColumn()).clearContent();
+  const car = apCarpeta_(ss, 'Actas de entrega');
+  const foto = (id, nom) => { try { return car.createFile(UrlFetchApp.fetch(U(id, 900)).getBlob().setName(nom + '.jpg')).getId(); } catch (e) { Logger.log('foto ' + nom + ': ' + e); return ''; } };
+  const arma = (aid, c, amb, est, med, llaves, obs, conf, fecha) => {
+    const k = K.find(x => x[0] === c), p = P.find(x => x[0] === k[1]);
+    const A = amb.map(x => ({ n: x[0], e: x[1], o: x[2], f: x[3].map((f, j) => foto(f, aid + ' ' + x[0] + ' ' + (j + 1))).filter(String) }));
+    nlAgregar_(ss, 'Actas', { ID: aid, Fecha: fecha, Tipo: 'Entrega', Contrato: c, Propiedad: p[1] + ' ' + p[2], Inquilino: k[2], Ambientes: JSON.stringify(A), Medidores: JSON.stringify(med), Llaves: llaves,
+      Observaciones: obs, Estado: est, Conformidad: conf, Notas: 'Demo' }, 'ID');
+  };
+  arma('ACT-DEMO-1', 'C03', [['Entrada y living', 'Muy bueno', 'Pintura nueva, piso flotante sin marcas.', ['1505693416388-ac5ce068fe85']],
+    ['Cocina', 'Bueno', 'Anafe y horno funcionando. Una alacena con la bisagra floja.', ['1556911220-bff31c812dba']], ['Baño', 'Bueno', 'Grifería y depósito OK.', ['1552321554-5fefe8c9ef14']]],
+    'Conforme', { luz: '048213', gas: '—', agua: '—' }, '2 juegos (puerta y portero)', 'Se entrega pintado y limpio.', 'Conforme · Tomás Ejemplo desde su portal (WhatsApp 5491100000723) · ' + m(-23) + ' 18:40', m(-23));
+  arma('ACT-DEMO-2', 'C04', [['Salón', 'Bueno', 'Piso de porcelanato con dos baldosas marcadas.', ['1441986300917-64674bd600d8']], ['Baño', 'Bueno', '', ['1552321554-5fefe8c9ef14']],
+    ['Depósito', 'Regular', 'Humedad en la pared del fondo (avisado al dueño).', []], ['Frente y vidriera', 'Muy bueno', 'Vidriera y persiana funcionando.', []]],
+    'Enviada', { luz: '112907', agua: '3-998877-1' }, '3 llaves y control de la persiana', 'Local en condiciones para gastronomía.', '', m(-11));
+}
+
 // ── Demo (solo editor). Datos ficticios. Arma "Inmobiliaria Ficticia" (slug inmobiliaria-ficticia). ──
 function crearDemoInmobiliaria() {
   const pr = PropertiesService.getScriptProperties();
@@ -819,6 +878,8 @@ function crearDemoInmobiliaria() {
     .forEach(p => nlActualizar_(ss, 'Profesionales', 'Profesional', { Profesional: p[0], Especialidad: p[1], Lunes: p[2], Martes: p[3], 'Miércoles': p[4], Jueves: p[5], Viernes: p[6], 'Sábado': p[7], Domingo: p[8], Activo: true }, true));
   const limpiar = n => { const sh = ss.getSheetByName(n); if (sh && sh.getLastRow() > 3) sh.getRange(4, 1, sh.getLastRow() - 3, sh.getLastColumn()).clearContent(); };
   ['Propiedades', 'Contratos', 'Cobros alquiler', 'Reclamos', 'Gastos', 'Interesados', 'Turnos', 'Servicios propiedad', 'Pagos de servicios'].forEach(limpiar);
+  // Columnas de la parte de alquileres extra (Actas, Aviso fin, Factura/Vence/Verificación) antes de cargar datos.
+  try { apPreparar_(ss); } catch (e) { Logger.log('apPreparar_: ' + e); }
   const U = (x, w) => 'https://images.unsplash.com/photo-' + x + '?auto=format&fit=crop&w=' + (w || 1600) + '&q=70';
   const F = { living1: U('1502672260266-1c1ef2d93688'), living2: U('1493809842364-78817add7ffb'), cocina1: U('1556911220-bff31c812dba'), dorm1: U('1522771739844-6a9f6d5f14af'),
     bano1: U('1552321554-5fefe8c9ef14'), balcon: U('1512918728675-ed5a9ecdebfd'), casa1: U('1568605114967-8130f3a36994'), casa2: U('1570129477492-45c003edd2be'), jardin: U('1600585154340-be6161a56a0c'),
@@ -836,7 +897,8 @@ function crearDemoInmobiliaria() {
     ['P07', 'Pasaje Prueba 78', '', 'Villa Urquiza', 'Casa', 5, 'Familia Ejemplo', '5491100000714', 'Disponible', '', 0, 'Casa en dos plantas sobre lote propio, con jardín, pileta y quincho. Cuatro dormitorios (uno en suite), escritorio, cocina comedor diario y cochera para dos autos. Calle arbolada y tranquila.', true, 'Venta', 395000, 300, 240, 4, 3, 'Sí, para 2 autos', '25 años', true, true, 'Pileta, quincho con parrilla, jardín', fs(['casa1', 'jardin', 'pileta', 'living1', 'cocina2', 'dorm2']), '', 18],
     ['P08', 'Av. Ficticia 3300', '9° A', 'Núñez', 'Departamento', 4, 'Inversiones Demo SA', '5491100000713', 'Disponible', '', 210000, 'Semipiso de cuatro ambientes con vista abierta al río. Living comedor con balcón corrido, cocina con isla, tres dormitorios (uno en suite) y cochera fija. Edificio con amenities.', true, 'Venta', 289000, 118, 104, 3, 2, 'Sí, fija', '12 años', true, false, 'Pileta, gimnasio, SUM, seguridad 24 h', fs(['living3', 'balcon', 'cocina1', 'dorm1', 'bano1', 'pileta']), '', 6],
     ['P09', 'Calle Inventada 615', '1° B', 'Palermo', 'Departamento', 1, 'Jorge Ficticio', '5491100000712', 'Disponible', 520000, 65000, 'Monoambiente divisible a estrenar, con balcón y cocina integrada. Edificio con terraza y laundry. A metros de Plaza Serrano.', true, 'Alquiler y venta', 98000, 38, 34, 0, 1, 'No', 'A estrenar', true, true, 'Terraza con parrilla, laundry', fs(['loft', 'mono', 'bano1']), 'Seguro de caución. Ingresos demostrables.', 4],
-    ['P10', 'Av. Ejemplo 5100', 'Local', 'Villa Urquiza', 'Local', '', 'Familia Ejemplo', '5491100000714', 'Disponible', 950000, 0, 'Local a la calle sobre avenida, 60 m² con vidriera de 6 m, baño y depósito. Ideal gastronomía o comercio.', true, 'Alquiler', '', 75, 60, 0, 1, 'No', '30 años', false, false, '', fs(['local']), 'Garantía propietaria. Contrato a 3 años.', 30]];
+    ['P10', 'Av. Ejemplo 5100', 'Local', 'Villa Urquiza', 'Local', '', 'Familia Ejemplo', '5491100000714', 'Disponible', 950000, 0, 'Local a la calle sobre avenida, 60 m² con vidriera de 6 m, baño y depósito. Ideal gastronomía o comercio.', true, 'Alquiler', '', 75, 60, 0, 1, 'No', '30 años', false, false, '', fs(['local']), 'Garantía propietaria. Contrato a 3 años.', 30],
+    ['P11', 'Calle Ejemplo 3300', 'Local 2', 'Núñez', 'Local', '', 'Inversiones Demo SA', '5491100000713', 'Alquilada', 900000, 45000, '', false, 'Alquiler', '', 50, 45, 0, 1, '', '35 años', false, false, '', fs(['local']), '', 400]];
   P.forEach(p => nlAgregar_(ss, 'Propiedades', { ID: p[0], 'Dirección': p[1], Unidad: p[2], Zona: p[3], Tipo: p[4], Ambientes: p[5], Propietario: p[6], 'WhatsApp propietario': "'" + p[7], Estado: p[8], 'Alquiler pedido': p[9],
     Expensas: p[10], 'Descripción': p[11], 'Foto (link)': p[24].split('\n')[0], Publicar: p[12], 'Operación': p[13], 'Precio venta': p[14], Moneda: p[14] ? 'USD' : '', 'm² totales': p[15], 'm² cubiertos': p[16],
     Dormitorios: p[17], 'Baños': p[18], Cochera: p[19], 'Antigüedad': p[20], 'Apto crédito': p[21], 'Acepta mascotas': p[22], Amenities: p[23], 'Fotos (links)': p[24], Requisitos: p[25],
@@ -844,19 +906,50 @@ function crearDemoInmobiliaria() {
   const m = n => aqDdmm_(aqSumarMeses_(mes + '-01', n));
   const K = [['C01', 'P01', 'Lucía Ficticia', '5491100000721', m(-14), m(22), 540000, 85000, 'ICL', 6, m(-2), 10, 'inm001'],
     ['C02', 'P02', 'Pedro Demo', '5491100000722', m(-5), m(31), 690000, 110000, 'IPC', 3, m(-2), 10, 'inm002'],
-    ['C03', 'P03', 'Tomás Ejemplo', '5491100000723', m(-3), m(1), 480000, 70000, 'IPC', 3, '', 10, 'inm003']];
+    ['C03', 'P03', 'Tomás Ejemplo', '5491100000723', m(-23), m(1), 480000, 70000, 'IPC', 3, m(-2), 10, 'inm003'],
+    ['C04', 'P11', 'Café Ficticio SRL', '5491100000724', m(-11), m(25), 900000, 45000, '% fijo', 4, m(-4), 5, 'inm004']];
+  // C01 ajusta por ICL este mes (último ajuste hace 6 meses), C03 termina el mes que viene (aviso de fin), C04 ajusta por % fijo este mes.
+  K[0][10] = m(-6);
   K.forEach(k => nlAgregar_(ss, 'Contratos', { ID: k[0], Propiedad: k[1], Inquilino: k[2], 'WhatsApp inquilino': "'" + k[3], Inicio: k[4], Fin: k[5], Alquiler: k[6], Expensas: k[7], Ajuste: k[8], 'Cada (meses)': k[9], 'Último ajuste': k[10],
     'Día de pago': k[11], 'Depósito': k[6], Estado: 'Vigente', 'Código': k[12], Notas: '' }, 'ID'));
   const D = tuDatos_(ss); D.cfg.aq_comision = 5;
-  [-1, 0].forEach(n => aqGenerar_(ss, D, aqMes_(aqSumarMeses_(mes + '-01', n))));
+  const mes2 = aqMes_(aqSumarMeses_(mes + '-01', -2)), medios = ['Transferencia', 'Transferencia', 'Mercado Pago', 'Efectivo'];
+  [-2, -1, 0].forEach(n => aqGenerar_(ss, D, aqMes_(aqSumarMeses_(mes + '-01', n))));
   let rn = 0;
-  aqCobros_(ss).forEach(cb => {
-    if (cb.mes < mes) nlActualizar_(ss, 'Cobros alquiler', 'ID', { ID: cb.id, Estado: 'Pagado', Pagado: cb.total, 'Fecha de pago': aqDdmm_(cb.mes + '-08'), Medio: 'Transferencia', Recibo: 'R-' + ('0000' + (++rn)).slice(-5) }, false);
+  aqCobros_(ss).forEach((cb, i) => {
+    const dia = Math.max(+cb.vence.slice(8) - 2, 1);
+    if (cb.mes < mes) nlActualizar_(ss, 'Cobros alquiler', 'ID', { ID: cb.id, Estado: 'Pagado', Pagado: cb.total, 'Fecha de pago': aqDdmm_(cb.mes + '-' + ('0' + dia).slice(-2)), Medio: medios[i % 4], Recibo: 'R-' + ('0000' + (++rn)).slice(-5),
+      Liquidado: cb.mes === mes2 ? aqDdmm_(cb.mes + '-15') : '' }, false);
     else if (cb.con === 'C01') nlActualizar_(ss, 'Cobros alquiler', 'ID', { ID: cb.id, Estado: 'Pagado', Pagado: cb.total, 'Fecha de pago': aqDdmm_(hoy), Medio: 'Mercado Pago', Recibo: 'R-' + ('0000' + (++rn)).slice(-5) }, false);
     else if (cb.con === 'C02') nlActualizar_(ss, 'Cobros alquiler', 'ID', { ID: cb.id, Estado: 'Informado', Medio: 'Transferencia', Notas: 'Inquilino avisó que pagó (demo)' }, false);
+    else if (cb.con === 'C04') nlActualizar_(ss, 'Cobros alquiler', 'ID', { ID: cb.id, Estado: 'Parcial', Pagado: 500000, 'Fecha de pago': aqDdmm_(cb.mes + '-05'), Medio: 'Transferencia', Recibo: 'R-' + ('0000' + (++rn)).slice(-5), Notas: 'Pagó una parte, el resto la semana que viene (demo)' }, false);
+    // C03 queda pendiente y vencido: muestra el recargo y el botón de recordar por WhatsApp.
   });
-  nlAgregar_(ss, 'Reclamos', { ID: 'R-DEMO-1', Fecha: aqDdmm_(tuSumarDias_(hoy, -2)) + ' 10:15', Contrato: 'C02', Propiedad: 'Calle Demo 456 PB', Inquilino: 'Pedro Demo', WhatsApp: "'5491100000722", Tema: 'Humedad o filtraciones', Urgencia: 'Normal',
-    Detalle: 'Mancha de humedad en el techo del dormitorio después de la lluvia.', Estado: 'Nuevo' }, 'ID');
+  // Reclamos y gastos (el resuelto a cargo del propietario pasa a Gastos y entra en la liquidación).
+  const KP = c => { const k = K.find(x => x[0] === c), p = P.find(x => x[0] === k[1]); return { k, dir: p[1] + ' ' + p[2] }; };
+  [['Humedad o filtraciones', 'Normal', 'Mancha de humedad en el techo del dormitorio después de la lluvia.', 'Nuevo', '', '', '', 'C02', -2],
+   ['Plomería', 'Urgente', 'Pierde agua debajo de la bacha de la cocina, se moja el mueble.', 'En curso', 'Plomero Demo', 35000, 'Propietario', 'C01', -4],
+   ['Electricidad', 'Normal', 'Salta la térmica cuando uso el horno y el lavarropas juntos.', 'Nuevo', '', '', '', 'C03', -1],
+   ['Cerrajería', 'Normal', 'La persiana del local se traba al bajarla.', 'Resuelto', 'Cerrajería Ficticia', 48000, 'Propietario', 'C04', -9]]
+    .forEach((r, i) => { const x = KP(r[7]); nlAgregar_(ss, 'Reclamos', { ID: 'R-DEMO-' + (i + 1), Fecha: aqDdmm_(tuSumarDias_(hoy, r[8])) + ' 10:' + (15 + i), Contrato: r[7], Propiedad: x.dir, Inquilino: x.k[2], WhatsApp: "'" + x.k[3],
+      Tema: r[0], Urgencia: r[1], Detalle: r[2], Estado: r[3], 'A cargo de': r[4], Costo: r[5], Paga: r[6] }, 'ID'); });
+  nlAgregar_(ss, 'Gastos', { ID: 'G-R-DEMO-4', Fecha: aqDdmm_(tuSumarDias_(hoy, -8)), Propiedad: 'P11', Concepto: 'Reclamo Cerrajería (Cerrajería Ficticia)', Monto: 48000, Paga: 'Propietario' }, 'ID');
+  nlAgregar_(ss, 'Gastos', { ID: 'G-DEMO-2', Fecha: aqDdmm_(tuSumarDias_(hoy, -6)), Propiedad: 'P02', Concepto: 'ABL del bimestre', Monto: 24000, Paga: 'Propietario' }, 'ID');
+  // Servicios de cada propiedad (números ficticios): estado del mes, una factura leída del mail y un comprobante revisado por IA.
+  const SV = [['P01', 'Luz', 'Edesur', '00123456', 'Inquilino', 'Pagado', 23400, 'IA: comprobante OK · $ 23.400'], ['P01', 'Gas', 'Metrogas', '7700112233', 'Inquilino', 'Pendiente', 18900, ''],
+    ['P01', 'Agua (AySA)', 'AySA', '1-234567-8', 'Propietario', 'Pagado', 15800, ''], ['P01', 'ABL / Inmobiliario', 'AGIP', '3456789', 'Propietario', 'Pagado', 12900, ''],
+    ['P02', 'Luz', 'Edenor', '99887766', 'Inquilino', 'Con deuda', 41200, ''], ['P02', 'Gas', 'Metrogas', '7700445566', 'Inquilino', 'Pagado', 18700, 'IA: revisar, el monto $ 17.200 no coincide con la factura de $ 18.700'],
+    ['P02', 'ABL / Inmobiliario', 'AGIP', '1122334', 'Propietario', 'Pendiente', 0, ''], ['P03', 'Luz', 'Edesur', '55443322', 'Inquilino', 'Pagado', 32300, ''],
+    ['P03', 'Expensas', 'Consorcio Av. Inventada 900', '7A', 'Inquilino', 'Pagado', 70000, ''], ['P11', 'Luz', 'Edesur', '00776655', 'Inquilino', 'Pagado', 88000, ''], ['P11', 'Agua (AySA)', 'AySA', '3-998877-1', 'Inquilino', 'Pendiente', 0, '']];
+  SV.forEach((v, i) => {
+    const sid = 'SV-DEMO-' + (i + 1), mail = i === 1 || i === 4;
+    nlAgregar_(ss, 'Servicios propiedad', { ID: sid, Propiedad: v[0], Servicio: v[1], Empresa: v[2], 'Número de cliente': "'" + v[3], Titular: P.find(x => x[0] === v[0])[6], Paga: v[4], Activo: true }, 'ID');
+    if (v[5] !== 'Pendiente' || mail) nlAgregar_(ss, 'Pagos de servicios', { ID: 'S-' + sid + '-' + mes, Mes: "'" + mes, Servicio: sid, Propiedad: v[0], Estado: v[5], Monto: v[6], Fecha: aqDdmm_(tuSumarDias_(hoy, -2 - i % 4)) + ' 11:00',
+      Origen: mail ? 'Mail' : v[4] === 'Inquilino' ? 'Inquilino' : 'Panel', Vence: mail ? aqDdmm_(tuSumarDias_(hoy, 6)) : '', 'Verificación': v[7],
+      Notas: mail ? 'Factura por mail ' + aqDdmm_(tuSumarDias_(hoy, -3)).slice(0, 5) + ': ' + tuPlata_(v[6]) + (v[5] === 'Con deuda' ? ' · informa deuda anterior ' + tuPlata_(38900) : '') + ' (demo)' : 'Demo (sin comprobante)' }, 'ID');
+  });
+  // Actas de entrega con fotos (Drive, carpeta privada "Actas de entrega"): una conforme y una esperando conformidad del inquilino.
+  try { imDemoActas_(ss, K, P, m, U); } catch (e) { Logger.log('actas demo: ' + e); }
   // Interesados (todos ficticios, WhatsApp 54911000008xx) y sus visitas en la agenda.
   const d = n => aqDdmm_(tuSumarDias_(hoy, n)), t = n => d(n) + ' ' + ['10:12', '11:40', '15:05', '18:22', '20:47', '09:31'][Math.abs(n) % 6];
   const I = [
@@ -872,6 +965,7 @@ function crearDemoInmobiliaria() {
     ['I-DEMO-07', t(-12), 'Sofía Ejemplo', '5491100000807', 'Cartel', 'Venta', '', 'Villa Urquiza, Saavedra', 3, 'U$S 150.000', '', '', '', '', 'Contado', 'Calificado', d(1), '', '', '', ''],
     ['I-DEMO-08', t(-20), 'Lucas Ficticio', '5491100000808', 'Zonaprop', 'Alquiler', 'P03', 'Palermo', 1, '$ 500.000', 'No tiene', '', '', '', '', 'Perdido', '', '', '', '', ''],
     ['I-DEMO-09', t(-1), 'Agustina Prueba', '5491100000809', 'WhatsApp', 'Alquiler', '', 'Palermo', 1, '$ 600.000', 'Seguro de caución', 'Relación de dependencia', 'Sí', 'marzo', '', 'Calificado', '', '', '', '', ''],
+    ['I-DEMO-11', t(-40), 'Rocío Ficticia', '5491100000811', 'Zonaprop', 'Alquiler', 'P01', 'Belgrano', 2, '$ 560.000', 'Seguro de caución', 'Relación de dependencia', 'No', 'inmediata', '', 'Cerrado', '', 'Excelente atención, muy rápido todo.', 5, 'Quiero ofertar', ''],
     ['I-DEMO-10', t(-30), 'Nicolás Ejemplo', '5491100000810', 'Recomendación', 'Venta', 'P07', 'Villa Urquiza', 4, 'U$S 420.000', '', '', '', '', 'Contado', 'Visitó', '', 'Muy linda, buena distribución. Nos queda un poco lejos del trabajo.', 4, 'Me interesa, tengo dudas', '']];
   I.forEach(x => nlAgregar_(ss, 'Interesados', { ID: x[0], Fecha: "'" + x[1], Nombre: x[2], WhatsApp: "'" + x[3], Origen: x[4], 'Operación': x[5], Propiedad: x[6], Zona: x[7], Ambientes: x[8], Presupuesto: x[9],
     'Garantía': x[10], Ingresos: x[11], Mascotas: x[12], Mudanza: x[13], 'Forma de pago': x[14], Estado: x[15], 'Próximo seguimiento': x[16], 'Opinión': x[17], Puntaje: x[18], 'Interés': x[19], 'Conversación': x[20],

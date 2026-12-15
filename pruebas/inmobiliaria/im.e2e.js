@@ -160,6 +160,41 @@ const SVG = c => '<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1
   const p11 = ctx.imCartera_(ss).find(p => p.id === 'P12'); assert(p11 && p11.op === 'Venta' && p11.venta === 149000 && p11.fotos.length === 2 && p11.publicar && p11.desde);
   assert(ctx.imCoincide_(ctx.imInteresados_(ss).find(i => i.id === 'I-DEMO-07'), p11), 'la casa nueva le sirve a Sofía');
   await pg.click('#hoja [data-cerrar]'); await pg.waitForTimeout(400);
+  // Ficha completa de cada propiedad (como la del propietario) y alquiler / venta separados.
+  await pg.click('#v-cartera [data-fop="venta"]'); await pg.waitForTimeout(100);
+  const nV = await pg.$$eval('.im-c', x => x.length); assert.strictEqual(nV, ctx.imCartera_(ss).filter(p => /venta/i.test(p.op)).length);
+  assert(await pg.$$eval('.im-c .op', x => x.every(e => /venta/i.test(e.textContent))), 'filtro venta'); await foto('14-cartera-venta');
+  await pg.click('.im-c button[data-fi="P08"]'); await pg.waitForSelector('#v-props .fi-tabs');
+  assert.deepStrictEqual(await pg.$$eval('#fi-tabs button', b => b.map(x => x.textContent.replace(/\s*\d+$/, ''))), ['Resumen', 'Publicación', 'Interesados', 'Fotos y videos']);
+  assert.match(await pg.$eval('#v-props', e => e.innerText), /Precio de venta[\s\S]*U\$S 289\.000[\s\S]*Propietario/); await foto('15-ficha-venta');
+  await pg.click('#fi-tabs [data-ft="publicacion"]'); assert.match(await pg.$eval('#fi-c', e => e.innerText), /Operación[\s\S]*Venta[\s\S]*Dirección \(no se publica\)/); await foto('16-ficha-publicacion');
+  await pg.click('#fi-tabs [data-ft="interesados"]'); assert.match(await pg.$eval('#fi-c', e => e.innerText), /Ana Prueba/); await foto('17-ficha-interesados');
+  await pg.click('#fi-c [data-per]'); await pg.waitForSelector('#ie-ok'); await pg.click('#hoja [data-cerrar]');
+  await pg.click('#fi-tabs [data-ft="resumen"]'); await pg.selectOption('#fi-est', 'Vendida'); await pg.waitForTimeout(500);
+  assert.strictEqual(ctx.imCartera_(ss).find(p => p.id === 'P08').estado, 'Vendida');
+  await pg.click('[data-volver]'); await pg.waitForSelector('#v-cartera:not([hidden]) .im-c');
+  // Propiedades (alquileres): filtro y ficha con contrato, pagos y además Publicación e Interesados.
+  await pg.click('#tabs [data-t="props"]'); await pg.waitForSelector('#v-props [data-fop]');
+  await pg.click('#v-props [data-fop="alquiler"]'); assert(await pg.$$eval('#v-props .op-tag', x => x.length && x.every(e => /alquiler/i.test(e.textContent))), 'filtro alquiler'); await foto('18-propiedades-alquiler');
+  const conC = ctx.aqContratos_(ss, D).find(c => c.vigente); assert(conC, 'la demo tiene un contrato vigente');
+  await pg.click('#v-props [data-fb="' + conC.prop + '"]'); await pg.waitForSelector('#fi-tabs');
+  assert.deepStrictEqual(await pg.$$eval('#fi-tabs button', b => b.map(x => x.textContent.replace(/\s*\d+$/, ''))), ['Resumen', 'Publicación', 'Interesados', 'Contrato', 'Pagos', 'Servicios', 'Reclamos', 'Gastos', 'Fotos y videos']);
+  await pg.waitForFunction(() => /Inquilino[\s\S]*Propietario[\s\S]*Consultas y visitas/.test(document.querySelector('#fi-c').innerText)); await foto('19-ficha-alquiler');
+  await pg.click('#fi-tabs [data-ft="pagos"]'); await pg.waitForSelector('#fi-c .f.cob'); await foto('20-ficha-pagos');
+  await pg.click('[data-volver]'); await pg.waitForSelector('#v-props [data-fop]');
+  console.log('  ✓ ficha completa por propiedad (venta y alquiler), filtros alquiler / venta en Cartera y Propiedades');
+  // Video subido desde la ficha («Videos de la propiedad»): queda con link y, si no tenía otro, se ve en la ficha de la página.
+  ctx.dnPublicar_(ss, D, T, 'P12', 'VIDEOabcdefghijklmnopqrstuv', 'Video');
+  assert.strictEqual(ctx.imCartera_(ss).find(p => p.id === 'P12').video, 'https://drive.google.com/file/d/VIDEOabcdefghijklmnopqrstuv/view');
+  const ev2 = ctx.dnRegistrar_(ss, { con: '', prop: 'P12', tipo: 'Video', nombre: 'otro.mp4', archivo: 'VIDEO2bcdefghijklmnopqrstuv', tam: 1000, uso: 'Publicación' });
+  assert(run({ accion: 'panel_im_ev_pagina', id: ev2 }).ok); assert(/VIDEO2/.test(ctx.imCartera_(ss).find(p => p.id === 'P12').video), 'elegir qué video se ve en la página');
+  const fic = run({ accion: 'panel_im_ficha', prop: 'P12' }); assert(fic.ok && fic.ev.some(e => e.enPagina && e.link), JSON.stringify(fic.ev));
+  await pg.click('#tabs [data-t="cartera"]'); await pg.waitForSelector('.im-c'); await pg.click('#v-cartera [data-fop="todas"]');
+  await pg.click('.im-c button[data-fi="P12"]'); await pg.waitForSelector('#fi-tabs'); await pg.click('#fi-tabs [data-ft="fotos"]'); await pg.waitForSelector('#ev-pv', { state: 'attached' });
+  assert.match(await pg.$eval('#fi-c', e => e.innerText), /Videos de la propiedad[\s\S]*En la página/); await foto('21-ficha-videos');
+  await pg.goto('about:blank'); await servir(ctx.aqManejar_({}, {}, T, ss, D, L, f => f()).html, '#p=P12'); await pg.waitForSelector('#im-ficha.on');
+  assert.match(await pg.$eval('#im-ficha iframe.im-vid', e => e.src), /drive\.google\.com\/file\/d\/VIDEO2bcdefghijklmnopqrstuv\/preview/); await foto('22-pagina-video');
+  await pg.goto('about:blank'); await servir(ctx.aqHtmlPanel_(D, L)); await pg.waitForSelector('#v-interesados .im-i');
   // La pestaña de cobros sigue andando.
   await pg.click('#tabs [data-t="cobros"]'); await pg.waitForSelector('#v-cobros .f.cob'); assert.match(await pg.$eval('#kpis', e => e.innerText), /Cobrado en/);
   assert.notStrictEqual(await pg.$eval('.mes', e => getComputedStyle(e).display), 'none');

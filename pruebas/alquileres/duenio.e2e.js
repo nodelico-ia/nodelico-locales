@@ -39,7 +39,7 @@ function carpeta(nombre) {
   return f;
 }
 const raiz = carpeta('Local Susana');
-const Drive = { getFileById: id => ({ getParents: () => iter([raiz]), getBlob: () => ({ getBytes: () => archivos[id].bytes, getContentType: () => archivos[id].mime }), setTrashed: v => { archivos[id].trashed = v; } }), getRootFolder: () => raiz };
+const Drive = { getFileById: id => ({ getParents: () => iter([raiz]), getBlob: () => ({ getBytes: () => archivos[id].bytes, getContentType: () => archivos[id].mime }), setTrashed: v => { archivos[id].trashed = v; }, setSharing: () => { archivos[id].publico = true; } }), getRootFolder: () => raiz, Access: { ANYONE_WITH_LINK: 1 }, Permission: { VIEW: 1 } };
 const fetchs = [];
 function urlFetch(url, o) {
   o = o || {}; fetchs.push([(o.method || 'get').toUpperCase(), url.split('?')[0]]);
@@ -142,6 +142,14 @@ assert(!/=>|\blet\b|\bconst\b|`/.test(ctx.dnPanelJs_.toString()), 'el código de
   await foto('10-ver-video');
   await pg.click('#ev-q'); await pg.click('#ev-q'); await pg.waitForFunction(() => !document.querySelector('#hoja').classList.contains('on'));
   await pg.waitForFunction(() => document.querySelectorAll('[data-ev]').length === 1); assert(archivos[ev.archivo].trashed, 'va a la papelera');
+  // Video para mostrar la propiedad: queda con link para compartir (la evidencia de la entrega sigue privada).
+  const vid2 = Buffer.alloc(300 * 1024); cr.randomFillSync(vid2);
+  await pg.setInputFiles('#ev-pv', { name: 'recorrido.mp4', mimeType: 'video/mp4', buffer: vid2 });
+  await pg.waitForFunction(() => document.querySelectorAll('[data-ev]').length === 2, null, { timeout: 30000 });
+  const pv = filas().find(x => x.uso === 'Publicación'); assert(pv && pv.tipo === 'Video', 'video de la propiedad'); assert(archivos[pv.archivo].publico, 'con link');
+  assert(!archivos[filas().find(x => x.uso === 'Entrega').archivo].publico, 'la entrega sigue privada');
+  await foto('09b-video-propiedad'); await pg.click('[data-ev="' + pv.id + '"]'); await pg.waitForSelector('#ev-lk');
+  assert.match(await pg.$eval('#hoja-c', e => e.innerHTML), /drive\.google\.com%2Ffile%2Fd%2F/); await foto('09c-video-compartir'); await pg.click('#hoja [data-cerrar]');
   // 4. Contrato nuevo en la otra propiedad → botón de fotos y videos de la entrega.
   await pg.click('[data-volver]'); await pg.waitForSelector('#v-props .f.prp.abre');
   await pg.click('#v-props .f.prp.abre >> text=Gorriti 1500'); await pg.waitForSelector('#fi-nc');
