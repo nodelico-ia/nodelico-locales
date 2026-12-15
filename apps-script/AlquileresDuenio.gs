@@ -17,7 +17,9 @@
 // para panel_aq_ficha / panel_aq_ev_parte / panel_aq_ev_ver).
 
 const DN_HOJA = 'Fotos y videos';
-const DN_COLS = ['ID', 'Fecha', 'Contrato', 'Propiedad', 'Tipo', 'Nombre', 'Archivo', 'Tamaño', 'Miniatura', 'Notas', 'Quitado'];
+const DN_COLS = ['ID', 'Fecha', 'Contrato', 'Propiedad', 'Tipo', 'Nombre', 'Archivo', 'Tamaño', 'Miniatura', 'Notas', 'Quitado', 'Uso'];
+// Uso: «Entrega» (evidencia privada del estado al entregarla) o «Publicación» (para mostrar la propiedad: se comparte con link y,
+// en inmobiliarias, el video va a la ficha de la página si la propiedad no tenía otro).
 const DN_CARPETA = 'Fotos y videos de entrega';
 const DN_MAX_VIDEO = 300 * 1024 * 1024; // 300 MB por video
 const DN_PARTE = 8 * 1024 * 1024;       // múltiplo de 256 KB, como pide Drive
@@ -25,7 +27,7 @@ const DN_PARTE = 8 * 1024 * 1024;       // múltiplo de 256 KB, como pide Drive
 // ── Planilla ──
 function dnHoja_(ss) {
   let sh = ss.getSheetByName(DN_HOJA);
-  if (sh) return sh;
+  if (sh) { const h = sh.getRange(3, 1, 1, sh.getLastColumn()).getDisplayValues()[0]; if (h.indexOf('Uso') < 0) sh.getRange(3, sh.getLastColumn() + 1).setValue('Uso').setFontWeight('bold').setBackground('#17252B').setFontColor('#FFFFFF'); return sh; }
   sh = ss.insertSheet(DN_HOJA);
   sh.getRange(1, 1).setValue('Fotos y videos de la entrega').setFontSize(15).setFontWeight('bold');
   sh.getRange(2, 1).setValue('Las carga el panel (ficha de cada propiedad). Los archivos quedan en Drive, en la carpeta privada "' + DN_CARPETA + '" junto a esta planilla. No borres filas: sirven de evidencia.').setFontColor('#5A6569');
@@ -38,7 +40,7 @@ function dnEvidencias_(ss) {
   if (!ss.getSheetByName(DN_HOJA)) return [];
   return nlLeer_(ss, DN_HOJA).filter(r => r.ID && r.Archivo && !String(r.Quitado || '').trim()).map(r => ({ id: String(r.ID), fecha: String(r.Fecha || ''), con: String(r.Contrato || ''),
     prop: String(r.Propiedad || ''), tipo: /video/i.test(String(r.Tipo)) ? 'Video' : 'Foto', nombre: String(r.Nombre || ''), archivo: String(r.Archivo), tam: tuNum_(r['Tamaño']),
-    mini: /^data:image\/jpeg;base64,/.test(String(r.Miniatura || '')) ? String(r.Miniatura) : '', notas: String(r.Notas || '') }));
+    mini: /^data:image\/jpeg;base64,/.test(String(r.Miniatura || '')) ? String(r.Miniatura) : '', notas: String(r.Notas || ''), uso: /publica/i.test(String(r.Uso || '')) ? 'Publicación' : 'Entrega' }));
 }
 function dnCarpeta_(ss, p) {
   const padre = DriveApp.getFileById(ss.getId()).getParents(), base = padre.hasNext() ? padre.next() : DriveApp.getRootFolder();
@@ -51,13 +53,22 @@ function dnRegistrar_(ss, o) {
   dnHoja_(ss);
   const id = 'EV-' + Utilities.formatDate(new Date(), NL_TZ, 'yyMMdd-HHmmss') + '-' + Utilities.getUuid().slice(0, 4);
   nlAgregar_(ss, DN_HOJA, { ID: id, Fecha: dnAhora_(), Contrato: o.con || '', Propiedad: o.prop, Tipo: o.tipo, Nombre: aqTxt_(o.nombre, 120), Archivo: o.archivo, 'Tamaño': o.tam || '',
-    Miniatura: o.mini || '', Notas: aqTxt_(o.notas, 300) }, 'ID');
+    Miniatura: o.mini || '', Notas: aqTxt_(o.notas, 300), Uso: o.uso || 'Entrega' }, 'ID');
   return id;
 }
 // Contrato al que se asocia la evidencia: el vigente de la propiedad (o el último).
 function dnContratoDe_(ss, D, propId) {
   const C = aqContratos_(ss, D).filter(c => c.prop === propId);
   return (C.filter(c => c.vigente).slice(-1)[0] || C.slice(-1)[0] || { id: '' }).id;
+}
+function dnUso_(v) { return /publica/i.test(String(v || '')) ? 'Publicación' : 'Entrega'; }
+function dnLink_(id) { return 'https://drive.google.com/file/d/' + id + '/view'; }
+// Archivo para mostrar la propiedad: cualquiera con el link lo puede ver (para mandarlo por WhatsApp o ponerlo en la página).
+function dnPublicar_(ss, D, T, propId, fid, tipo) {
+  try { DriveApp.getFileById(fid).setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (e) { console.log('dn publicar: ' + e); }
+  if (tipo !== 'Video' || typeof imActivo_ !== 'function' || !imActivo_(ss, D, T.slug)) return;
+  const r = nlLeer_(ss, 'Propiedades').find(x => String(x.ID).trim() === propId);
+  if (r && !String(r['Video (link)'] || '').trim()) nlActualizar_(ss, 'Propiedades', 'ID', { ID: propId, 'Video (link)': dnLink_(fid) }, false);
 }
 function dnMini_(v) { const s = String(v || ''); return /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(s) && s.length < 45000 ? s : ''; }
 
@@ -79,7 +90,9 @@ function dnPanel_(accion, b, T, ss, D, L) {
       .map(x => ({ id: x.id, fecha: x.fecha, prop: x.prop, inq: x.inq, wa: x.wa, tema: x.tema, urg: x.urg, det: x.det, estado: x.estado, cargo: x.cargo, costo: x.costo, paga: x.paga }));
     const gas = aqGastos_(ss).filter(g => g.prop === p.id).reverse().slice(0, 60).map(g => ({ id: g.id, fecha: aqDdmm_(g.fecha), concepto: g.concepto, monto: g.monto, paga: g.paga }));
     const sv = asEstado_(ss, [p.id], mes);
-    const ev = dnEvidencias_(ss).filter(e => e.prop === p.id).reverse().map(e => ({ id: e.id, fecha: e.fecha, con: e.con, tipo: e.tipo, nombre: e.nombre, tam: e.tam, mini: e.mini }));
+    const vidPag = String((nlLeer_(ss, 'Propiedades').find(x => String(x.ID).trim() === p.id) || {})['Video (link)'] || '');
+    const ev = dnEvidencias_(ss).filter(e => e.prop === p.id).reverse().map(e => ({ id: e.id, fecha: e.fecha, con: e.con, tipo: e.tipo, nombre: e.nombre, tam: e.tam, mini: e.mini, uso: e.uso,
+      link: e.uso === 'Publicación' ? dnLink_(e.archivo) : '', enPagina: e.uso === 'Publicación' && vidPag.indexOf(e.archivo) >= 0 }));
     const con = C.map(c => ({ id: c.id, prop: c.prop, dir: c.dir, inq: c.inq, wa: c.wa, email: c.email, ini: aqDdmm_(c.ini), fin: aqDdmm_(c.fin), alq: c.alq, exp: c.exp, ajuste: c.ajuste, cada: c.cada,
       prox: aqDdmm_(c.prox), ajusteYa: !!(c.vigente && c.prox && c.prox <= aqSumarMeses_(hoy, 1)), vence: !!(c.vigente && c.fin && c.fin <= en60), vencido: !!(c.fin && c.fin < hoy),
       diasFin: c.fin ? aqDias_(hoy, c.fin) : 0, dia: c.dia, dep: c.dep, rec: c.rec, estado: c.estado, usu: c.usu, acceso: !!(c.usu && c.clave), notas: c.notas.slice(-600) }));
@@ -92,7 +105,8 @@ function dnPanel_(accion, b, T, ss, D, L) {
     if (m[2].length > 8e6) return { ok: false, error: 'La foto es muy pesada.' };
     const bytes = Utilities.base64Decode(m[2]), nombre = aqTxt_(b.nombre, 80).replace(/\.[a-z0-9]{2,4}$/i, '') || 'foto';
     const f = dnCarpeta_(ss, p).createFile(Utilities.newBlob(bytes, 'image/' + m[1], Utilities.formatDate(new Date(), NL_TZ, 'yyyy-MM-dd HHmm') + ' ' + nombre.replace(/[\\/:*?"<>|]/g, ' ') + '.' + (m[1] === 'jpeg' ? 'jpg' : m[1])));
-    const id = dnRegistrar_(ss, { con: dnContratoDe_(ss, D, p.id), prop: p.id, tipo: 'Foto', nombre: f.getName(), archivo: f.getId(), tam: bytes.length, mini: dnMini_(b.mini) });
+    const uso = dnUso_(b.uso), id = dnRegistrar_(ss, { con: dnContratoDe_(ss, D, p.id), prop: p.id, tipo: 'Foto', nombre: f.getName(), archivo: f.getId(), tam: bytes.length, mini: dnMini_(b.mini), uso });
+    if (uso === 'Publicación') dnPublicar_(ss, D, T, p.id, f.getId(), 'Foto');
     return { ok: true, id };
   }
   if (accion === 'panel_aq_ev_iniciar') {
@@ -109,7 +123,7 @@ function dnPanel_(accion, b, T, ss, D, L) {
     const h = r.getAllHeaders(), url = h.Location || h.location;
     if (r.getResponseCode() >= 300 || !url) { console.log('dn iniciar: ' + r.getResponseCode() + ' ' + r.getContentText().slice(0, 300)); return { ok: false, error: 'Drive no aceptó el video. Probá de nuevo en un rato.' }; }
     const up = Utilities.getUuid().replace(/-/g, '');
-    CacheService.getScriptCache().put('dnup_' + up, JSON.stringify({ url, slug: T.slug, ss: ss.getId(), prop: p.id, con: dnContratoDe_(ss, D, p.id), nombre, mime, size, mini: dnMini_(b.mini) }), 21600);
+    CacheService.getScriptCache().put('dnup_' + up, JSON.stringify({ url, slug: T.slug, ss: ss.getId(), prop: p.id, con: dnContratoDe_(ss, D, p.id), nombre, mime, size, mini: dnMini_(b.mini), uso: dnUso_(b.uso) }), 21600);
     return { ok: true, up, parte: DN_PARTE };
   }
   if (accion === 'panel_aq_ev_parte') {
@@ -128,7 +142,8 @@ function dnPanel_(accion, b, T, ss, D, L) {
       let fid = ''; try { fid = JSON.parse(r.getContentText()).id; } catch (e) {}
       if (!fid) return { ok: false, error: 'Drive no devolvió el video.' };
       cache.remove('dnup_' + b.up);
-      const id = dnRegistrar_(ss, { con: u.con, prop: u.prop, tipo: 'Video', nombre: u.nombre, archivo: fid, tam: u.size, mini: u.mini });
+      const id = dnRegistrar_(ss, { con: u.con, prop: u.prop, tipo: 'Video', nombre: u.nombre, archivo: fid, tam: u.size, mini: u.mini, uso: dnUso_(u.uso) });
+      if (dnUso_(u.uso) === 'Publicación') dnPublicar_(ss, D, T, u.prop, fid, 'Video');
       return { ok: true, fin: true, id };
     }
     console.log('dn parte: ' + code + ' ' + r.getContentText().slice(0, 300));
@@ -147,9 +162,14 @@ function dnPanel_(accion, b, T, ss, D, L) {
     const cr = String(r.getAllHeaders()['Content-Range'] || r.getAllHeaders()['content-range'] || ''), tot = cr.match(/\/(\d+)$/), bytes = r.getContent();
     return { ok: true, tipo: String(r.getAllHeaders()['Content-Type'] || r.getAllHeaders()['content-type'] || 'video/mp4').split(';')[0], datos: Utilities.base64Encode(bytes), desde, total: tot ? +tot[1] : bytes.length };
   }
+  if (accion === 'panel_aq_ev_pagina') { // inmobiliaria: este video es el que se ve en la ficha de la página
+    const e = dnEvidencias_(ss).find(x => x.id === String(b.id || '')); if (!e || e.tipo !== 'Video' || e.uso !== 'Publicación') return { ok: false, error: 'Elegí un video de la propiedad.' };
+    nlActualizar_(ss, 'Propiedades', 'ID', { ID: e.prop, 'Video (link)': dnLink_(e.archivo) }, false); return { ok: true };
+  }
   if (accion === 'panel_aq_ev_quitar') {
     const e = dnEvidencias_(ss).find(x => x.id === String(b.id || '')); if (!e) return { ok: false, error: 'No encontramos ese archivo.' };
     nlActualizar_(ss, DN_HOJA, 'ID', { ID: e.id, Quitado: dnAhora_() }, false);
+    if (e.uso === 'Publicación') { const r = nlLeer_(ss, 'Propiedades').find(x => String(x.ID).trim() === e.prop); if (r && String(r['Video (link)'] || '').indexOf(e.archivo) >= 0) nlActualizar_(ss, 'Propiedades', 'ID', { ID: e.prop, 'Video (link)': '' }, false); }
     try { DriveApp.getFileById(e.archivo).setTrashed(true); } catch (x) { console.log('dn quitar: ' + x); } // queda 30 días en la papelera de Drive
     return { ok: true };
   }
@@ -278,7 +298,8 @@ function dnPanelJs_() {
       '<div class="fi-c"><small>Contrato</small><b>' + (c ? (c.fin ? esc(c.ini) + ' al ' + esc(c.fin) : 'De palabra') : '—') + '</b><em>' + (c ? (c.vencido ? 'Terminó' : c.fin && c.diasFin <= 90 ? 'Termina en ' + c.diasFin + ' días' : 'Vigente') : '&nbsp;') + '</em></div>' +
       '<div class="fi-c' + (sp ? ' bad' : '') + '"><small>Servicios de ' + esc(F.mesTxt) + '</small><b>' + (F.servicios.length ? (sp ? sp + ' sin pagar' : 'Al día') : 'Sin cargar') + '</b><em>' + F.servicios.length + (F.servicios.length === 1 ? ' servicio cargado' : ' servicios cargados') + '</em><button class="lk" data-ir="servicios">Ver servicios</button></div>' +
       '<div class="fi-c' + (ra ? ' bad' : '') + '"><small>Reclamos abiertos</small><b>' + ra + '</b><em>' + F.reclamos.length + ' en total</em><button class="lk" data-ir="reclamos">Ver reclamos</button></div>' + tarjetasIm() + '</div>' +
-      '<div class="ev-sube" style="margin-top:12px"><div><b>Fotos y videos de la entrega</b><small>' + (F.ev.length ? F.ev.length + ' archivos guardados como evidencia del estado de la propiedad.' : 'Todavía no subiste fotos ni videos de cómo se entregó.') + '</small></div><div class="bts"><button class="btn chico' + (F.ev.length ? ' sec' : ' acc') + '" data-ir="fotos">' + (F.ev.length ? 'Ver fotos y videos' : 'Subir fotos y videos') + '</button></div></div>' +
+      '<div class="ev-sube" style="margin-top:12px"><div><b>Videos y fotos</b><small>' + (function () { var pu = F.ev.filter(function (e) { return e.uso === 'Publicación'; }).length, en = F.ev.length - pu;
+        return (pu ? pu + (pu === 1 ? ' para mostrar la propiedad' : ' para mostrar la propiedad') : 'Todavía no subiste videos para mostrar la propiedad') + ' · ' + (en ? en + ' de la entrega (evidencia)' : 'sin evidencia de la entrega') + '.'; })() + '</small></div><div class="bts"><button class="btn chico' + (F.ev.length ? ' sec' : ' acc') + '" data-ir="fotos">' + (F.ev.length ? 'Ver videos y fotos' : 'Subir videos y fotos') + '</button></div></div>' +
       '<div class="fi-dat" style="margin-top:12px"><div><span>Estado de la propiedad</span><b><select id="fi-est" style="width:auto;padding:6px 8px;font-size:13px">' + estadosDe().map(function (e) { return '<option' + (e === p.estado ? ' selected' : '') + '>' + e + '</option>'; }).join('') + '</select></b></div>' +
       (p.exp ? '<div><span>Expensas</span><b>' + plata(p.exp) + '</b></div>' : '') + (p.desc ? '<div><span>Descripción</span><b style="font-weight:500;max-width:70%">' + esc(p.desc) + '</b></div>' : '') + '</div>';
     $('#fi-c').innerHTML = h;
@@ -429,15 +450,24 @@ function dnPanelJs_() {
   }
   // ── Fotos y videos ──
   function fotos() {
-    var L = F.ev;
-    $('#fi-c').innerHTML = '<div class="ev-sube"><div><b>Estado de la propiedad al entregarla</b><small>Sacá fotos y videos de cada ambiente, paredes, pisos, artefactos y medidores. Quedan guardados en tu Drive, privados y con fecha.</small></div>' +
-      '<div class="bts"><label class="btn chico acc">+ Fotos<input type="file" accept="image/*" multiple hidden id="ev-f"></label><label class="btn chico">+ Videos<input type="file" accept="video/*" multiple hidden id="ev-v"></label></div></div>' +
-      '<div class="ev-prog" id="ev-prog"></div><div class="err" id="ev-err"></div>' +
-      (L.length ? '<div class="ev-grid">' + L.map(function (e) {
-        return '<button class="ev' + (e.mini ? '' : ' sin') + '" data-ev="' + esc(e.id) + '"' + (e.mini ? ' style="background-image:url(' + e.mini + ')"' : '') + '>' + (e.mini || e.tipo === 'Video' ? '' : 'Foto') + (e.tipo === 'Video' ? '<span class="play">▶</span>' : '') + '<span class="pie">' + esc(e.fecha) + (e.tipo === 'Video' && e.tam ? ' · ' + Math.max(1, Math.round(e.tam / 1048576)) + ' MB' : '') + '</span></button>';
-      }).join('') + '</div>' : '<div class="tabla"><div class="vacio">Todavía no hay fotos ni videos de esta propiedad.</div></div>');
-    $('#ev-f').onchange = function () { subir([].slice.call(this.files), 'foto'); };
-    $('#ev-v').onchange = function () { subir([].slice.call(this.files), 'video'); };
+    var PU = F.ev.filter(function (e) { return e.uso === 'Publicación'; }), EN = F.ev.filter(function (e) { return e.uso !== 'Publicación'; }), conEnt = !IM || esAlq() || EN.length;
+    var item = function (e) {
+      return '<button class="ev' + (e.mini ? '' : ' sin') + '" data-ev="' + esc(e.id) + '"' + (e.mini ? ' style="background-image:url(' + e.mini + ')"' : '') + '>' + (e.mini || e.tipo === 'Video' ? '' : 'Foto') + (e.tipo === 'Video' ? '<span class="play">▶</span>' : '') +
+        (e.enPagina ? '<span class="tag ok" style="position:absolute;left:8px;top:8px">En la página</span>' : '') + '<span class="pie">' + esc(e.fecha) + (e.tipo === 'Video' && e.tam ? ' · ' + Math.max(1, Math.round(e.tam / 1048576)) + ' MB' : '') + '</span></button>'; };
+    var grilla = function (L, vacio) { return L.length ? '<div class="ev-grid">' + L.map(item).join('') + '</div>' : '<div class="tabla"><div class="vacio">' + vacio + '</div></div>'; };
+    $('#fi-c').innerHTML = '<div class="ev-prog" id="ev-prog"></div><div class="err" id="ev-err"></div>' +
+      '<div class="ev-sube"><div><b>Videos de la propiedad</b><small>' + (IM ? 'Para mostrarla: el video se ve en la ficha de tu página y cada uno tiene un link para mandar por WhatsApp. Hasta ' + Math.round(F.maxVideo / 1048576) + ' MB por video.'
+        : 'Para mostrarla a quien la quiera alquilar o comprar: cada video y foto tiene un link para mandar por WhatsApp. Hasta ' + Math.round(F.maxVideo / 1048576) + ' MB por video.') + '</small></div>' +
+      '<div class="bts"><label class="btn chico acc">+ Videos<input type="file" accept="video/*" multiple hidden id="ev-pv"></label>' + (IM && X.im ? '<button class="btn chico" id="ev-pfi">Fotos de la publicación</button>' : '<label class="btn chico">+ Fotos<input type="file" accept="image/*" multiple hidden id="ev-pf"></label>') + '</div></div>' +
+      grilla(PU, 'Todavía no subiste videos de la propiedad. Grabá un recorrido con el celular y subilo acá.') +
+      (conEnt ? '<h4 class="fi-h4">Estado al entregarla</h4><div class="ev-sube"><div><b>Evidencia de la entrega</b><small>Sacá fotos y videos de cada ambiente, paredes, pisos, artefactos y medidores. Quedan guardados en tu Drive, privados y con fecha.</small></div>' +
+        '<div class="bts"><label class="btn chico">+ Fotos<input type="file" accept="image/*" multiple hidden id="ev-f"></label><label class="btn chico">+ Videos<input type="file" accept="video/*" multiple hidden id="ev-v"></label></div></div>' +
+        grilla(EN, 'Todavía no hay fotos ni videos de la entrega.') : '');
+    $('#ev-pv').onchange = function () { subir([].slice.call(this.files), 'video', 'Publicación'); };
+    if ($('#ev-pf')) $('#ev-pf').onchange = function () { subir([].slice.call(this.files), 'foto', 'Publicación'); };
+    if ($('#ev-pfi')) $('#ev-pfi').onclick = function () { X.im.fotos(F.prop.id); };
+    if ($('#ev-f')) $('#ev-f').onchange = function () { subir([].slice.call(this.files), 'foto', 'Entrega'); };
+    if ($('#ev-v')) $('#ev-v').onchange = function () { subir([].slice.call(this.files), 'video', 'Entrega'); };
     $('#fi-c').querySelectorAll('[data-ev]').forEach(function (b) { b.onclick = function () { ver(b.dataset.ev); }; });
   }
   function prog(t, pct) { var p = $('#ev-prog'); if (!p) return; p.innerHTML = t ? esc(t) + (pct >= 0 ? '<div class="ev-barra"><i style="width:' + Math.round(pct) + '%"></i></div>' : '') : ''; }
@@ -458,7 +488,7 @@ function dnPanelJs_() {
     v.onerror = function () { fin(''); }; setTimeout(function () { fin(''); }, 7000); v.src = u;
   }
   function b64(blob, cb) { var r = new FileReader(); r.onload = function () { cb(String(r.result).split(',')[1] || ''); }; r.onerror = function () { cb(null); }; r.readAsDataURL(blob); }
-  function subir(files, tipo) {
+  function subir(files, tipo, uso) {
     if (!files.length) return; error('');
     var prop = F.prop.id, tot = files.length, n = 0, hechos = 0;
     subiendo = true; window.onbeforeunload = function () { return 'Se está subiendo un archivo.'; };
@@ -472,7 +502,7 @@ function dnPanelJs_() {
         imagen(f, 1920, 0.82, function (d) {
           if (!d) { error('No pudimos leer «' + f.name + '».'); return sig(); }
           imagen(f, 360, 0.6, function (m) {
-            api({ accion: 'panel_aq_ev_foto', prop: prop, archivo: d, mini: m || '', nombre: f.name }).then(function (x) { if (!x.ok) error(x.error); else hechos++; sig(); })
+            api({ accion: 'panel_aq_ev_foto', prop: prop, archivo: d, mini: m || '', nombre: f.name, uso: uso }).then(function (x) { if (!x.ok) error(x.error); else hechos++; sig(); })
               .catch(function () { error('Se cortó la conexión subiendo «' + f.name + '».'); sig(); });
           });
         });
@@ -482,7 +512,7 @@ function dnPanelJs_() {
       if (f.size > F.maxVideo) { error('«' + f.name + '» pesa ' + Math.round(f.size / 1048576) + ' MB. El máximo es ' + Math.round(F.maxVideo / 1048576) + ' MB: grabá videos más cortos (uno por ambiente).'); return sig(); }
       prog('Preparando video' + nom + '…', 0);
       miniVideo(f, function (m) {
-        api({ accion: 'panel_aq_ev_iniciar', prop: prop, nombre: f.name, mime: f.type, size: f.size, mini: m }).then(function (x) {
+        api({ accion: 'panel_aq_ev_iniciar', prop: prop, nombre: f.name, mime: f.type, size: f.size, mini: m, uso: uso }).then(function (x) {
           if (!x.ok) { error(x.error); return sig(); }
           var parte = x.parte || F.parte, intentos = 0;
           (function pedazo(desde) {
@@ -504,8 +534,13 @@ function dnPanelJs_() {
   var cacheVer = {};
   function ver(id) {
     var e = F.ev.filter(function (x) { return x.id === id; })[0]; if (!e) return;
-    hoja('<h3>' + (e.tipo === 'Video' ? 'Video' : 'Foto') + ' de la entrega</h3><div class="sub">' + esc(e.fecha) + ' · ' + esc(e.nombre) + '</div><div class="ev-ver" id="ev-ver"><div class="vacio">Cargando…</div></div>' +
-      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><a class="btn sec" id="ev-baj" hidden>Descargar</a><button class="btn sec" id="ev-q" style="color:var(--bad)">Quitar</button></div><div class="err" id="ev-e"></div>');
+    var pub = e.uso === 'Publicación', tw = 'Te paso ' + (e.tipo === 'Video' ? 'un video' : 'una foto') + ' de ' + [F.prop.tipo, F.prop.zona].filter(Boolean).join(' en ') + ': ' + e.link;
+    hoja('<h3>' + (e.tipo === 'Video' ? 'Video' : 'Foto') + (pub ? ' de la propiedad' : ' de la entrega') + '</h3><div class="sub">' + esc(e.fecha) + ' · ' + esc(e.nombre) + '</div><div class="ev-ver" id="ev-ver"><div class="vacio">Cargando…</div></div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">' + (pub && e.link ? '<a class="btn acc" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(tw) + '">Mandar por WhatsApp</a><button class="btn sec" id="ev-lk">Copiar link</button>' : '') +
+      (pub && IM && e.tipo === 'Video' && !e.enPagina ? '<button class="btn sec" id="ev-pg">Mostrar en la página</button>' : '') +
+      '<a class="btn sec" id="ev-baj" hidden>Descargar</a><button class="btn sec" id="ev-q" style="color:var(--bad)">Quitar</button></div><div class="err" id="ev-e"></div>');
+    if ($('#ev-lk')) $('#ev-lk').onclick = function () { var b = this; try { navigator.clipboard.writeText(e.link); b.textContent = 'Copiado ✓'; } catch (x) { prompt('Copiá el link', e.link); } };
+    if ($('#ev-pg')) $('#ev-pg').onclick = function () { var b = this; b.disabled = true; api({ accion: 'panel_aq_ev_pagina', id: id }).then(function (x) { if (!x.ok) { b.disabled = false; $('#ev-e').textContent = x.error; return; } b.textContent = 'Se ve en la página ✓'; traer(); if (X.imTraer) X.imTraer(); }); };
     $('#hoja').classList.add('ancha');
     var cuando = function (url, tipo) {
       if (!$('#ev-ver')) return;

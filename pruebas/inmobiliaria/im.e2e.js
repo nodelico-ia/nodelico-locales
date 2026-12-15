@@ -183,6 +183,18 @@ const SVG = c => '<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1
   await pg.click('#fi-tabs [data-ft="pagos"]'); await pg.waitForSelector('#fi-c .f.cob'); await foto('20-ficha-pagos');
   await pg.click('[data-volver]'); await pg.waitForSelector('#v-props [data-fop]');
   console.log('  ✓ ficha completa por propiedad (venta y alquiler), filtros alquiler / venta en Cartera y Propiedades');
+  // Video subido desde la ficha («Videos de la propiedad»): queda con link y, si no tenía otro, se ve en la ficha de la página.
+  ctx.dnPublicar_(ss, D, T, 'P12', 'VIDEOabcdefghijklmnopqrstuv', 'Video');
+  assert.strictEqual(ctx.imCartera_(ss).find(p => p.id === 'P12').video, 'https://drive.google.com/file/d/VIDEOabcdefghijklmnopqrstuv/view');
+  const ev2 = ctx.dnRegistrar_(ss, { con: '', prop: 'P12', tipo: 'Video', nombre: 'otro.mp4', archivo: 'VIDEO2bcdefghijklmnopqrstuv', tam: 1000, uso: 'Publicación' });
+  assert(run({ accion: 'panel_im_ev_pagina', id: ev2 }).ok); assert(/VIDEO2/.test(ctx.imCartera_(ss).find(p => p.id === 'P12').video), 'elegir qué video se ve en la página');
+  const fic = run({ accion: 'panel_im_ficha', prop: 'P12' }); assert(fic.ok && fic.ev.some(e => e.enPagina && e.link), JSON.stringify(fic.ev));
+  await pg.click('#tabs [data-t="cartera"]'); await pg.waitForSelector('.im-c'); await pg.click('#v-cartera [data-fop="todas"]');
+  await pg.click('.im-c button[data-fi="P12"]'); await pg.waitForSelector('#fi-tabs'); await pg.click('#fi-tabs [data-ft="fotos"]'); await pg.waitForSelector('#ev-pv', { state: 'attached' });
+  assert.match(await pg.$eval('#fi-c', e => e.innerText), /Videos de la propiedad[\s\S]*En la página/); await foto('21-ficha-videos');
+  await pg.goto('about:blank'); await servir(ctx.aqManejar_({}, {}, T, ss, D, L, f => f()).html, '#p=P12'); await pg.waitForSelector('#im-ficha.on');
+  assert.match(await pg.$eval('#im-ficha iframe.im-vid', e => e.src), /drive\.google\.com\/file\/d\/VIDEO2bcdefghijklmnopqrstuv\/preview/); await foto('22-pagina-video');
+  await pg.goto('about:blank'); await servir(ctx.aqHtmlPanel_(D, L)); await pg.waitForSelector('#v-interesados .im-i');
   // La pestaña de cobros sigue andando.
   await pg.click('#tabs [data-t="cobros"]'); await pg.waitForSelector('#v-cobros .f.cob'); assert.match(await pg.$eval('#kpis', e => e.innerText), /Cobrado en/);
   assert.notStrictEqual(await pg.$eval('.mes', e => getComputedStyle(e).display), 'none');

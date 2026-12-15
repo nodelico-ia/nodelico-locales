@@ -141,7 +141,7 @@ function imManejar_(accion, b, T, ss, D, L, lock) {
   if (accion === 'panel_im_informe') return imInforme_(b, T, ss, D, L);
   if (accion === 'panel_im_foto') return lock(() => imFoto_(b, T, ss));
   // Ficha completa de la propiedad (AlquileresDuenio.gs), igual que la del propietario. La ficha y las partes de video van sin candado.
-  const fi = accion.match(/^panel_im_(ficha|ev_foto|ev_iniciar|ev_parte|ev_ver|ev_quitar)$/);
+  const fi = accion.match(/^panel_im_(ficha|ev_foto|ev_iniciar|ev_parte|ev_ver|ev_quitar|ev_pagina)$/);
   if (fi && typeof dnPanel_ === 'function') { const a = 'panel_aq_' + fi[1]; return /^(ficha|ev_parte|ev_ver)$/.test(fi[1]) ? dnPanel_(a, b, T, ss, D, L) : lock(() => dnPanel_(a, b, T, ss, D, L)); }
   return lock(() => imPanelGuardar_(accion, b, T, ss, D, L));
 }
@@ -426,7 +426,7 @@ const IM_CSS_PAGINA = `.im-fil{display:flex;flex-wrap:wrap;gap:8px;align-items:c
 .im-pz{font-size:26px;font-weight:700;letter-spacing:-.3px}.im-pz small{display:block;font-size:13.5px;font-weight:500;color:var(--mut);letter-spacing:0}
 .im-gr{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin:18px 0}.im-gr div{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 .im-gr small{display:block;color:var(--mut);font-size:11.5px;text-transform:uppercase;letter-spacing:.08em;font-weight:600}.im-gr b{font-size:16px}
-.im-tx{font-size:15px;line-height:1.6;color:var(--ink2);white-space:pre-line}.im-h{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);margin:24px 0 8px;font-weight:600}
+.im-tx{font-size:15px;line-height:1.6;color:var(--ink2);white-space:pre-line}.im-vid{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:14px;background:#0E1417}.im-h{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);margin:24px 0 8px;font-weight:600}
 .im-map{width:100%;height:240px;border:0;border-radius:14px;background:#E4E8E6}
 .im-lado{position:sticky;top:70px;background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:8px}
 .im-lado .btn{width:100%}.im-ok{background:var(--acc2);color:var(--acc);border-radius:12px;padding:14px;font-size:14px}
@@ -443,6 +443,12 @@ function imPaginaJs_() {
   function usd(n) { return 'U$S ' + String(Math.round(n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
   function venta(p) { return /venta/i.test(p.op); }
   function alq(p) { return /alquiler|temporario/i.test(p.op); }
+  // Video de la propiedad dentro de la ficha: Drive (subido desde el panel) o YouTube; Instagram y otros quedan como link.
+  function embed(u) {
+    var m = String(u || '').match(/drive\.google\.com\/file\/d\/([A-Za-z0-9_-]{20,})/); if (m) return 'https://drive.google.com/file/d/' + m[1] + '/preview';
+    m = String(u || '').match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/); if (m) return 'https://www.youtube-nocookie.com/embed/' + m[1];
+    return '';
+  }
   function titulo(p) { return (p.tipo || 'Propiedad') + (p.amb ? ' · ' + p.amb + (p.amb === 1 ? ' ambiente' : ' ambientes') : ''); }
   function precio(p, corto) {
     var v = venta(p) && p.venta ? (p.moneda === 'ARS' ? plata(p.venta) : usd(p.venta)) : '', a = alq(p) && p.precio ? plata(p.precio) + (corto ? ' /mes' : ' por mes') : '';
@@ -492,7 +498,7 @@ function imPaginaJs_() {
       (p.desc ? '<div class="im-h">Descripción</div><div class="im-tx">' + esc(p.desc) + '</div>' : '') +
       (p.amen ? '<div class="im-h">Amenities</div><div class="im-tx">' + esc(p.amen) + '</div>' : '') +
       (p.req && alq(p) ? '<div class="im-h">Requisitos para alquilar</div><div class="im-tx">' + esc(p.req) + '</div>' : '') +
-      (p.video ? '<div class="im-h">Video</div><a class="btn sec" target="_blank" rel="noopener" href="' + esc(p.video) + '">Ver el video de la propiedad</a>' : '') +
+      (p.video ? '<div class="im-h">Video</div>' + (embed(p.video) ? '<iframe class="im-vid" src="' + esc(embed(p.video)) + '" allow="autoplay; fullscreen; encrypted-media" allowfullscreen loading="lazy"></iframe>' : '<a class="btn sec" target="_blank" rel="noopener" href="' + esc(p.video) + '">Ver el video de la propiedad</a>') : '') +
       (p.zona ? '<div class="im-h">Zona</div><iframe class="im-map" loading="lazy" referrerpolicy="no-referrer" src="https://maps.google.com/maps?q=' + encodeURIComponent(p.zona + ', ' + M.ciudad) + '&z=14&output=embed"></iframe><div class="st" style="font-size:12.5px;margin-top:6px">La dirección exacta te la pasamos al coordinar la visita.</div>' : '') +
       '</div><div class="im-lado"><b style="font-size:15px">¿Te interesa?</b><div class="st" style="margin:0;font-size:13px">Escribinos o dejanos tus datos y coordinamos la visita.</div><div class="im-btns" style="display:flex;flex-direction:column;gap:8px">' + btns + '</div><div id="im-form"></div></div></div>' +
       '<div class="im-barra">' + btns + '</div>';
