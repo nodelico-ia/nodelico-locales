@@ -38,6 +38,7 @@ Object.assign(ctx, {
   tuE_: s => String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), tuJ_: o => JSON.stringify(o).replace(/</g, '\\u003c'),
   nlAvisar_: (L, tipo, d) => avisos.push([tipo, d]), nlLinkLocal_: (a, s) => 'https://' + s + '.nodelico.com/', nlProp_: k => props[k] || '', plDe_: () => ({ plan: 'aq3', servicios: [] }),
   TU_MES: ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'],
+  UrlFetchApp: { fetch: () => ({ getBlob: () => ({ bytes: [1, 2, 3], setName() { return this; } }) }) },
   DriveApp: { getFileById: () => ({ getParents: () => iter([raiz]), setTrashed() {} }), getRootFolder: () => raiz, Access: {}, Permission: {} }, mpConectado_: () => false,
   tuMigrarFicha_() {}, tuMigrarExtras_() {}, tuMigrarFicha2_() {}, tuAmpliarLista_() {},
   tuDatos_: s => { const cfg = {}; ctx.nlLeer_(s, 'Configuración').forEach(r => { if (r.Clave) cfg[r.Clave] = r.Valor; }); return { cfg, servicios: [{ nombre: 'Visita a una propiedad', online: true }], profes: [] }; },
@@ -53,10 +54,20 @@ for (const f of ['imPaginaJs_', 'imPanelJs_']) assert(!/=>|\blet\b|\bconst\b|`/.
 ctx.crearDemoInmobiliaria();
 const D = ctx.tuDatos_(ss); D.slug = 'inmobiliaria-ficticia';
 assert.strictEqual(D.cfg.nombre_local, 'Inmobiliaria Ficticia');
-const cart = ctx.imCartera_(ss); assert.strictEqual(cart.length, 10); assert.strictEqual(ctx.imVisibles_(cart).length, 7);
+const cart = ctx.imCartera_(ss); assert.strictEqual(cart.length, 11); assert.strictEqual(ctx.imVisibles_(cart).length, 7);
 const p8 = cart.find(p => p.id === 'P08'); assert.strictEqual(p8.op, 'Venta'); assert.strictEqual(p8.venta, 289000); assert.strictEqual(p8.fotos.length, 6); assert(p8.credito && p8.m2t === 118);
-assert.strictEqual(ctx.imInteresados_(ss).length, 10); assert.strictEqual(loc.getSheetByName('Locales').v[3][0], 'inmobiliaria-ficticia');
-console.log('  ✓ demo armada: 10 propiedades (7 publicadas), 10 interesados');
+assert.strictEqual(ctx.imInteresados_(ss).length, 11); assert.strictEqual(loc.getSheetByName('Locales').v[3][0], 'inmobiliaria-ficticia');
+console.log('  ✓ demo armada: 11 propiedades (7 publicadas), 11 interesados');
+{ // Parte de alquileres de la demo: contratos, cobros de 3 meses, ajustes, fin de contrato, reclamos, servicios y actas con fotos.
+  const K = ctx.aqContratos_(ss, D), hoyIso = ctx.tuHoy_(), mesH = hoyIso.slice(0, 7);
+  assert.strictEqual(K.length, 4); assert(K.filter(c => c.prox && c.prox.slice(0, 7) <= mesH).length >= 2, 'ajustes que tocan este mes');
+  assert.strictEqual(ctx.apVencimientos_(ss, D, hoyIso).length, 1);
+  const cob = ctx.aqCobros_(ss); assert.strictEqual(cob.length, 12); assert(cob.some(c => c.estado === 'Parcial') && cob.some(c => c.estado === 'Informado') && cob.some(c => c.liq));
+  assert.strictEqual(ctx.nlLeer_(ss, 'Reclamos').filter(r => r.ID).length, 4); assert.strictEqual(ctx.nlLeer_(ss, 'Gastos').filter(r => r.ID).length, 2);
+  assert.strictEqual(ctx.asServicios_(ss).length, 11); assert(ctx.asPagos_(ss).some(x => /factura por mail/i.test(x.notas)));
+  const ac = ctx.apActas_(ss); assert.strictEqual(ac.length, 2); assert(ac[0].estado === 'Conforme' && ac[0].amb.every(a => a.f.length === 1)); assert.strictEqual(ac[1].estado, 'Enviada');
+  console.log('  ✓ alquileres: 4 contratos, 12 cobros, 2 ajustes este mes, 1 fin de contrato, 4 reclamos, 11 servicios, 2 actas con fotos');
+}
 const T = { slug: 'inmobiliaria-ficticia' }, L = { slug: 'inmobiliaria-ficticia', api: 'https://api.test/i', pub: 'https://local.nodelico.com/', panel: 'https://local.nodelico.com/panel.html' };
 const run = b => { const r = ctx.aqManejar_({}, b, T, ss, D, L, f => f()); return r && r.resp; };
 // 2. Cruce y lectura de mensajes.
@@ -146,7 +157,7 @@ const SVG = c => '<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1
   const png = await pg.screenshot({ clip: { x: 0, y: 0, width: 800, height: 533 } });
   await pg.setInputFiles('#fp-f', [{ name: 'a.png', mimeType: 'image/png', buffer: png }, { name: 'b.png', mimeType: 'image/png', buffer: png }]);
   await pg.waitForFunction(() => document.querySelectorAll('#fp-l .f1').length === 2, null, { timeout: 15000 }); await foto('13-fotos');
-  const p11 = ctx.imCartera_(ss).find(p => p.id === 'P11'); assert(p11 && p11.op === 'Venta' && p11.venta === 149000 && p11.fotos.length === 2 && p11.publicar && p11.desde);
+  const p11 = ctx.imCartera_(ss).find(p => p.id === 'P12'); assert(p11 && p11.op === 'Venta' && p11.venta === 149000 && p11.fotos.length === 2 && p11.publicar && p11.desde);
   assert(ctx.imCoincide_(ctx.imInteresados_(ss).find(i => i.id === 'I-DEMO-07'), p11), 'la casa nueva le sirve a Sofía');
   await pg.click('#hoja [data-cerrar]'); await pg.waitForTimeout(400);
   // La pestaña de cobros sigue andando.
