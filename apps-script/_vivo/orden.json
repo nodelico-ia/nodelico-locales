@@ -45,5 +45,6 @@
 "Acceso.gs",
 "Reserva_Mesa.gs",
 "Delivery_Apps.gs",
-"Inmobiliaria.gs"
+"Inmobiliaria.gs",
+"Agenda_Vistas.gs"
 ]
