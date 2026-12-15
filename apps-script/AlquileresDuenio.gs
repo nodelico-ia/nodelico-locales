@@ -9,7 +9,10 @@
 //     Quedan en Drive, en la carpeta privada "Fotos y videos de entrega" junto a la planilla (una
 //     subcarpeta por propiedad), y en la pestaña "Fotos y videos" de la planilla con fecha y contrato.
 //     Los videos suben por partes de 8 MB (subida reanudable de Drive) y se ven en el panel bajándolos por partes.
-// Las inmobiliarias siguen con el panel completo de Alquileres.gs, sin cambios.
+// Inmobiliarias (15/12): mismo panel completo de Alquileres.gs, y además cada propiedad abre esta ficha (desde Propiedades o
+// Cartera) con pestañas extra Publicación e Interesados (datos de Inmobiliaria.gs, que ya carga el panel). Las propiedades
+// solo en venta muestran Resumen, Publicación, Interesados y Fotos y videos. Sus pedidos van como panel_im_ficha /
+// panel_im_ev_* (Inmobiliaria.gs › imManejar_ los pasa a dnPanel_), así no dependen de la copia del motor en el Worker.
 // Ganchos (en Alquileres.gs): aqHtmlPanel_ (dnPanelExtra_), aqPanel_ (dnPanel_) y aqManejar_ (sin candado
 // para panel_aq_ficha / panel_aq_ev_parte / panel_aq_ev_ver).
 
@@ -60,7 +63,7 @@ function dnMini_(v) { const s = String(v || ''); return /^data:image\/jpeg;base6
 
 // ── Acciones del panel ──
 function dnPanel_(accion, b, T, ss, D, L) {
-  if (!aqEsDuenio_(D, T.slug)) return { ok: false, error: 'Esto es solo para propietarios.' };
+  if (!aqEsDuenio_(D, T.slug) && !(typeof imActivo_ === 'function' && imActivo_(ss, D, T.slug))) return { ok: false, error: 'Esto es solo para propietarios e inmobiliarias.' };
   const P = aqProps_(ss), hoy = tuHoy_();
   if (accion === 'panel_aq_ficha') {
     const p = P.find(x => x.id === String(b.prop || '')); if (!p) return { ok: false, error: 'No encontramos esa propiedad.' };
@@ -183,25 +186,50 @@ const DN_CSS = `.f.prp.abre{cursor:pointer}.f.prp.abre:hover{background:#FAF9F6}
 .ev-prog{background:var(--acc2);color:var(--acc);border-radius:10px;padding:10px 12px;font-size:13.5px;font-weight:600;margin-bottom:12px}.ev-prog:empty{display:none}
 .ev-barra{height:6px;border-radius:99px;background:#C9DCD4;margin-top:6px;overflow:hidden}.ev-barra i{display:block;height:100%;background:var(--acc);width:0}
 .ev-ver img,.ev-ver video{display:block;width:100%;max-height:70vh;object-fit:contain;background:#0E1417;border-radius:10px}
-.hoja.ancha .in{max-width:760px}`;
+.hoja.ancha .in{max-width:760px}
+.op-tag{display:inline-block;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;padding:3px 8px;border-radius:99px;vertical-align:1px;white-space:nowrap}
+.op-a{background:#E3EAF2;color:#2C4A6B}.op-v{background:#F4E6D6;color:#8A4B12}.op-av{background:linear-gradient(90deg,#E3EAF2 50%,#F4E6D6 50%);color:#3A4A50}
+.fi-gal{display:grid;grid-template-columns:2fr 1fr 1fr;grid-auto-rows:120px;gap:8px;margin-bottom:12px}.fi-gal a{border-radius:12px;background:#E4E8E6 center/cover;display:block}
+.fi-gal a:first-child{grid-row:span 2}@media(max-width:620px){.fi-gal{grid-template-columns:1fr 1fr;grid-auto-rows:110px}.fi-gal a:first-child{grid-column:span 2}}
+.fi-ch{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}.fi-ch span{font-size:12.5px;background:var(--paper);border:1px solid var(--line);border-radius:99px;padding:4px 10px;color:var(--ink2)}
+.fi-ac{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.fi-per{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:11px 16px;border-bottom:1px solid var(--line2);cursor:pointer}.fi-per:last-child{border:0}.fi-per:hover{background:#FAF9F6}
+.fi-per b{font-size:14.5px}.fi-per small{display:block;color:var(--mut);font-size:12.5px;margin-top:1px}
+body.fi-on #kpis,body.fi-on #avisos,body.fi-on .mes{display:none!important}
+.fi-h4{margin:18px 0 8px;font-size:13px;color:var(--mut);text-transform:uppercase;letter-spacing:.08em}`;
 
 function dnPanelJs_() {
-  var X = window.AQX; if (!X || !window.D || !window.D.duenio) return;
-  var $ = function (s) { return document.querySelector(s); }, esc = X.esc, plata = X.plata, api = X.api, hoja = X.hoja;
-  var abierta = '', ftab = 'resumen', F = null, fCarga = 0, subiendo = false;
-  var TABS = [['resumen', 'Resumen'], ['contrato', 'Contrato'], ['pagos', 'Pagos'], ['servicios', 'Servicios'], ['reclamos', 'Reclamos'], ['gastos', 'Gastos'], ['fotos', 'Fotos y videos']];
+  var X = window.AQX; if (!X || !window.D || !(window.D.duenio || window.D.im)) return;
+  var IM = !window.D.duenio; // inmobiliaria: suma Publicación e Interesados (Inmobiliaria.gs) y las de venta tienen menos pestañas
+  var $ = function (s) { return document.querySelector(s); }, esc = X.esc, plata = X.plata, hoja = X.hoja;
+  var api = function (b) { if (IM && /^panel_aq_(ficha|ev_)/.test(b.accion)) b.accion = b.accion.replace('panel_aq_', 'panel_im_'); return X.api(b); };
+  var abierta = '', ftab = 'resumen', F = null, fCarga = 0, subiendo = false, origen = 'props';
+  var T_ALQ = [['resumen', 'Resumen'], ['contrato', 'Contrato'], ['pagos', 'Pagos'], ['servicios', 'Servicios'], ['reclamos', 'Reclamos'], ['gastos', 'Gastos'], ['fotos', 'Fotos y videos']];
   function el() { return $('#v-props'); }
-  X.ficha = function (id, t) { if (abierta !== id) F = null; abierta = id; ftab = t || 'resumen'; X.ir('props'); window.scrollTo(0, 0); };
-  X.cerrarFicha = function () { if (subiendo) return; abierta = ''; F = null; };
+  // Datos comerciales de la propiedad (cartera de la inmobiliaria), si están.
+  function com() { return IM && X.imProp ? X.imProp(abierta) : null; }
+  function esVenta() { var m = com(); return !!(m && /venta/i.test(m.op)); }
+  function esAlq() { var m = com(); return !m || /alquiler|temporario/i.test(m.op); }
+  function tabs() {
+    if (!IM) return T_ALQ;
+    var t = [['resumen', 'Resumen'], ['publicacion', 'Publicación'], ['interesados', 'Interesados']];
+    return esAlq() ? t.concat(T_ALQ.slice(1)) : t.concat([['fotos', 'Fotos y videos']]);
+  }
+  X.ficha = function (id, t, desde) { if (abierta !== id) F = null; abierta = id; ftab = t || 'resumen'; origen = desde || 'props'; X.ir('props'); window.scrollTo(0, 0); };
+  X.fichaAbierta = function () { return abierta; };
+  X.cerrarFicha = function () { if (subiendo) return; abierta = ''; F = null; enFicha(); };
+  // Inmobiliaria: con la ficha abierta se esconden las tarjetas de cobros y los avisos de arriba (la ficha tiene los suyos).
+  function enFicha() { document.body.classList.toggle('fi-on', IM && !!abierta); }
   X.evidencia = function (propId) { X.cerrar(); X.ficha(propId, 'fotos'); };
   X.cobroExtra = function (id) { return F && F.cobros.filter(function (c) { return c.id === id; })[0]; };
   X.reclamoExtra = function (id) { return F && F.reclamos.filter(function (r) { return r.id === id; })[0]; };
   X.refrescar = function (cb) { if (!abierta) return cb(); traer(cb); };
   // Llamado desde props(): si hay una propiedad abierta, se pinta la ficha en vez de la lista.
   X.pintarFicha = function () {
+    enFicha();
     if (!abierta) return false;
     if (subiendo && $('#ev-prog')) return true; // no se repinta mientras sube un archivo
-    if (F && F.prop.id === abierta) pintar(); else el().innerHTML = '<button class="fi-volver" data-volver>‹ Propiedades</button><div class="vacio">Cargando la propiedad…</div>';
+    if (F && F.prop.id === abierta) pintar(); else el().innerHTML = '<button class="fi-volver" data-volver>' + volverTxt() + '</button><div class="vacio">Cargando la propiedad…</div>';
     enlazarVolver();
     if (!subiendo) traer();
     return true;
@@ -210,23 +238,34 @@ function dnPanelJs_() {
     var n = ++fCarga, id = abierta;
     api({ accion: 'panel_aq_ficha', prop: id, mes: X.mes() }).then(function (x) {
       if (n !== fCarga || id !== abierta) return;
-      if (!x.ok) { el().innerHTML = '<button class="fi-volver" data-volver>‹ Propiedades</button><div class="err">' + esc(x.error) + '</div>'; enlazarVolver(); return; }
+      if (!x.ok) { el().innerHTML = '<button class="fi-volver" data-volver>' + volverTxt() + '</button><div class="err">' + esc(x.error) + '</div>'; enlazarVolver(); return; }
       F = x; if (!subiendo) pintar(); if (typeof cb === 'function') cb();
+      if (IM && !com() && X.imTraer) X.imTraer(function () { if (abierta === id && !subiendo) pintar(); }); // la cartera todavía no había llegado
     });
   }
-  function enlazarVolver() { var v = el().querySelector('[data-volver]'); if (v) v.onclick = function () { if (subiendo) return; abierta = ''; F = null; X.mostrar(); }; }
+  function volverTxt() { return origen === 'cartera' ? '‹ Cartera' : origen === 'interesados' ? '‹ Interesados' : '‹ Propiedades'; }
+  function enlazarVolver() { var v = el().querySelector('[data-volver]'); if (v) { v.textContent = volverTxt(); v.onclick = function () { if (subiendo) return; abierta = ''; F = null; enFicha(); if (origen !== 'props') X.ir(origen); else X.mostrar(); }; } }
+  function estadosDe() { var L = ['Disponible', 'Reservada'].concat(esAlq() ? ['Alquilada'] : [], IM && esVenta() ? ['Vendida'] : [], ['No disponible']); if (L.indexOf(F.prop.estado) < 0) L.push(F.prop.estado); return L; }
+  function opTag() { var m = com(); if (!m) return ''; return '<span class="op-tag ' + (esVenta() && esAlq() ? 'op-av' : esVenta() ? 'op-v' : 'op-a') + '">' + esc(m.op) + '</span> '; }
   function vigente() { return F.contratos.filter(function (c) { return /vigente/i.test(c.estado); })[0] || null; }
   function abiertos() { return F.reclamos.filter(function (r) { return r.estado !== 'Resuelto'; }).length; }
   function waL(n, t) { return X.wa(n, t); }
   function pintar() {
-    var p = F.prop, c = vigente(), ra = abiertos();
-    var h = '<button class="fi-volver" data-volver>‹ Propiedades</button><div class="fi-cab"><div><h2>' + esc(p.dir) + '</h2><div class="sub">' + esc([p.tipo, p.amb ? p.amb + ' amb.' : '', p.zona].filter(Boolean).join(' · ')) +
-      ' · <span class="tag ' + (/alquilada/i.test(p.estado) ? 'acc' : /disponible/i.test(p.estado) ? 'ok' : '') + '">' + esc(p.estado) + '</span></div></div><div class="ac">' +
+    var p = F.prop, c = vigente(), ra = abiertos(), m = com(), TB = tabs();
+    if (!TB.some(function (t) { return t[0] === ftab; })) ftab = 'resumen';
+    var nInt = m ? X.imInteresados(p.id).length : 0;
+    var h = '<button class="fi-volver" data-volver></button><div class="fi-cab"><div><h2>' + esc(p.dir) + '</h2><div class="sub">' + opTag() + esc([m ? p.id : '', p.tipo, p.amb ? p.amb + ' amb.' : '', p.zona].filter(Boolean).join(' · ')) +
+      ' · <span class="tag ' + (/alquilada|vendida/i.test(p.estado) ? 'acc' : /disponible/i.test(p.estado) ? 'ok' : /reservada/i.test(p.estado) ? 'warn' : '') + '">' + esc(p.estado) + '</span>' + (m ? ' · <b style="color:var(--ink)">' + esc(m.precioTxt) + '</b>' : '') + '</div></div><div class="ac">' +
+      (m && m.publicar && /Disponible|Reservada/.test(p.estado) && X.im && X.im.pagina() ? '<a class="btn chico sec" target="_blank" rel="noopener" href="' + esc(X.im.pagina() + '#p=' + p.id) + '">Ver en la página</a>' : '') +
+      (m && X.im ? '<button class="btn chico sec" id="fi-ed">Editar</button>' : '') +
+      (m && m.waD ? '<a class="btn chico sec" target="_blank" rel="noopener" href="' + waL(m.waD) + '">Propietario</a>' : '') +
       (c && c.wa ? '<a class="btn chico sec" target="_blank" rel="noopener" href="' + waL(c.wa) + '">WhatsApp de ' + esc(c.inq.split(' ')[0]) + '</a>' : '') + '</div></div>' +
-      '<div class="fi-tabs" id="fi-tabs">' + TABS.map(function (t) { return '<button data-ft="' + t[0] + '" class="' + (t[0] === ftab ? 'on' : '') + '">' + t[1] + (t[0] === 'reclamos' && ra ? '<i>' + ra + '</i>' : '') + (t[0] === 'fotos' && F.ev.length ? ' <span style="color:var(--mut);font-weight:500">' + F.ev.length + '</span>' : '') + '</button>'; }).join('') + '</div><div id="fi-c"></div>';
+      '<div class="fi-tabs" id="fi-tabs">' + TB.map(function (t) { return '<button data-ft="' + t[0] + '" class="' + (t[0] === ftab ? 'on' : '') + '">' + t[1] + (t[0] === 'reclamos' && ra ? '<i>' + ra + '</i>' : '') + (t[0] === 'fotos' && F.ev.length ? ' <span style="color:var(--mut);font-weight:500">' + F.ev.length + '</span>' : '') + (t[0] === 'interesados' && nInt ? ' <span style="color:var(--mut);font-weight:500">' + nInt + '</span>' : '') + '</button>'; }).join('') + '</div><div id="fi-c"></div>';
     el().innerHTML = h; enlazarVolver();
+    if ($('#fi-ed')) $('#fi-ed').onclick = function () { X.im.editar(p.id); };
     el().querySelectorAll('[data-ft]').forEach(function (b) { b.onclick = function () { if (subiendo) return; ftab = b.dataset.ft; pintar(); }; });
-    ({ resumen: resumen, contrato: contrato, pagos: pagos, servicios: servicios, reclamos: reclamos, gastos: gastos, fotos: fotos }[ftab] || resumen)();
+    if (ftab === 'resumen' && IM && !esAlq()) return resumenVenta();
+    ({ resumen: resumen, publicacion: publicacion, interesados: interesados, contrato: contrato, pagos: pagos, servicios: servicios, reclamos: reclamos, gastos: gastos, fotos: fotos }[ftab] || resumen)();
   }
   function ir(t) { ftab = t; pintar(); }
   // ── Resumen ──
@@ -238,15 +277,79 @@ function dnPanelJs_() {
       '<div class="fi-c' + (F.deuda ? ' bad' : ' ok') + '"><small>Falta cobrar</small><b>' + plata(F.deuda) + '</b><em>' + (ult ? 'Último: ' + esc(ult.mesTxt) + ' · ' + esc(ult.est === 'Informado' ? 'avisó que pagó' : ult.est.toLowerCase()) : 'Todavía no hay cobros') + '</em><button class="lk" data-ir="pagos">Ver pagos</button></div>' +
       '<div class="fi-c"><small>Contrato</small><b>' + (c ? (c.fin ? esc(c.ini) + ' al ' + esc(c.fin) : 'De palabra') : '—') + '</b><em>' + (c ? (c.vencido ? 'Terminó' : c.fin && c.diasFin <= 90 ? 'Termina en ' + c.diasFin + ' días' : 'Vigente') : '&nbsp;') + '</em></div>' +
       '<div class="fi-c' + (sp ? ' bad' : '') + '"><small>Servicios de ' + esc(F.mesTxt) + '</small><b>' + (F.servicios.length ? (sp ? sp + ' sin pagar' : 'Al día') : 'Sin cargar') + '</b><em>' + F.servicios.length + (F.servicios.length === 1 ? ' servicio cargado' : ' servicios cargados') + '</em><button class="lk" data-ir="servicios">Ver servicios</button></div>' +
-      '<div class="fi-c' + (ra ? ' bad' : '') + '"><small>Reclamos abiertos</small><b>' + ra + '</b><em>' + F.reclamos.length + ' en total</em><button class="lk" data-ir="reclamos">Ver reclamos</button></div></div>' +
+      '<div class="fi-c' + (ra ? ' bad' : '') + '"><small>Reclamos abiertos</small><b>' + ra + '</b><em>' + F.reclamos.length + ' en total</em><button class="lk" data-ir="reclamos">Ver reclamos</button></div>' + tarjetasIm() + '</div>' +
       '<div class="ev-sube" style="margin-top:12px"><div><b>Fotos y videos de la entrega</b><small>' + (F.ev.length ? F.ev.length + ' archivos guardados como evidencia del estado de la propiedad.' : 'Todavía no subiste fotos ni videos de cómo se entregó.') + '</small></div><div class="bts"><button class="btn chico' + (F.ev.length ? ' sec' : ' acc') + '" data-ir="fotos">' + (F.ev.length ? 'Ver fotos y videos' : 'Subir fotos y videos') + '</button></div></div>' +
-      '<div class="fi-dat" style="margin-top:12px"><div><span>Estado de la propiedad</span><b><select id="fi-est" style="width:auto;padding:6px 8px;font-size:13px">' + ['Disponible', 'Reservada', 'Alquilada', 'No disponible'].map(function (e) { return '<option' + (e === p.estado ? ' selected' : '') + '>' + e + '</option>'; }).join('') + '</select></b></div>' +
+      '<div class="fi-dat" style="margin-top:12px"><div><span>Estado de la propiedad</span><b><select id="fi-est" style="width:auto;padding:6px 8px;font-size:13px">' + estadosDe().map(function (e) { return '<option' + (e === p.estado ? ' selected' : '') + '>' + e + '</option>'; }).join('') + '</select></b></div>' +
       (p.exp ? '<div><span>Expensas</span><b>' + plata(p.exp) + '</b></div>' : '') + (p.desc ? '<div><span>Descripción</span><b style="font-weight:500;max-width:70%">' + esc(p.desc) + '</b></div>' : '') + '</div>';
     $('#fi-c').innerHTML = h;
     $('#fi-c').querySelectorAll('[data-ir]').forEach(function (b) { b.onclick = function () { ir(b.dataset.ir); }; });
     $('#fi-c').querySelectorAll('[data-pr]').forEach(function (b) { b.onclick = function () { X.precio(b.dataset.pr); }; });
     if ($('#fi-nc')) $('#fi-nc').onclick = function () { X.nuevoContrato(F.prop.id); };
-    $('#fi-est').onchange = function () { api({ accion: 'panel_aq_prop', id: F.prop.id, estado: this.value }).then(function () { X.cargar(); }); };
+    enlazarIm();
+    $('#fi-est').onchange = function () { cambiarEstado(this.value); };
+  }
+  function cambiarEstado(v) { api({ accion: 'panel_aq_prop', id: F.prop.id, estado: v }).then(function () { F.prop.estado = v; X.cargar(); if (X.imTraer) X.imTraer(function () { if (abierta) pintar(); }); }); }
+  // ── Inmobiliaria: tarjetas, publicación e interesados ──
+  function tarjetasIm() {
+    var m = com(); if (!m) return '';
+    var L = X.imInteresados(m.id), act = L.filter(function (i) { return !/Cerrado|Perdido/.test(i.estado); }).length, of = L.filter(function (i) { return i.estado === 'Oferta'; }).length;
+    return '<div class="fi-c"><small>Propietario</small><b>' + esc(m.duenio || 'Sin cargar') + '</b><em>' + (m.waD ? '+' + esc(m.waD) : 'Sin WhatsApp') + '</em>' + (X.im ? '<button class="lk" id="fi-inf">Informe al dueño</button>' : '') + '</div>' +
+      '<div class="fi-c"><small>Publicación</small><b>' + (m.publicar && /Disponible|Reservada/.test(F.prop.estado) ? 'Se ve en la página' : 'No se publica') + '</b><em>' + m.fotos.length + (m.fotos.length === 1 ? ' foto' : ' fotos') + (m.desde ? ' · desde ' + esc(m.desde) : '') + '</em><button class="lk" data-ir="publicacion">Ver publicación</button></div>' +
+      '<div class="fi-c' + (of ? ' ok' : '') + '"><small>Consultas y visitas</small><b>' + m.consultas + ' · ' + m.visitas + '</b><em>' + act + ' interesados activos' + (of ? ' · ' + of + (of === 1 ? ' oferta' : ' ofertas') : '') + '</em><button class="lk" data-ir="interesados">Ver interesados</button></div>';
+  }
+  function enlazarIm() {
+    var m = com();
+    if ($('#fi-inf')) $('#fi-inf').onclick = function () { X.im.informe(m.id); };
+    if ($('#fi-cr')) $('#fi-cr').onclick = function () { X.im.cruce(m.id); };
+    if ($('#fi-fo')) $('#fi-fo').onclick = function () { X.im.fotos(m.id); };
+    if ($('#fi-ed2')) $('#fi-ed2').onclick = function () { X.im.editar(m.id); };
+    if ($('#fi-lk')) $('#fi-lk').onclick = function () { var u = X.im.pagina() + '#p=' + m.id, b = this; try { navigator.clipboard.writeText(u); b.textContent = 'Copiado ✓'; } catch (e) { prompt('Copiá el link', u); } };
+    $('#fi-c').querySelectorAll('[data-ir]').forEach(function (b) { b.onclick = function () { ir(b.dataset.ir); }; });
+    $('#fi-c').querySelectorAll('[data-per]').forEach(function (b) { b.onclick = function () { X.im.abrir(b.dataset.per); }; });
+  }
+  function resumenVenta() {
+    var p = F.prop, m = com(), L = X.imInteresados(p.id), act = L.filter(function (i) { return !/Cerrado|Perdido/.test(i.estado); }).length, of = L.filter(function (i) { return i.estado === 'Oferta'; }).length;
+    var h = '<div class="fi-grid">' +
+      '<div class="fi-c"><small>Precio de venta</small><b>' + esc(m.precioTxt) + '</b><em>' + (m.exp ? 'Expensas ' + plata(m.exp) : '&nbsp;') + '</em><button class="lk" data-ir="publicacion">Ver publicación</button></div>' +
+      '<div class="fi-c"><small>Consultas</small><b>' + m.consultas + '</b><em>' + act + ' interesados activos</em><button class="lk" data-ir="interesados">Ver interesados</button></div>' +
+      '<div class="fi-c' + (of ? ' ok' : '') + '"><small>Visitas y ofertas</small><b>' + m.visitas + ' · ' + of + '</b><em>' + m.visitas + (m.visitas === 1 ? ' visita' : ' visitas') + ', ' + of + (of === 1 ? ' oferta' : ' ofertas') + '</em></div>' +
+      '<div class="fi-c"><small>Propietario</small><b>' + esc(m.duenio || 'Sin cargar') + '</b><em>' + (m.waD ? '+' + esc(m.waD) : 'Sin WhatsApp') + '</em>' + (X.im ? '<button class="lk" id="fi-inf">Informe al dueño</button>' : '') + '</div>' +
+      '<div class="fi-c"><small>Publicación</small><b>' + (m.publicar && /Disponible|Reservada/.test(p.estado) ? 'Se ve en la página' : 'No se publica') + '</b><em>' + m.fotos.length + (m.fotos.length === 1 ? ' foto' : ' fotos') + (m.desde ? ' · desde ' + esc(m.desde) : '') + '</em></div>' +
+      '<div class="fi-c' + (m.interesados.length ? ' ok' : '') + '"><small>Buscan algo así</small><b>' + m.interesados.length + '</b><em>interesados de otras consultas</em>' + (m.interesados.length ? '<button class="lk" id="fi-cr">Ofrecérsela</button>' : '') + '</div></div>' +
+      '<div class="fi-dat" style="margin-top:12px"><div><span>Estado de la propiedad</span><b><select id="fi-est" style="width:auto;padding:6px 8px;font-size:13px">' + estadosDe().map(function (e) { return '<option' + (e === p.estado ? ' selected' : '') + '>' + e + '</option>'; }).join('') + '</select></b></div>' +
+      '<div><span>Dirección</span><b>' + esc(p.dir) + '</b></div>' + (m.desc ? '<div><span>Descripción</span><b style="font-weight:500;max-width:70%">' + esc(m.desc) + '</b></div>' : '') + '</div>';
+    $('#fi-c').innerHTML = h; enlazarIm();
+    $('#fi-est').onchange = function () { cambiarEstado(this.value); };
+  }
+  function si(v) { return v ? 'Sí' : 'No'; }
+  function publicacion() {
+    var p = F.prop, m = com(); if (!m) { $('#fi-c').innerHTML = '<div class="vacio">Cargando la publicación…</div>'; return; }
+    var ch = [m.tipo, m.amb ? m.amb + ' amb.' : '', m.dorm ? m.dorm + (m.dorm === 1 ? ' dormitorio' : ' dormitorios') : '', m.banos ? m.banos + (m.banos === 1 ? ' baño' : ' baños') : '',
+      m.m2t ? m.m2t + ' m² totales' : '', m.m2c ? m.m2c + ' m² cubiertos' : '', m.cochera ? 'Cochera: ' + m.cochera : '', m.antig ? m.antig : '', m.credito ? 'Apto crédito' : '', m.mascotas ? 'Acepta mascotas' : ''].filter(Boolean);
+    var fila = function (k, v) { return v ? '<div><span>' + k + '</span><b style="font-weight:500;max-width:70%">' + v + '</b></div>' : ''; };
+    var precioV = m.venta ? (m.moneda === 'ARS' ? plata(m.venta) : 'U$S ' + String(Math.round(m.venta)).replace(/\B(?=(\d{3})+(?!\d))/g, '.')) : '';
+    var h = (m.fotos.length ? '<div class="fi-gal">' + m.fotos.slice(0, 5).map(function (f) { return '<a target="_blank" rel="noopener" href="' + esc(f) + '" style="background-image:url(\'' + esc(f) + '\')"></a>'; }).join('') + '</div>' : '<div class="tabla" style="margin-bottom:12px"><div class="vacio">Todavía no tiene fotos.</div></div>') +
+      '<div class="fi-ac">' + (X.im ? '<button class="btn chico" id="fi-ed2">Editar datos</button><button class="btn chico sec" id="fi-fo">Fotos (' + m.fotos.length + ')</button>' : '') +
+      (m.publicar && /Disponible|Reservada/.test(p.estado) && X.im && X.im.pagina() ? '<button class="btn chico sec" id="fi-lk">Copiar link de la ficha</button><a class="btn chico sec" target="_blank" rel="noopener" href="' + esc(X.im.pagina() + '#p=' + p.id) + '">Ver en la página</a>' : '') +
+      (X.im ? '<button class="btn chico sec" id="fi-inf">Informe al dueño</button>' : '') + '</div>' +
+      (ch.length ? '<div class="fi-ch">' + ch.map(function (c) { return '<span>' + esc(c) + '</span>'; }).join('') + '</div>' : '') +
+      '<div class="fi-dat">' + fila('Código', esc(p.id)) + fila('Operación', esc(m.op)) + fila('Precio de venta', esc(precioV)) + fila('Alquiler por mes', m.precio && esAlq() ? plata(m.precio) : '') + fila('Expensas', m.exp ? plata(m.exp) : '') +
+      fila('Dirección (no se publica)', esc(p.dir)) + fila('Zona', esc(m.zona)) + fila('Amenities', esc(m.amen)) + fila('Requisitos', esc(m.req)) + fila('Descripción', esc(m.desc)) +
+      fila('Video', m.video ? '<a style="color:var(--acc);text-decoration:underline" target="_blank" rel="noopener" href="' + esc(m.video) + '">Ver video</a>' : '') +
+      fila('Propietario', esc(m.duenio) + (m.waD ? ' · <a style="color:var(--acc);text-decoration:underline" target="_blank" rel="noopener" href="' + waL(m.waD) + '">+' + esc(m.waD) + '</a>' : '')) +
+      fila('En la página', m.publicar && /Disponible|Reservada/.test(p.estado) ? 'Publicada' + (m.desde ? ' desde ' + esc(m.desde) : '') : 'No se publica') + '</div>';
+    $('#fi-c').innerHTML = h; enlazarIm();
+  }
+  function interesados() {
+    var m = com(); if (!m) { $('#fi-c').innerHTML = '<div class="vacio">Cargando interesados…</div>'; return; }
+    var L = X.imInteresados(m.id), B = m.interesados.map(X.imPersona).filter(Boolean);
+    var per = function (i, extra) {
+      var d = [i.origen, i.fecha.slice(0, 10), i.visita ? 'Visita ' + i.visita.f.slice(0, 5) + ' ' + i.visita.h : '', i.puntaje ? '★'.repeat(i.puntaje) + ' ' + i.interes : '', extra].filter(Boolean).join(' · ');
+      return '<div class="fi-per" data-per="' + esc(i.id) + '"><div><b>' + esc(i.nombre || '+' + i.wa) + '</b><small>' + esc(d) + '</small></div><div>' + X.im.tagEst(i.estado) + '</div></div>'; };
+    var h = '<div class="fi-bar"><p>Quienes consultaron por esta propiedad (bot, página o a mano). Tocá a alguien para ver su ficha, agendar la visita o pedirle opinión.</p>' + (B.length ? '<button class="btn chico" id="fi-cr">Ofrecérsela a ' + B.length + '</button>' : '') + '</div>' +
+      '<div class="tabla">' + (L.length ? L.map(function (i) { return per(i, ''); }).join('') : '<div class="vacio">Todavía nadie consultó por esta propiedad.</div>') + '</div>' +
+      (B.length ? '<h4 class="fi-h4">Buscan algo así</h4><div class="tabla">' + B.map(function (i) { return per(i, [i.op, i.zona, i.pres].filter(Boolean).join(', ')); }).join('') + '</div>' : '');
+    $('#fi-c').innerHTML = h; enlazarIm();
   }
   // ── Contrato ──
   function contrato() {
