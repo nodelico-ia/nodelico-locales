@@ -796,6 +796,27 @@ function imPanelJs_() {
   setInterval(function () { if (!document.hidden && !$('#hoja').classList.contains('on')) traer(function () { var t = $('#tabs button.on'); if (t && X.tabs[t.dataset.t] && /interesados|cartera/.test(t.dataset.t)) X.tabs[t.dataset.t](); }); }, 120000);
 }
 
+// Actas de la demo: baja fotos de ejemplo (Unsplash) a la carpeta privada de actas y arma dos actas. Borra las de la corrida anterior.
+function imDemoActas_(ss, K, P, m, U) {
+  const sh = ss.getSheetByName('Actas'); if (!sh) return;
+  apActas_(ss).forEach(a => a.amb.forEach(x => x.f.forEach(f => { try { DriveApp.getFileById(f).setTrashed(true); } catch (e) {} })));
+  if (sh.getLastRow() > 3) sh.getRange(4, 1, sh.getLastRow() - 3, sh.getLastColumn()).clearContent();
+  const car = apCarpeta_(ss, 'Actas de entrega');
+  const foto = (id, nom) => { try { return car.createFile(UrlFetchApp.fetch(U(id, 900)).getBlob().setName(nom + '.jpg')).getId(); } catch (e) { Logger.log('foto ' + nom + ': ' + e); return ''; } };
+  const arma = (aid, c, amb, est, med, llaves, obs, conf, fecha) => {
+    const k = K.find(x => x[0] === c), p = P.find(x => x[0] === k[1]);
+    const A = amb.map(x => ({ n: x[0], e: x[1], o: x[2], f: x[3].map((f, j) => foto(f, aid + ' ' + x[0] + ' ' + (j + 1))).filter(String) }));
+    nlAgregar_(ss, 'Actas', { ID: aid, Fecha: fecha, Tipo: 'Entrega', Contrato: c, Propiedad: p[1] + ' ' + p[2], Inquilino: k[2], Ambientes: JSON.stringify(A), Medidores: JSON.stringify(med), Llaves: llaves,
+      Observaciones: obs, Estado: est, Conformidad: conf, Notas: 'Demo' }, 'ID');
+  };
+  arma('ACT-DEMO-1', 'C03', [['Entrada y living', 'Muy bueno', 'Pintura nueva, piso flotante sin marcas.', ['1505693416388-ac5ce068fe85']],
+    ['Cocina', 'Bueno', 'Anafe y horno funcionando. Una alacena con la bisagra floja.', ['1556911220-bff31c812dba']], ['Baño', 'Bueno', 'Grifería y depósito OK.', ['1552321554-5fefe8c9ef14']]],
+    'Conforme', { luz: '048213', gas: '—', agua: '—' }, '2 juegos (puerta y portero)', 'Se entrega pintado y limpio.', 'Conforme · Tomás Ejemplo desde su portal (WhatsApp 5491100000723) · ' + m(-23) + ' 18:40', m(-23));
+  arma('ACT-DEMO-2', 'C04', [['Salón', 'Bueno', 'Piso de porcelanato con dos baldosas marcadas.', ['1441986300917-64674bd600d8']], ['Baño', 'Bueno', '', ['1552321554-5fefe8c9ef14']],
+    ['Depósito', 'Regular', 'Humedad en la pared del fondo (avisado al dueño).', []], ['Frente y vidriera', 'Muy bueno', 'Vidriera y persiana funcionando.', []]],
+    'Enviada', { luz: '112907', agua: '3-998877-1' }, '3 llaves y control de la persiana', 'Local en condiciones para gastronomía.', '', m(-11));
+}
+
 // ── Demo (solo editor). Datos ficticios. Arma "Inmobiliaria Ficticia" (slug inmobiliaria-ficticia). ──
 function crearDemoInmobiliaria() {
   const pr = PropertiesService.getScriptProperties();
@@ -819,6 +840,8 @@ function crearDemoInmobiliaria() {
     .forEach(p => nlActualizar_(ss, 'Profesionales', 'Profesional', { Profesional: p[0], Especialidad: p[1], Lunes: p[2], Martes: p[3], 'Miércoles': p[4], Jueves: p[5], Viernes: p[6], 'Sábado': p[7], Domingo: p[8], Activo: true }, true));
   const limpiar = n => { const sh = ss.getSheetByName(n); if (sh && sh.getLastRow() > 3) sh.getRange(4, 1, sh.getLastRow() - 3, sh.getLastColumn()).clearContent(); };
   ['Propiedades', 'Contratos', 'Cobros alquiler', 'Reclamos', 'Gastos', 'Interesados', 'Turnos', 'Servicios propiedad', 'Pagos de servicios'].forEach(limpiar);
+  // Columnas de la parte de alquileres extra (Actas, Aviso fin, Factura/Vence/Verificación) antes de cargar datos.
+  try { apPreparar_(ss); } catch (e) { Logger.log('apPreparar_: ' + e); }
   const U = (x, w) => 'https://images.unsplash.com/photo-' + x + '?auto=format&fit=crop&w=' + (w || 1600) + '&q=70';
   const F = { living1: U('1502672260266-1c1ef2d93688'), living2: U('1493809842364-78817add7ffb'), cocina1: U('1556911220-bff31c812dba'), dorm1: U('1522771739844-6a9f6d5f14af'),
     bano1: U('1552321554-5fefe8c9ef14'), balcon: U('1512918728675-ed5a9ecdebfd'), casa1: U('1568605114967-8130f3a36994'), casa2: U('1570129477492-45c003edd2be'), jardin: U('1600585154340-be6161a56a0c'),
@@ -836,7 +859,8 @@ function crearDemoInmobiliaria() {
     ['P07', 'Pasaje Prueba 78', '', 'Villa Urquiza', 'Casa', 5, 'Familia Ejemplo', '5491100000714', 'Disponible', '', 0, 'Casa en dos plantas sobre lote propio, con jardín, pileta y quincho. Cuatro dormitorios (uno en suite), escritorio, cocina comedor diario y cochera para dos autos. Calle arbolada y tranquila.', true, 'Venta', 395000, 300, 240, 4, 3, 'Sí, para 2 autos', '25 años', true, true, 'Pileta, quincho con parrilla, jardín', fs(['casa1', 'jardin', 'pileta', 'living1', 'cocina2', 'dorm2']), '', 18],
     ['P08', 'Av. Ficticia 3300', '9° A', 'Núñez', 'Departamento', 4, 'Inversiones Demo SA', '5491100000713', 'Disponible', '', 210000, 'Semipiso de cuatro ambientes con vista abierta al río. Living comedor con balcón corrido, cocina con isla, tres dormitorios (uno en suite) y cochera fija. Edificio con amenities.', true, 'Venta', 289000, 118, 104, 3, 2, 'Sí, fija', '12 años', true, false, 'Pileta, gimnasio, SUM, seguridad 24 h', fs(['living3', 'balcon', 'cocina1', 'dorm1', 'bano1', 'pileta']), '', 6],
     ['P09', 'Calle Inventada 615', '1° B', 'Palermo', 'Departamento', 1, 'Jorge Ficticio', '5491100000712', 'Disponible', 520000, 65000, 'Monoambiente divisible a estrenar, con balcón y cocina integrada. Edificio con terraza y laundry. A metros de Plaza Serrano.', true, 'Alquiler y venta', 98000, 38, 34, 0, 1, 'No', 'A estrenar', true, true, 'Terraza con parrilla, laundry', fs(['loft', 'mono', 'bano1']), 'Seguro de caución. Ingresos demostrables.', 4],
-    ['P10', 'Av. Ejemplo 5100', 'Local', 'Villa Urquiza', 'Local', '', 'Familia Ejemplo', '5491100000714', 'Disponible', 950000, 0, 'Local a la calle sobre avenida, 60 m² con vidriera de 6 m, baño y depósito. Ideal gastronomía o comercio.', true, 'Alquiler', '', 75, 60, 0, 1, 'No', '30 años', false, false, '', fs(['local']), 'Garantía propietaria. Contrato a 3 años.', 30]];
+    ['P10', 'Av. Ejemplo 5100', 'Local', 'Villa Urquiza', 'Local', '', 'Familia Ejemplo', '5491100000714', 'Disponible', 950000, 0, 'Local a la calle sobre avenida, 60 m² con vidriera de 6 m, baño y depósito. Ideal gastronomía o comercio.', true, 'Alquiler', '', 75, 60, 0, 1, 'No', '30 años', false, false, '', fs(['local']), 'Garantía propietaria. Contrato a 3 años.', 30],
+    ['P11', 'Calle Ejemplo 3300', 'Local 2', 'Núñez', 'Local', '', 'Inversiones Demo SA', '5491100000713', 'Alquilada', 900000, 45000, '', false, 'Alquiler', '', 50, 45, 0, 1, '', '35 años', false, false, '', fs(['local']), '', 400]];
   P.forEach(p => nlAgregar_(ss, 'Propiedades', { ID: p[0], 'Dirección': p[1], Unidad: p[2], Zona: p[3], Tipo: p[4], Ambientes: p[5], Propietario: p[6], 'WhatsApp propietario': "'" + p[7], Estado: p[8], 'Alquiler pedido': p[9],
     Expensas: p[10], 'Descripción': p[11], 'Foto (link)': p[24].split('\n')[0], Publicar: p[12], 'Operación': p[13], 'Precio venta': p[14], Moneda: p[14] ? 'USD' : '', 'm² totales': p[15], 'm² cubiertos': p[16],
     Dormitorios: p[17], 'Baños': p[18], Cochera: p[19], 'Antigüedad': p[20], 'Apto crédito': p[21], 'Acepta mascotas': p[22], Amenities: p[23], 'Fotos (links)': p[24], Requisitos: p[25],
@@ -844,19 +868,50 @@ function crearDemoInmobiliaria() {
   const m = n => aqDdmm_(aqSumarMeses_(mes + '-01', n));
   const K = [['C01', 'P01', 'Lucía Ficticia', '5491100000721', m(-14), m(22), 540000, 85000, 'ICL', 6, m(-2), 10, 'inm001'],
     ['C02', 'P02', 'Pedro Demo', '5491100000722', m(-5), m(31), 690000, 110000, 'IPC', 3, m(-2), 10, 'inm002'],
-    ['C03', 'P03', 'Tomás Ejemplo', '5491100000723', m(-3), m(1), 480000, 70000, 'IPC', 3, '', 10, 'inm003']];
+    ['C03', 'P03', 'Tomás Ejemplo', '5491100000723', m(-23), m(1), 480000, 70000, 'IPC', 3, m(-2), 10, 'inm003'],
+    ['C04', 'P11', 'Café Ficticio SRL', '5491100000724', m(-11), m(25), 900000, 45000, '% fijo', 4, m(-4), 5, 'inm004']];
+  // C01 ajusta por ICL este mes (último ajuste hace 6 meses), C03 termina el mes que viene (aviso de fin), C04 ajusta por % fijo este mes.
+  K[0][10] = m(-6);
   K.forEach(k => nlAgregar_(ss, 'Contratos', { ID: k[0], Propiedad: k[1], Inquilino: k[2], 'WhatsApp inquilino': "'" + k[3], Inicio: k[4], Fin: k[5], Alquiler: k[6], Expensas: k[7], Ajuste: k[8], 'Cada (meses)': k[9], 'Último ajuste': k[10],
     'Día de pago': k[11], 'Depósito': k[6], Estado: 'Vigente', 'Código': k[12], Notas: '' }, 'ID'));
   const D = tuDatos_(ss); D.cfg.aq_comision = 5;
-  [-1, 0].forEach(n => aqGenerar_(ss, D, aqMes_(aqSumarMeses_(mes + '-01', n))));
+  const mes2 = aqMes_(aqSumarMeses_(mes + '-01', -2)), medios = ['Transferencia', 'Transferencia', 'Mercado Pago', 'Efectivo'];
+  [-2, -1, 0].forEach(n => aqGenerar_(ss, D, aqMes_(aqSumarMeses_(mes + '-01', n))));
   let rn = 0;
-  aqCobros_(ss).forEach(cb => {
-    if (cb.mes < mes) nlActualizar_(ss, 'Cobros alquiler', 'ID', { ID: cb.id, Estado: 'Pagado', Pagado: cb.total, 'Fecha de pago': aqDdmm_(cb.mes + '-08'), Medio: 'Transferencia', Recibo: 'R-' + ('0000' + (++rn)).slice(-5) }, false);
+  aqCobros_(ss).forEach((cb, i) => {
+    const dia = Math.max(+cb.vence.slice(8) - 2, 1);
+    if (cb.mes < mes) nlActualizar_(ss, 'Cobros alquiler', 'ID', { ID: cb.id, Estado: 'Pagado', Pagado: cb.total, 'Fecha de pago': aqDdmm_(cb.mes + '-' + ('0' + dia).slice(-2)), Medio: medios[i % 4], Recibo: 'R-' + ('0000' + (++rn)).slice(-5),
+      Liquidado: cb.mes === mes2 ? aqDdmm_(cb.mes + '-15') : '' }, false);
     else if (cb.con === 'C01') nlActualizar_(ss, 'Cobros alquiler', 'ID', { ID: cb.id, Estado: 'Pagado', Pagado: cb.total, 'Fecha de pago': aqDdmm_(hoy), Medio: 'Mercado Pago', Recibo: 'R-' + ('0000' + (++rn)).slice(-5) }, false);
     else if (cb.con === 'C02') nlActualizar_(ss, 'Cobros alquiler', 'ID', { ID: cb.id, Estado: 'Informado', Medio: 'Transferencia', Notas: 'Inquilino avisó que pagó (demo)' }, false);
+    else if (cb.con === 'C04') nlActualizar_(ss, 'Cobros alquiler', 'ID', { ID: cb.id, Estado: 'Parcial', Pagado: 500000, 'Fecha de pago': aqDdmm_(cb.mes + '-05'), Medio: 'Transferencia', Recibo: 'R-' + ('0000' + (++rn)).slice(-5), Notas: 'Pagó una parte, el resto la semana que viene (demo)' }, false);
+    // C03 queda pendiente y vencido: muestra el recargo y el botón de recordar por WhatsApp.
   });
-  nlAgregar_(ss, 'Reclamos', { ID: 'R-DEMO-1', Fecha: aqDdmm_(tuSumarDias_(hoy, -2)) + ' 10:15', Contrato: 'C02', Propiedad: 'Calle Demo 456 PB', Inquilino: 'Pedro Demo', WhatsApp: "'5491100000722", Tema: 'Humedad o filtraciones', Urgencia: 'Normal',
-    Detalle: 'Mancha de humedad en el techo del dormitorio después de la lluvia.', Estado: 'Nuevo' }, 'ID');
+  // Reclamos y gastos (el resuelto a cargo del propietario pasa a Gastos y entra en la liquidación).
+  const KP = c => { const k = K.find(x => x[0] === c), p = P.find(x => x[0] === k[1]); return { k, dir: p[1] + ' ' + p[2] }; };
+  [['Humedad o filtraciones', 'Normal', 'Mancha de humedad en el techo del dormitorio después de la lluvia.', 'Nuevo', '', '', '', 'C02', -2],
+   ['Plomería', 'Urgente', 'Pierde agua debajo de la bacha de la cocina, se moja el mueble.', 'En curso', 'Plomero Demo', 35000, 'Propietario', 'C01', -4],
+   ['Electricidad', 'Normal', 'Salta la térmica cuando uso el horno y el lavarropas juntos.', 'Nuevo', '', '', '', 'C03', -1],
+   ['Cerrajería', 'Normal', 'La persiana del local se traba al bajarla.', 'Resuelto', 'Cerrajería Ficticia', 48000, 'Propietario', 'C04', -9]]
+    .forEach((r, i) => { const x = KP(r[7]); nlAgregar_(ss, 'Reclamos', { ID: 'R-DEMO-' + (i + 1), Fecha: aqDdmm_(tuSumarDias_(hoy, r[8])) + ' 10:' + (15 + i), Contrato: r[7], Propiedad: x.dir, Inquilino: x.k[2], WhatsApp: "'" + x.k[3],
+      Tema: r[0], Urgencia: r[1], Detalle: r[2], Estado: r[3], 'A cargo de': r[4], Costo: r[5], Paga: r[6] }, 'ID'); });
+  nlAgregar_(ss, 'Gastos', { ID: 'G-R-DEMO-4', Fecha: aqDdmm_(tuSumarDias_(hoy, -8)), Propiedad: 'P11', Concepto: 'Reclamo Cerrajería (Cerrajería Ficticia)', Monto: 48000, Paga: 'Propietario' }, 'ID');
+  nlAgregar_(ss, 'Gastos', { ID: 'G-DEMO-2', Fecha: aqDdmm_(tuSumarDias_(hoy, -6)), Propiedad: 'P02', Concepto: 'ABL del bimestre', Monto: 24000, Paga: 'Propietario' }, 'ID');
+  // Servicios de cada propiedad (números ficticios): estado del mes, una factura leída del mail y un comprobante revisado por IA.
+  const SV = [['P01', 'Luz', 'Edesur', '00123456', 'Inquilino', 'Pagado', 23400, 'IA: comprobante OK · $ 23.400'], ['P01', 'Gas', 'Metrogas', '7700112233', 'Inquilino', 'Pendiente', 18900, ''],
+    ['P01', 'Agua (AySA)', 'AySA', '1-234567-8', 'Propietario', 'Pagado', 15800, ''], ['P01', 'ABL / Inmobiliario', 'AGIP', '3456789', 'Propietario', 'Pagado', 12900, ''],
+    ['P02', 'Luz', 'Edenor', '99887766', 'Inquilino', 'Con deuda', 41200, ''], ['P02', 'Gas', 'Metrogas', '7700445566', 'Inquilino', 'Pagado', 18700, 'IA: revisar, el monto $ 17.200 no coincide con la factura de $ 18.700'],
+    ['P02', 'ABL / Inmobiliario', 'AGIP', '1122334', 'Propietario', 'Pendiente', 0, ''], ['P03', 'Luz', 'Edesur', '55443322', 'Inquilino', 'Pagado', 32300, ''],
+    ['P03', 'Expensas', 'Consorcio Av. Inventada 900', '7A', 'Inquilino', 'Pagado', 70000, ''], ['P11', 'Luz', 'Edesur', '00776655', 'Inquilino', 'Pagado', 88000, ''], ['P11', 'Agua (AySA)', 'AySA', '3-998877-1', 'Inquilino', 'Pendiente', 0, '']];
+  SV.forEach((v, i) => {
+    const sid = 'SV-DEMO-' + (i + 1), mail = i === 1 || i === 4;
+    nlAgregar_(ss, 'Servicios propiedad', { ID: sid, Propiedad: v[0], Servicio: v[1], Empresa: v[2], 'Número de cliente': "'" + v[3], Titular: P.find(x => x[0] === v[0])[6], Paga: v[4], Activo: true }, 'ID');
+    if (v[5] !== 'Pendiente' || mail) nlAgregar_(ss, 'Pagos de servicios', { ID: 'S-' + sid + '-' + mes, Mes: "'" + mes, Servicio: sid, Propiedad: v[0], Estado: v[5], Monto: v[6], Fecha: aqDdmm_(tuSumarDias_(hoy, -2 - i % 4)) + ' 11:00',
+      Origen: mail ? 'Mail' : v[4] === 'Inquilino' ? 'Inquilino' : 'Panel', Vence: mail ? aqDdmm_(tuSumarDias_(hoy, 6)) : '', 'Verificación': v[7],
+      Notas: mail ? 'Factura por mail ' + aqDdmm_(tuSumarDias_(hoy, -3)).slice(0, 5) + ': ' + tuPlata_(v[6]) + (v[5] === 'Con deuda' ? ' · informa deuda anterior ' + tuPlata_(38900) : '') + ' (demo)' : 'Demo (sin comprobante)' }, 'ID');
+  });
+  // Actas de entrega con fotos (Drive, carpeta privada "Actas de entrega"): una conforme y una esperando conformidad del inquilino.
+  try { imDemoActas_(ss, K, P, m, U); } catch (e) { Logger.log('actas demo: ' + e); }
   // Interesados (todos ficticios, WhatsApp 54911000008xx) y sus visitas en la agenda.
   const d = n => aqDdmm_(tuSumarDias_(hoy, n)), t = n => d(n) + ' ' + ['10:12', '11:40', '15:05', '18:22', '20:47', '09:31'][Math.abs(n) % 6];
   const I = [
@@ -872,6 +927,7 @@ function crearDemoInmobiliaria() {
     ['I-DEMO-07', t(-12), 'Sofía Ejemplo', '5491100000807', 'Cartel', 'Venta', '', 'Villa Urquiza, Saavedra', 3, 'U$S 150.000', '', '', '', '', 'Contado', 'Calificado', d(1), '', '', '', ''],
     ['I-DEMO-08', t(-20), 'Lucas Ficticio', '5491100000808', 'Zonaprop', 'Alquiler', 'P03', 'Palermo', 1, '$ 500.000', 'No tiene', '', '', '', '', 'Perdido', '', '', '', '', ''],
     ['I-DEMO-09', t(-1), 'Agustina Prueba', '5491100000809', 'WhatsApp', 'Alquiler', '', 'Palermo', 1, '$ 600.000', 'Seguro de caución', 'Relación de dependencia', 'Sí', 'marzo', '', 'Calificado', '', '', '', '', ''],
+    ['I-DEMO-11', t(-40), 'Rocío Ficticia', '5491100000811', 'Zonaprop', 'Alquiler', 'P01', 'Belgrano', 2, '$ 560.000', 'Seguro de caución', 'Relación de dependencia', 'No', 'inmediata', '', 'Cerrado', '', 'Excelente atención, muy rápido todo.', 5, 'Quiero ofertar', ''],
     ['I-DEMO-10', t(-30), 'Nicolás Ejemplo', '5491100000810', 'Recomendación', 'Venta', 'P07', 'Villa Urquiza', 4, 'U$S 420.000', '', '', '', '', 'Contado', 'Visitó', '', 'Muy linda, buena distribución. Nos queda un poco lejos del trabajo.', 4, 'Me interesa, tengo dudas', '']];
   I.forEach(x => nlAgregar_(ss, 'Interesados', { ID: x[0], Fecha: "'" + x[1], Nombre: x[2], WhatsApp: "'" + x[3], Origen: x[4], 'Operación': x[5], Propiedad: x[6], Zona: x[7], Ambientes: x[8], Presupuesto: x[9],
     'Garantía': x[10], Ingresos: x[11], Mascotas: x[12], Mudanza: x[13], 'Forma de pago': x[14], Estado: x[15], 'Próximo seguimiento': x[16], 'Opinión': x[17], Puntaje: x[18], 'Interés': x[19], 'Conversación': x[20],

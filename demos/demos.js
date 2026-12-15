@@ -224,6 +224,68 @@
       ]
     },
 
+    inmo: {
+      local: 'Inmobiliaria Ficticia', rubro: 'Inmobiliaria · Belgrano y Núñez', color: '#1F5C4D', letra: 'I',
+      plan: 'Rubro inmobiliarias · Inmobiliaria completa · por mes',
+      resumen: 'Atiende las consultas de venta y alquiler por WhatsApp, califica al interesado y agenda la visita. Además administra los alquileres: cobros, ajustes, servicios, reclamos y actas.',
+      base: 'En un solo sistema:',
+      items: [
+        { t: 'Catálogo de venta y alquiler con ficha y fotos de cada propiedad (sin la dirección exacta)', nuevo: 1 },
+        { t: 'Bot que reconoce la propiedad, pide garantía, ingresos, mascotas o forma de pago, y agenda la visita', nuevo: 1 },
+        { t: 'Interesados con embudo, origen (Zonaprop, Argenprop, Instagram) y la charla completa', nuevo: 1 },
+        { t: 'Cruce: a quién le sirve cada propiedad nueva, y opinión después de la visita', nuevo: 1 },
+        { t: 'Informe al dueño con consultas, visitas, ofertas y opiniones, listo para WhatsApp', nuevo: 1 },
+        { t: 'Cobros con recibo y recargo, ajustes por ICL o IPC del BCRA y aviso de fin de contrato', nuevo: 1 },
+        { t: 'Servicios de cada propiedad, facturas leídas del mail y comprobantes revisados con IA', nuevo: 1 },
+        { t: 'Portal del inquilino y del propietario, reclamos, liquidaciones y actas con fotos', nuevo: 1 }
+      ],
+      guia: {
+        quien: 'Inmobiliarias que venden y alquilan, y administraciones de alquileres de 10 a 250 contratos.',
+        dif: 'Tokko, 2clics o Mapaprop publican en portales. Nodelico es la capa que contesta al toque por WhatsApp, califica y agenda, y además administra los contratos.',
+        mostrar: [
+          { t: 'La página: catálogo con filtros y la ficha de la casa de Villa Urquiza.', v: 'pagina' },
+          { t: 'Consulta de alquiler: el bot pide los requisitos y agenda la visita.', v: 'alquiler' },
+          { t: 'Consulta de venta y, después de la visita, la opinión que arma el informe al dueño.', v: 'venta' },
+          { t: 'El inquilino: recordatorio de pago, "Ya pagué" y reclamo desde su portal.', v: 'inquilino' },
+          { t: 'Después abrí el panel real: Interesados, Cartera, Cobros, Contratos y Actas.', v: null }
+        ],
+        frase: 'La consulta que entra a las 11 de la noche por Zonaprop ya tiene la visita agendada cuando llegás a la oficina.'
+      },
+      vistas: [
+        { id: 'pagina', n: 'Página de la inmobiliaria', tipo: 'iframe', src: 'index.html?l=inmobiliaria-ficticia', nota: 'Es la página real de la demo. Filtrá por venta o alquiler y abrí una ficha.' },
+        { id: 'alquiler', n: 'Consulta de alquiler', tipo: 'chat', titulo: 'Inmobiliaria Ficticia', sub: 'en línea', nota: 'Ejemplo armado con los datos reales de la demo. En el WhatsApp de verdad contesta con pausas de persona.', guion: [
+          { s: 'Domingo' },
+          { c: 'Hola! vi en zonaprop el 2 ambientes de belgrano, sigue disponible?', h: '22:47' },
+          { b: 'Hola! Sí, sigue disponible. Es un 2 ambientes contrafrente de 50 m² con balcón aterrazado, a 3 cuadras de Cabildo. Alquiler $620.000 + $90.000 de expensas. Las fotos: inmobiliaria-ficticia.nodelico.com/#p=P04\nPara coordinar la visita contame: qué garantía tenés (propietaria o seguro de caución), si tenés ingresos demostrables, cuántos van a vivir, si tenés mascotas y para cuándo te querés mudar', h: '22:47' },
+          { c: 'seguro de caución, trabajo en relación de dependencia. somos 2 y tenemos un gato. me quiero mudar en enero', h: '22:50' },
+          { b: 'Perfecto, el depto acepta mascotas. Para verlo tengo el martes a las 11 o a las 17:30, o el miércoles a las 10. Cuál te queda mejor?', h: '22:50' },
+          { c: 'martes 11', h: '22:51' },
+          { b: 'Listo Valentina, te anoté el martes a las 11 con Martín. La dirección exacta te la paso por acá el lunes. Si no podés venir, avisame', h: '22:51' },
+          { sys: 'Interesada nueva en el panel · Zonaprop · Calificada · Visita agendada' }
+        ] },
+        { id: 'venta', n: 'Consulta de venta y opinión', tipo: 'chat', titulo: 'Inmobiliaria Ficticia', sub: 'en línea', nota: 'El pedido de opinión se manda con un toque desde el panel. Lo que contesta va al informe del dueño.', guion: [
+          { s: 'Jueves' },
+          { c: 'buenas, me interesa el semipiso de núñez. es apto crédito?', h: '11:40' },
+          { b: 'Hola! Sí, es apto crédito. Son 118 m² con 3 dormitorios (uno en suite), cochera fija y vista al río. U$S 289.000. Fotos: inmobiliaria-ficticia.nodelico.com/#p=P08\nCómo pensás pagarlo, contado o con crédito hipotecario? Necesitás vender otra propiedad antes?', h: '11:41' },
+          { c: 'con crédito, no tenemos que vender nada', h: '11:43' },
+          { b: 'Genial. Te puedo mostrar el semipiso el sábado a las 10:30 o el lunes a las 17:30', h: '11:43' },
+          { c: 'el lunes', h: '11:44' },
+          { b: 'Listo Martín, quedó el lunes a las 17:30 con Sofía', h: '11:44' },
+          { s: 'Martes, después de la visita', fuerte: 1 },
+          { b: 'Hola Martín, gracias por venir a ver el semipiso de Núñez. Nos contás en un minuto qué te pareció? inmobiliaria-ficticia.nodelico.com/#opinion', h: '10:05', auto: 'Enviado desde el panel' },
+          { sys: 'Martín puso 4 de 5 · "Me interesa, tengo dudas" · queda en el informe al dueño' }
+        ] },
+        { id: 'inquilino', n: 'Inquilino y cobros', tipo: 'chat', titulo: 'Inmobiliaria Ficticia', sub: 'en línea', nota: 'El recordatorio sale con un toque desde Cobros. El inquilino entra a su portal con el link, sin usuario ni contraseña.', guion: [
+          { s: 'Día 12' },
+          { b: 'Hola Tomás, te recuerdo el alquiler de diciembre de Av. Inventada 900 7° A: $550.000 (vencía el 10, lleva recargo de 0,5% por día). Podés pagar y avisar desde tu portal: inmobiliaria-ficticia.nodelico.com/#inquilino', h: '10:00', auto: 'Enviado desde Cobros' },
+          { sys: 'Tomás toca "Ya pagué" en el portal → el cobro queda Informado y la inmobiliaria emite el recibo R-00012' },
+          { sys: 'Desde el mismo portal carga un reclamo: "Salta la térmica cuando uso el horno" → aparece en Reclamos' },
+          { s: 'Mientras tanto, en el panel', fuerte: 1 },
+          { aviso: 1, t: 'Contrato por terminar', q: 'Av. Inventada 900 7° A termina el mes que viene', quien: 'Tomás Ejemplo · dueño Jorge Ficticio', txt: 'También sale un mail a los 90 y a los 30 días. Desde acá le preguntás a cada uno si renueva.', bot: ['Avisar al dueño', 'Avisar al inquilino'] }
+        ] }
+      ]
+    },
+
     web: {
       local: 'Casa Ombú', rubro: 'Restaurante de autor · Chacarita', color: '#3F5A3A', letra: 'O',
       plan: 'Agregado · Web a medida · pago único',
@@ -254,7 +316,7 @@
     }
   };
 
-  var ORDEN = ['pagina', 'n1', 'n2', 'n3', 'salon', 'web'];
+  var ORDEN = ['pagina', 'n1', 'n2', 'n3', 'salon', 'web', 'inmo'];
   var VIEJOS = { resto: 1, pelu: 1, barber: 1, estetica: 1, cancha: 1, clases: 1, vino: 1 };
   // En planes.html (versión para clientes) no hay guía de venta ni botón para mostrarla.
   var CLIENTE = document.body.classList.contains('cliente');
@@ -336,7 +398,7 @@
   function burbuja(m) {
     if (m.s) return '<div class="sep' + (m.fuerte ? ' fuerte' : '') + '">' + esc(m.s) + '</div>';
     if (m.sys) return '<div class="sistema">' + esc(m.sys) + '</div>';
-    if (m.aviso) return '<div class="aviso"><div class="t">' + esc(m.t) + '</div><b>' + esc(m.quien) + '</b><q>' + esc(m.q) + '</q>El bot dejó de contestarle. Cuando lo resuelvas, lo podés volver a prender.<div class="b"><span>' + esc(m.bot[0]) + '</span><span>' + esc(m.bot[1]) + '</span></div></div>';
+    if (m.aviso) return '<div class="aviso"><div class="t">' + esc(m.t) + '</div><b>' + esc(m.quien) + '</b><q>' + esc(m.q) + '</q>' + esc(m.txt || 'El bot dejó de contestarle. Cuando lo resuelvas, lo podés volver a prender.') + '<div class="b"><span>' + esc(m.bot[0]) + '</span><span>' + esc(m.bot[1]) + '</span></div></div>';
     var c = m.c != null;
     return '<div class="msg ' + (c ? 'c' : 'b') + (m.auto ? ' auto' : '') + '">' + (m.auto ? '<span class="tag">' + esc(m.auto) + '</span>' : '') + esc(c ? m.c : m.b) + '<span class="h">' + esc(m.h || '') + '</span></div>';
   }
