@@ -1,0 +1,12 @@
+[
+ [
+  "Turnos_Local",
+  "  if (typeof cjManejar_ === 'function') { const rj = cjManejar_(q, b, T, ss, D, L, lock, cjR); if (rj) return rj; } // Caja_Turnos.gs",
+  "  if (typeof avManejar_ === 'function') { const rv = avManejar_(q, b, T, ss, D, L, cjR); if (rv) return rv; } // Agenda_Vistas.gs: semana y mes (solo lectura)\n  if (typeof cjManejar_ === 'function') { const rj = cjManejar_(q, b, T, ss, D, L, lock, cjR); if (rj) return rj; } // Caja_Turnos.gs"
+ ],
+ [
+  "Turnos_Local",
+  "${typeof hoPanelUi_ === 'function' ? hoPanelUi_(D, L, k) : ''}</body></html>`;",
+  "${typeof hoPanelUi_ === 'function' ? hoPanelUi_(D, L, k) : ''}${typeof avPanelUi_ === 'function' ? avPanelUi_(D, L, k) : ''}</body></html>`;"
+ ]
+]

@@ -17,7 +17,7 @@
     ('panel_agenda panel_clientes panel_numeros panel_ficha panel_tecnica panel_bot panel_cj_dia panel_cj_productos panel_cj_equipo panel_cj_historial ' +
       'panel_cl_semana panel_cl_alumnos panel_cl_alumno panel_cl_cobros panel_cl_numeros panel_aq_todo panel_aq_ficha panel_aq_ev_ver panel_aq_servicios ' +
       'panel_ap_actas panel_ap_acta panel_ap_duenios panel_ap_facturas panel_ap_vencimientos panel_ca_caja panel_ca_fijos panel_gc_ver panel_ho_ver ' +
-      'panel_ho_clases panel_lv_tablero panel_sv_ver panel_espera salon_datos salon_resumen salon_reservas salon_caja salon_promos salon_costos ' +
+      'panel_ho_clases panel_lv_tablero panel_sv_ver panel_espera panel_ag_rango salon_datos salon_resumen salon_reservas salon_caja salon_promos salon_costos ' +
       'salon_clientes salon_ajustes salon_horario salon_numeros salon_equipo salon_historial reserva_mesa_ver').split(' ').forEach(function (a) { LEC[a] = 1; });
     if (!f0) return;
     window.fetch = function (u, o) {
