@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Casa Mono · Restaurante y rotisería</title>
+<meta name="description" content="Cocina casera, pastas, carnes y minutas. Pedí delivery o take away, o reservá tu mesa en Casa Mono, Calle 8 N° 1265.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#151311">
+<meta property="og:title" content="Casa Mono · Restaurante y rotisería">
+<meta property="og:description" content="Vista previa de la web de Casa Mono, preparada por Nodelico.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%23151311'/%3E%3Ctext x='16' y='21' font-family='Georgia' font-style='italic' font-size='15' fill='%23C9A45C' text-anchor='middle'%3EM%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;1,9..144,400&family=Satisfy&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+
+<div class="muestra">
+  Vista previa preparada por <a href="https://nodelico.com">Nodelico</a> para Casa Mono. Carta y precios reales; horarios y disponibilidad son de ejemplo. Ningún pedido ni reserva se envía.
+</div>
+
+<header class="barra" id="arriba">
+  <div class="ancho barra-in">
+    <a class="marca" href="#arriba" aria-label="Casa Mono, inicio">
+      <span class="sello-mini" aria-hidden="true">M</span>
+      <span class="marca-txt"><b>Casa Mono</b><small>Restaurante · Rotisería</small></span>
+    </a>
+    <nav class="menu" aria-label="Secciones">
+      <a href="#carta">Carta</a>
+      <a href="#reservar">Reservas</a>
+      <a href="#llegar">Dónde estamos</a>
+    </nav>
+    <button class="boton boton-chico" type="button" id="abrir-pedido">
+      <span>Mi pedido</span><b class="cuenta" id="cuenta-barra" hidden>0</b>
+    </button>
+  </div>
+</header>
+
+<main>
+
+<section class="portada">
+  <div class="ancho portada-in">
+    <div class="portada-texto">
+      <p class="estado" id="estado"><i></i><span>Calculando horario…</span></p>
+      <h1>Cocina casera,<br><em>de la de siempre.</em></h1>
+      <p class="bajada">Pastas, carnes a la chapa, minutas y postres hechos acá. Para comer en el salón, llevar o pedir a tu casa.</p>
+      <div class="acciones">
+        <a class="boton boton-oro" href="#carta">Pedir delivery o take away</a>
+        <a class="boton boton-linea" href="#reservar">Reservar una mesa</a>
+      </div>
+    </div>
+    <div class="emblema" aria-hidden="true">
+      <svg viewBox="0 0 320 320">
+        <defs>
+          <path id="arco-sup" d="M60 160a100 100 0 0 1 200 0"/>
+          <path id="arco-inf" d="M52 160a108 108 0 0 0 216 0"/>
+        </defs>
+        <circle cx="160" cy="160" r="150" fill="#1E1B18"/>
+        <circle cx="160" cy="160" r="138" fill="none" stroke="#C9A45C" stroke-width="1" opacity=".55"/>
+        <circle cx="160" cy="160" r="132" fill="none" stroke="#C9A45C" stroke-width=".6" opacity=".35"/>
+        <text class="em-arco"><textPath href="#arco-sup" startOffset="50%" text-anchor="middle">RESTAURANTE</textPath></text>
+        <text class="em-arco"><textPath href="#arco-inf" startOffset="50%" text-anchor="middle">CALLE 8 · N° 1265</textPath></text>
+        <text x="160" y="178" class="em-script" text-anchor="middle">Casa Mono</text>
+        <text x="160" y="212" class="em-sub" text-anchor="middle">ROTISERÍA</text>
+        <path d="M150 232h20" stroke="#C9A45C" stroke-width="1"/>
+        <circle cx="160" cy="232" r="2.4" fill="#C9A45C"/>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<section class="datos" aria-label="Datos del local">
+  <div class="ancho datos-in">
+    <div><span class="rotulo">Dirección</span><p>Calle 8 N° 1265</p></div>
+    <div><span class="rotulo">Delivery y take away</span><p><a href="#pedido-info">2345 45-4932</a></p></div>
+    <div><span class="rotulo">Salón</span><p>12 mesas, hasta 8 por mesa</p></div>
+    <div><span class="rotulo">Pagos</span><p>Efectivo o transferencia</p></div>
+  </div>
+</section>
+
+<section class="carta" id="carta">
+  <div class="ancho">
+    <div class="titulo">
+      <span class="num">01</span>
+      <div>
+        <h2>La carta</h2>
+        <p>Tocá <b>+</b> para sumar al pedido. Lo armás acá y elegís si lo pasás a buscar o te lo llevamos.</p>
+      </div>
+    </div>
+
+    <div class="carta-herr">
+      <div class="grupos" role="tablist" aria-label="Cocina o bebidas">
+        <button type="button" role="tab" data-g="cocina" aria-selected="true">Cocina</button>
+        <button type="button" role="tab" data-g="bebidas" aria-selected="false">Bebidas</button>
+      </div>
+      <label class="buscar">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        <input id="buscar" type="search" placeholder="Buscar un plato o bebida" autocomplete="off">
+      </label>
+    </div>
+    <nav class="cats" id="cats" aria-label="Categorías"></nav>
+    <div class="carta-lista" id="carta-lista"></div>
+    <p class="nota">Precios en pesos, tal como figuran en la carta del local. Si algo se agota, se marca solo.</p>
+  </div>
+</section>
+
+<section class="pedido-info" id="pedido-info">
+  <div class="ancho pi-in">
+    <div class="titulo claro">
+      <span class="num">02</span>
+      <div>
+        <h2>Delivery y take away</h2>
+        <p>Armás el pedido en la carta y te contestamos por WhatsApp con la demora. Sin apps y sin comisiones.</p>
+      </div>
+    </div>
+    <ol class="pasos">
+      <li><b>Elegís</b><span>Sumá los platos desde la carta. El total se calcula solo.</span></li>
+      <li><b>Confirmás</b><span>Delivery a tu casa o take away en Calle 8 N° 1265.</span></li>
+      <li><b>Te avisamos</b><span>Por WhatsApp cuando sale la comida o está lista para retirar.</span></li>
+    </ol>
+    <div class="pago">
+      <span class="rotulo">Transferencias</span>
+      <p>Alias <b>casamono.mp</b></p>
+      <button type="button" class="enlace" id="copiar-alias">Copiar alias</button>
+    </div>
+  </div>
+</section>
+
+<section class="reservar" id="reservar">
+  <div class="ancho">
+    <div class="titulo">
+      <span class="num">03</span>
+      <div>
+        <h2>Reservá tu mesa</h2>
+        <p>Elegí día, hora y cuántos son. Te mostramos qué mesas quedan libres y elegís la que más te guste.</p>
+      </div>
+    </div>
+
+    <div class="res-in">
+      <form class="ficha" id="ficha" novalidate>
+        <fieldset>
+          <legend>Día</legend>
+          <div class="dias" id="dias"></div>
+        </fieldset>
+        <fieldset>
+          <legend>Hora</legend>
+          <div class="horas" id="horas"></div>
+        </fieldset>
+        <fieldset>
+          <legend>Personas</legend>
+          <div class="contador">
+            <button type="button" id="menos" aria-label="Una persona menos">−</button>
+            <output id="personas">2</output>
+            <button type="button" id="mas" aria-label="Una persona más">+</button>
+          </div>
+        </fieldset>
+        <div class="elegida" id="elegida">Tocá una mesa libre en el plano.</div>
+        <div class="fila">
+          <label>Nombre<input id="r-nombre" autocomplete="name" placeholder="A nombre de"></label>
+          <label>WhatsApp<input id="r-tel" inputmode="tel" autocomplete="tel" placeholder="2345 00-0000"></label>
+        </div>
+        <label class="check"><input type="checkbox" id="r-acepto"> Acepto que Casa Mono guarde mi nombre y WhatsApp para esta reserva. Puedo pedir la baja cuando quiera.</label>
+        <button class="boton boton-oro ancho-total" type="submit">Confirmar reserva</button>
+        <p class="error" id="r-error" role="alert"></p>
+      </form>
+
+      <figure class="plano">
+        <div class="plano-cab">
+          <b>Plano del salón</b>
+          <span class="ley"><i class="l-libre"></i>Libre <i class="l-ocupada"></i>Ocupada <i class="l-chica"></i>No entran</span>
+        </div>
+        <svg id="plano" viewBox="0 0 640 470" role="group" aria-label="Plano de las 12 mesas"></svg>
+        <figcaption>Las 12 mesas y sus lugares son los reales del local. La ubicación en el plano y la disponibilidad son de ejemplo.</figcaption>
+      </figure>
+    </div>
+
+    <div class="confirmada" id="confirmada" hidden>
+      <span class="sello">Reserva confirmada</span>
+      <p id="conf-texto"></p>
+      <p class="chico">Vista previa: no se guardó nada. En la versión real, la reserva entra al panel de Casa Mono, la mesa queda marcada en el plano y el cliente recibe un recordatorio por WhatsApp.</p>
+      <button class="enlace" type="button" id="otra">Hacer otra reserva</button>
+    </div>
+  </div>
+</section>
+
+<section class="llegar" id="llegar">
+  <div class="ancho llegar-in">
+    <div>
+      <div class="titulo">
+        <span class="num">04</span>
+        <div><h2>Dónde estamos</h2></div>
+      </div>
+      <dl class="info">
+        <div><dt>Dirección</dt><dd>Calle 8 N° 1265</dd></div>
+        <div><dt>Delivery y take away</dt><dd>WhatsApp 2345 45-4932</dd></div>
+        <div><dt>Pagos</dt><dd>Efectivo y transferencia (alias casamono.mp)</dd></div>
+      </dl>
+      <div class="horario" id="horario"></div>
+      <p class="chico">Horarios de ejemplo: los reales se cargan una sola vez y la web dice sola si está abierto.</p>
+    </div>
+    <div class="tarjeta-llegar">
+      <span class="sello-mini grande" aria-hidden="true">M</span>
+      <p class="tl-dir">Calle 8 N° 1265</p>
+      <a class="boton boton-oro" id="mapa" href="#" target="_blank" rel="noopener">Abrir en Google Maps</a>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="pie">
+  <div class="ancho pie-in">
+    <div class="marca marca-pie"><span class="sello-mini" aria-hidden="true">M</span><span class="marca-txt"><b>Casa Mono</b><small>Restaurante · Rotisería</small></span></div>
+    <p>Calle 8 N° 1265 · Delivery y take away 2345 45-4932</p>
+    <p class="chico">Vista previa hecha por <a href="https://nodelico.com">Nodelico</a>: carta, pedidos y reservas conectados a una planilla que el local maneja desde el celular.</p>
+  </div>
+</footer>
+
+<!-- Pedido -->
+<div class="velo" id="velo" hidden></div>
+<aside class="pedido" id="pedido" aria-label="Tu pedido" hidden>
+  <div class="ped-cab">
+    <b>Tu pedido</b>
+    <button type="button" class="cerrar" id="cerrar-pedido" aria-label="Cerrar">×</button>
+  </div>
+  <div class="ped-cuerpo" id="ped-cuerpo">
+    <ul class="ped-items" id="ped-items"></ul>
+    <p class="vacio" id="ped-vacio">Todavía no sumaste nada. Tocá <b>+</b> en la carta.</p>
+    <div class="ped-form" id="ped-form" hidden>
+      <div class="modo" role="radiogroup" aria-label="Entrega">
+        <label><input type="radio" name="modo" value="Delivery" checked><span>Delivery</span></label>
+        <label><input type="radio" name="modo" value="Take away"><span>Take away</span></label>
+      </div>
+      <label>Nombre<input id="p-nombre" autocomplete="name" placeholder="Tu nombre"></label>
+      <label id="lbl-dir">Dirección<input id="p-dir" autocomplete="street-address" placeholder="Calle, número y entre calles"></label>
+      <label>Pago<select id="p-pago"><option>Efectivo</option><option>Transferencia (alias casamono.mp)</option></select></label>
+      <label>Aclaraciones<input id="p-nota" placeholder="Ej.: sorrentinos con salsa rosa"></label>
+    </div>
+  </div>
+  <div class="ped-pie" id="ped-pie" hidden>
+    <div class="total"><span>Total</span><b id="ped-total">$ 0</b></div>
+    <button class="boton boton-oro ancho-total" type="button" id="enviar-pedido">Enviar pedido por WhatsApp</button>
+    <p class="error" id="p-error" role="alert"></p>
+  </div>
+  <div class="ped-ok" id="ped-ok" hidden>
+    <span class="sello">Así le llega a Casa Mono</span>
+    <div class="burbuja" id="burbuja"></div>
+    <p class="chico">Vista previa: no se mandó ningún mensaje. En la versión real el pedido entra al WhatsApp y al panel del local, y el cliente recibe la confirmación con la demora.</p>
+    <button class="enlace" type="button" id="nuevo-pedido">Armar otro pedido</button>
+  </div>
+</aside>
+
+<button class="flotante" id="flotante" type="button" hidden>
+  <span id="flot-cant">1 plato</span><b id="flot-total">$ 0</b><span class="flecha" aria-hidden="true">→</span>
+</button>
+
+<div class="aviso" id="aviso" role="status" aria-live="polite"></div>
+
+<script src="carta.js"></script>
+<script src="sitio.js"></script>
+</body>
+</html>
