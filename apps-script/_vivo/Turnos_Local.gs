@@ -140,6 +140,7 @@ function tuManejar_(q, b, T) {
   const cjR = esPanel && typeof cjRol_ === 'function' ? cjRol_(ss, cfg, b.k || q.k) : null; // Caja_Turnos.gs: dueño o profesional
   if (esPanel && !cjR && String(b.k || q.k || '') !== String(cfg.codigo_panel || '-')) return accion ? { resp: { ok: false, error: 'El código del panel no es válido.' } } : { html: NL_NOEXISTE };
   const lock = f => { const lk = LockService.getScriptLock(); lk.waitLock(20000); try { return f(); } finally { try { SpreadsheetApp.flush(); } catch (e) {} lk.releaseLock(); } };
+  if (typeof avManejar_ === 'function') { const rv = avManejar_(q, b, T, ss, D, L, cjR); if (rv) return rv; } // Agenda_Vistas.gs: semana y mes (solo lectura)
   if (typeof cjManejar_ === 'function') { const rj = cjManejar_(q, b, T, ss, D, L, lock, cjR); if (rj) return rj; } // Caja_Turnos.gs
   if (typeof cbManejarTurnos_ === 'function') { const rcb = cbManejarTurnos_(q, b, T, ss, D, L, lock, cjR); if (rcb) return rcb; } // Controles_Bot.gs
   if (typeof clManejar_ === 'function') { const rc = clManejar_(q, b, T, ss, D, L, lock); if (rc) return rc; } // Clases.gs
@@ -741,7 +742,7 @@ function galeria(r){var L=$('#g-lista');if(!r)L.innerHTML='<div class="vacio">Ca
 $('#g-subir').onclick=function(){gErr('');if(!$('#g-ok').checked){gErr('Antes de subir, confirmá que la persona está de acuerdo.');return}$('#g-file').click()};
 $('#g-file').onchange=function(){var fl=this.files[0];if(!fl)return;var b=$('#g-subir');b.disabled=true;b.textContent='Subiendo…';var fin=function(){b.disabled=false;b.textContent='+ Subir foto';$('#g-file').value=''};achicar(fl,function(u){api({accion:'tu_galeria',op:'subir',foto:u,desc:$('#g-desc').value,permiso:true}).then(function(r){fin();if(!r.ok){gErr(r.error);return}$('#g-desc').value='';$('#g-ok').checked=false;galeria(r)}).catch(function(){fin();gErr('Sin conexión.')})})};
 cargar();clientes();setInterval(function(){if(!document.hidden&&!document.querySelector('.modal.on'))cargar()},30000);
-</script>${TU_BOT_UI}${TM.panelUi || ''}${typeof cjPanelUi_ === 'function' ? cjPanelUi_(D, L) : ''}${D.cancha && typeof caPanelUi_ === 'function' ? caPanelUi_(D, L, k) : ''}${D.lavadero && typeof lvPanelUi_ === 'function' ? lvPanelUi_(D, L, k) : ''}${typeof xtPanelUi_ === 'function' ? xtPanelUi_(D, L, k) : ''}${typeof mpPanelUi_ === 'function' ? mpPanelUi_(D, L, k) : ''}${typeof fePanelUi_ === 'function' ? fePanelUi_(D, L, k) : ''}${typeof cbPanelTurnos_ === 'function' ? cbPanelTurnos_(D, L, k) : ''}${typeof hoPanelUi_ === 'function' ? hoPanelUi_(D, L, k) : ''}</body></html>`;
+</script>${TU_BOT_UI}${TM.panelUi || ''}${typeof cjPanelUi_ === 'function' ? cjPanelUi_(D, L) : ''}${D.cancha && typeof caPanelUi_ === 'function' ? caPanelUi_(D, L, k) : ''}${D.lavadero && typeof lvPanelUi_ === 'function' ? lvPanelUi_(D, L, k) : ''}${typeof xtPanelUi_ === 'function' ? xtPanelUi_(D, L, k) : ''}${typeof mpPanelUi_ === 'function' ? mpPanelUi_(D, L, k) : ''}${typeof fePanelUi_ === 'function' ? fePanelUi_(D, L, k) : ''}${typeof cbPanelTurnos_ === 'function' ? cbPanelTurnos_(D, L, k) : ''}${typeof hoPanelUi_ === 'function' ? hoPanelUi_(D, L, k) : ''}${typeof avPanelUi_ === 'function' ? avPanelUi_(D, L, k) : ''}</body></html>`;
 }
 
 // Registra la demo de turnos en Nodelico_Locales (agrega la columna Rubro si falta).
