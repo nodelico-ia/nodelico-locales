@@ -88,7 +88,7 @@ function nlGuia(h) {
 // Si la pantalla no trae manifest (algunos rubros), se le suma el de siempre para que se pueda instalar.
 function nlInstalar(h) {
   if (!/<link rel="manifest"/.test(h)) h = h.replace(/<\/head>/i, '<link rel="manifest" href="manifest.webmanifest"></head>');
-  var s = '<script src="instalar.js?v=1"><\/script>';
+  var s = '<script src="instalar.js?v=2"><\/script>';
   return h.indexOf('</body>') > 0 ? h.replace('</body>', s + '</body>') : h + s;
 }
 
