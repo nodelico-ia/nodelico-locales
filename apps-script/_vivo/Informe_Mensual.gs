@@ -294,3 +294,7 @@ function probarInformeMensual() {
   var I = imInforme_(SpreadsheetApp.openById(L.sheet), slug, mes);
   imMandar_(I, Session.getEffectiveUser().getEmail(), true); Logger.log(imWhatsapp_(I));
 }
+
+// Desde el editor: prender o apagar el envío del informe a los clientes (Script Property INFORME_MODO).
+function informeActivarEnvio() { PropertiesService.getScriptProperties().setProperty('INFORME_MODO', 'real'); Logger.log('Envío a clientes: prendido'); }
+function informeApagarEnvio() { PropertiesService.getScriptProperties().deleteProperty('INFORME_MODO'); Logger.log('Envío a clientes: apagado (modo prueba)'); }
