@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://script.google.com"><link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <link rel="stylesheet" href="estilo.css"></head>
 <body><div id="nl-cargando"><div class="punto"></div><b>Abriendo el panel</b><small>Un segundo…</small></div>
-<script src="cargar.js?v=11"></script>
+<script src="cargar.js?v=12"></script>
 <script src="acceso.js?v=1"></script>
 <script>
 // Guarda local y código en este equipo para que el ícono instalado abra directo.
@@ -17,6 +17,7 @@ var nlSub = location.hostname.match(/^([a-z0-9-]+)\.nodelico\.com$/);
 if (nlSub && nlSub[1] !== 'local' && nlSub[1] !== 'www' && !p.get('l')) p.set('l', nlSub[1]);
 try { g = JSON.parse(localStorage.getItem('nl_panel') || '{}'); } catch (e) {}
 if (!p.get('l') && g.l) { p.set('l', g.l); p.set('k', g.k || ''); }
+if (nlRenombrar(p)) throw 0;
 if (!p.get('vista')) p.set('vista', 'salon');
 if (!p.get('l')) document.getElementById('nl-cargando').innerHTML = '<b>Falta el local</b><small>Abrí el link del panel que te pasamos por primera vez.</small>';
 // Usuario y contraseña (acceso.js): si el local tiene usuarios, primero pide entrar; después abre el panel con el pase de la sesión.

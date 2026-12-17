@@ -9,7 +9,7 @@
       plan: 'Plan Página · por mes',
       resumen: 'La página del local con turnos online y un panel en el celular del dueño. No tiene bot: el cliente se atiende solo desde la página.',
       items: [
-        { t: 'Página propia (estudio-bruma.nodelico.com) que se abre con un QR' },
+        { t: 'Página propia (tijera-zurda.nodelico.com) que se abre con un QR' },
         { t: 'Servicios o carta con precios, fotos y PDF' },
         { t: 'Turnos o reservas online: cambiar, cancelar y lista de espera' },
         { t: 'Pedidos para retirar o delivery, con envío calculado por km' },
@@ -28,8 +28,8 @@
         frase: 'Tus clientes sacan turno solos a las 11 de la noche, y vos lo ves en el celular a la mañana.'
       },
       vistas: [
-        { id: 'pagina', n: 'Página del local', tipo: 'iframe', src: 'index.html?l=estudio-bruma', nota: 'Es la página real de la demo. Podés sacar un turno de prueba.' },
-        { id: 'panel', n: 'Panel del dueño', tipo: 'carrusel', url: 'estudio-bruma.nodelico.com/panel', fotos: [
+        { id: 'pagina', n: 'Página del local', tipo: 'iframe', src: 'index.html?l=tijera-zurda', nota: 'Es la página real de la demo. Podés sacar un turno de prueba.' },
+        { id: 'panel', n: 'Panel del dueño', tipo: 'carrusel', url: 'tijera-zurda.nodelico.com/panel', fotos: [
           { f: 'pagina-agenda', t: 'Agenda del día', s: 'Cada turno con servicio, precio y de dónde vino. Marca si llegó o no vino.' },
           { f: 'pagina-clientes', t: 'Clientes y para volver a llamar', s: 'El panel avisa quién debería volver. En este plan el dueño le escribe a mano con un toque.' },
           { f: 'pagina-numeros', t: 'Números del mes', s: 'Facturado, ticket promedio, ausentes y comisión por profesional.' }
@@ -83,7 +83,7 @@
           { s: 'Mientras tanto, en el celular del dueño', fuerte: 1 },
           { aviso: 1, t: 'Aviso para el encargado', q: 'el pedido de ayer llegó frío y una hora tarde. no está bien', quien: 'Martín · 11 5555-0142 · cliente desde agosto, 6 pedidos', bot: ['Escribirle', 'Retomar bot'] }
         ] },
-        { id: 'pagina', n: 'Página del local', tipo: 'iframe', src: 'index.html?l=pizzeria-ficticia', nota: 'La página sigue estando: el bot manda este link cuando alguien quiere ver la carta con fotos.' }
+        { id: 'pagina', n: 'Página del local', tipo: 'iframe', src: 'index.html?l=pizzeria-atilio', nota: 'La página sigue estando: el bot manda este link cuando alguien quiere ver la carta con fotos.' }
       ]
     },
 
@@ -115,20 +115,20 @@
           { c: 'buenas, tenés para corte y barba el sábado?', h: '19:05' },
           { b: 'Hola! El sábado tengo con Tincho a las 10:30 o a las 12, y con Leo a las 11:15. Corte y barba sale $21.000', h: '19:05' },
           { c: '10:30 con tincho', h: '19:06' },
-          { b: 'Listo Pablo, te anoté el sábado 6/12 a las 10:30 con Tincho. Si necesitás cambiarlo, desde acá: barberia-fierro.nodelico.com/t/4F2K', h: '19:06' },
+          { b: 'Listo Pablo, te anoté el sábado 6/12 a las 10:30 con Tincho. Si necesitás cambiarlo, desde acá: gualtieri-barber.nodelico.com/t/4F2K', h: '19:06' },
           { s: 'Viernes 5/12 · 24 h antes, sin que nadie haga nada', fuerte: 1 },
           { b: 'Hola Pablo, te recuerdo tu turno de mañana sábado a las 10:30 con Tincho (corte y barba). Contestá SÍ para confirmar o CAMBIAR si no llegás', h: '10:30', auto: 'Recordatorio automático' },
           { c: 'sí', h: '10:41' },
           { b: 'Genial, te esperamos', h: '10:41' },
           { sys: 'Turno confirmado en la agenda' }
         ] },
-        { id: 'panel', n: 'Fichas y asistente', tipo: 'carrusel', url: 'barberia-fierro.nodelico.com/panel', fotos: [
+        { id: 'panel', n: 'Fichas y asistente', tipo: 'carrusel', url: 'gualtieri-barber.nodelico.com/panel', fotos: [
           { f: 'crm-ficha', t: 'Ficha técnica del corte', s: 'Máquina, degradé, barba y productos. El próximo barbero sabe qué hacer.' },
           { f: 'crm-cumple', t: 'Cumpleaños y para volver a llamar', s: 'Quién cumple esta semana y quién ya debería haber vuelto.' },
           { f: 'crm-asistente', t: 'Asistente del panel', s: 'El dueño escribe "subí 10% todo" y el asistente le muestra cómo queda antes de hacerlo.' },
           { f: 'crm-agenda', t: 'Agenda con ficha', s: 'Desde cada turno se abre la ficha del cliente.' }
         ] },
-        { id: 'pagina', n: 'Página del local', tipo: 'iframe', src: 'index.html?l=barberia-fierro', nota: 'Diseño propio para barberías.' }
+        { id: 'pagina', n: 'Página del local', tipo: 'iframe', src: 'index.html?l=gualtieri-barber', nota: 'Diseño propio para barberías.' }
       ]
     },
 
@@ -179,7 +179,7 @@
           { sys: 'Baja anotada · no se le vuelve a escribir' }
         ] },
         { id: 'lista', n: 'Lista del día', tipo: 'lista', nota: 'El dueño ve esta lista en la pestaña Reactivador de su planilla. Los mensajes salen solos a la mañana, con tope diario, y quien pidió la baja nunca recibe nada.' },
-        { id: 'pagina', n: 'Página del local', tipo: 'iframe', src: 'index.html?l=salvia-estetica', nota: 'Diseño propio para estética.' }
+        { id: 'pagina', n: 'Página del local', tipo: 'iframe', src: 'index.html?l=ofelia-estetica', nota: 'Diseño propio para estética.' }
       ]
     },
 
@@ -211,7 +211,7 @@
           { f: 'salon-mesa-carta', t: 'La carta en la mesa', s: 'Escanea el QR de su mesa y ve la carta con fotos.' },
           { f: 'salon-mesa-pedido', t: 'Pedido enviado', s: 'El pedido va directo a la cocina con el número de mesa.' }
         ] },
-        { id: 'panel', n: 'Panel del salón', tipo: 'carrusel', url: 'la-esquina.nodelico.com/panel', fotos: [
+        { id: 'panel', n: 'Panel del salón', tipo: 'carrusel', url: 'cantina-pirovano.nodelico.com/panel', fotos: [
           { f: 'salon-inicio', t: 'Inicio', s: 'Lo vendido hoy, ventas por hora, qué atender ahora y lo más pedido.' },
           { f: 'salon-cocina', t: 'Pantalla de cocina', s: 'Para hacer, en preparación y listo, con minutos de cada pedido.' },
           { f: 'salon-mesas', t: 'Mesas', s: 'Cuáles están libres, abiertas o reservadas.' },
@@ -252,11 +252,11 @@
         frase: 'La consulta que entra a las 11 de la noche por Zonaprop ya tiene la visita agendada cuando llegás a la oficina.'
       },
       vistas: [
-        { id: 'pagina', n: 'Página de la inmobiliaria', tipo: 'iframe', src: 'index.html?l=inmobiliaria-ficticia', nota: 'Es la página real de la demo. Filtrá por venta o alquiler y abrí una ficha.' },
+        { id: 'pagina', n: 'Página de la inmobiliaria', tipo: 'iframe', src: 'index.html?l=larranaga-propiedades', nota: 'Es la página real de la demo. Filtrá por venta o alquiler y abrí una ficha.' },
         { id: 'alquiler', n: 'Consulta de alquiler', tipo: 'chat', titulo: 'Larrañaga Propiedades', sub: 'en línea', nota: 'Ejemplo armado con los datos reales de la demo. En el WhatsApp de verdad contesta con pausas de persona.', guion: [
           { s: 'Domingo' },
           { c: 'Hola! vi en zonaprop el 2 ambientes de belgrano, sigue disponible?', h: '22:47' },
-          { b: 'Hola! Sí, sigue disponible. Es un 2 ambientes contrafrente de 50 m² con balcón aterrazado, a 3 cuadras de Cabildo. Alquiler $620.000 + $90.000 de expensas. Las fotos: inmobiliaria-ficticia.nodelico.com/#p=P04\nPara coordinar la visita contame: qué garantía tenés (propietaria o seguro de caución), si tenés ingresos demostrables, cuántos van a vivir, si tenés mascotas y para cuándo te querés mudar', h: '22:47' },
+          { b: 'Hola! Sí, sigue disponible. Es un 2 ambientes contrafrente de 50 m² con balcón aterrazado, a 3 cuadras de Cabildo. Alquiler $620.000 + $90.000 de expensas. Las fotos: larranaga-propiedades.nodelico.com/#p=P04\nPara coordinar la visita contame: qué garantía tenés (propietaria o seguro de caución), si tenés ingresos demostrables, cuántos van a vivir, si tenés mascotas y para cuándo te querés mudar', h: '22:47' },
           { c: 'seguro de caución, trabajo en relación de dependencia. somos 2 y tenemos un gato. me quiero mudar en enero', h: '22:50' },
           { b: 'Perfecto, el depto acepta mascotas. Para verlo tengo el martes a las 11 o a las 17:30, o el miércoles a las 10. Cuál te queda mejor?', h: '22:50' },
           { c: 'martes 11', h: '22:51' },
@@ -266,18 +266,18 @@
         { id: 'venta', n: 'Consulta de venta y opinión', tipo: 'chat', titulo: 'Larrañaga Propiedades', sub: 'en línea', nota: 'El pedido de opinión se manda con un toque desde el panel. Lo que contesta va al informe del dueño.', guion: [
           { s: 'Jueves' },
           { c: 'buenas, me interesa el semipiso de núñez. es apto crédito?', h: '11:40' },
-          { b: 'Hola! Sí, es apto crédito. Son 118 m² con 3 dormitorios (uno en suite), cochera fija y vista al río. U$S 289.000. Fotos: inmobiliaria-ficticia.nodelico.com/#p=P08\nCómo pensás pagarlo, contado o con crédito hipotecario? Necesitás vender otra propiedad antes?', h: '11:41' },
+          { b: 'Hola! Sí, es apto crédito. Son 118 m² con 3 dormitorios (uno en suite), cochera fija y vista al río. U$S 289.000. Fotos: larranaga-propiedades.nodelico.com/#p=P08\nCómo pensás pagarlo, contado o con crédito hipotecario? Necesitás vender otra propiedad antes?', h: '11:41' },
           { c: 'con crédito, no tenemos que vender nada', h: '11:43' },
           { b: 'Genial. Te puedo mostrar el semipiso el sábado a las 10:30 o el lunes a las 17:30', h: '11:43' },
           { c: 'el lunes', h: '11:44' },
           { b: 'Listo Martín, quedó el lunes a las 17:30 con Sofía', h: '11:44' },
           { s: 'Martes, después de la visita', fuerte: 1 },
-          { b: 'Hola Martín, gracias por venir a ver el semipiso de Núñez. Nos contás en un minuto qué te pareció? inmobiliaria-ficticia.nodelico.com/#opinion', h: '10:05', auto: 'Enviado desde el panel' },
+          { b: 'Hola Martín, gracias por venir a ver el semipiso de Núñez. Nos contás en un minuto qué te pareció? larranaga-propiedades.nodelico.com/#opinion', h: '10:05', auto: 'Enviado desde el panel' },
           { sys: 'Martín puso 4 de 5 · "Me interesa, tengo dudas" · queda en el informe al dueño' }
         ] },
         { id: 'inquilino', n: 'Inquilino y cobros', tipo: 'chat', titulo: 'Larrañaga Propiedades', sub: 'en línea', nota: 'El recordatorio sale con un toque desde Cobros. El inquilino entra a su portal con el link, sin usuario ni contraseña.', guion: [
           { s: 'Día 12' },
-          { b: 'Hola Tomás, te recuerdo el alquiler de diciembre de Av. Inventada 900 7° A: $550.000 (vencía el 10, lleva recargo de 0,5% por día). Podés pagar y avisar desde tu portal: inmobiliaria-ficticia.nodelico.com/#inquilino', h: '10:00', auto: 'Enviado desde Cobros' },
+          { b: 'Hola Tomás, te recuerdo el alquiler de diciembre de Av. Inventada 900 7° A: $550.000 (vencía el 10, lleva recargo de 0,5% por día). Podés pagar y avisar desde tu portal: larranaga-propiedades.nodelico.com/#inquilino', h: '10:00', auto: 'Enviado desde Cobros' },
           { sys: 'Tomás toca "Ya pagué" en el portal → el cobro queda Informado y la inmobiliaria emite el recibo R-00012' },
           { sys: 'Desde el mismo portal carga un reclamo: "Salta la térmica cuando uso el horno" → aparece en Reclamos' },
           { s: 'Mientras tanto, en el panel', fuerte: 1 },
@@ -309,9 +309,9 @@
         frase: 'Tu web, con tu nombre y tu dominio, conectada a tus reservas. Y si tenés un plan con bot, no pagás mantenimiento.'
       },
       vistas: [
-        { id: 'cel', n: 'En el celular', tipo: 'iframe', src: 'muestras/casa-ombu/', nota: 'Muestra en vivo. La reserva no guarda nada.' },
+        { id: 'cel', n: 'En el celular', tipo: 'iframe', src: 'muestras/almacen-bertoldi/', nota: 'Muestra en vivo. La reserva no guarda nada.' },
         { id: 'pc', n: 'En la computadora', tipo: 'alta', url: 'casaombu.com.ar', f: 'web-escritorio', nota: 'Se puede bajar con la rueda del mouse o el dedo.' },
-        { id: 'comparar', n: 'Página incluida, para comparar', tipo: 'iframe', src: 'index.html?l=la-esquina', nota: 'Esta es la página que trae cualquier plan, con el diseño de Nodelico.' }
+        { id: 'comparar', n: 'Página incluida, para comparar', tipo: 'iframe', src: 'index.html?l=cantina-pirovano', nota: 'Esta es la página que trae cualquier plan, con el diseño de Nodelico.' }
       ]
     }
   };

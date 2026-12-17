@@ -1243,7 +1243,7 @@
       "h1_2": "mientras estás con una clienta.",
       "bajada": "Nodelico contesta los mensajes de tu centro, da turnos con la profesional que corresponde y le recuerda a cada clienta su turno. Vos seguís con lo tuyo.",
       "chat": "estetica",
-      "demo_l": "salvia-estetica",
+      "demo_l": "ofelia-estetica",
       "demo_n": "Ofelia Estética",
       "demo_plan": "n3",
       "otras": [],
@@ -1319,12 +1319,12 @@
       "h1_2": "sin vivir pegado al celular.",
       "bajada": "Nodelico contesta tu WhatsApp, da turnos por profesional y servicio y le recuerda el turno a cada cliente. Vos cortás tranquilo.",
       "chat": "pelu",
-      "demo_l": "estudio-bruma",
+      "demo_l": "tijera-zurda",
       "demo_n": "Tijera Zurda",
       "demo_plan": "pagina",
       "otras": [
         [
-          "barberia-fierro",
+          "gualtieri-barber",
           "Gualtieri Barber Club"
         ]
       ],
@@ -1400,7 +1400,7 @@
       "h1_2": "sin atender el teléfono a las 23.",
       "bajada": "Nodelico contesta las consultas, muestra los horarios libres de cada cancha y toma la reserva con seña. Vos te ocupás del complejo.",
       "chat": "cancha",
-      "demo_l": "complejo-ficticio",
+      "demo_l": "lo-de-pato",
       "demo_n": "Canchas Lo de Pato",
       "demo_plan": "n2",
       "otras": [],
@@ -1476,16 +1476,16 @@
       "h1_2": "aunque el salón esté lleno.",
       "bajada": "Nodelico contesta tu WhatsApp e Instagram, toma pedidos para retirar o delivery y reserva mesas. Tu carta online se actualiza desde el panel, sin imprimir nada.",
       "chat": "resto",
-      "demo_l": "la-esquina",
+      "demo_l": "cantina-pirovano",
       "demo_n": "Cantina Pirovano",
       "demo_plan": "salon",
       "otras": [
         [
-          "cafe-ficticio",
+          "cafe-mansilla",
           "Café Mansilla"
         ],
         [
-          "pizzeria-ficticia",
+          "pizzeria-atilio",
           "Pizzería Atilio"
         ]
       ],
@@ -1561,7 +1561,7 @@
       "h1_2": "y salen con aviso por WhatsApp.",
       "bajada": "Nodelico contesta cuánto sale según el vehículo, da turno en el box libre y anota la patente. Cuando el auto está listo, le avisás al cliente con un toque.",
       "chat": "lavadero",
-      "demo_l": "lavadero-ficticio",
+      "demo_l": "brillo-gutierrez",
       "demo_n": "Brillo Gutiérrez Detailing",
       "demo_plan": "n2",
       "otras": [],
@@ -1637,7 +1637,7 @@
       "h1_2": "sin perseguir a nadie por WhatsApp.",
       "bajada": "Cada mes ves quién pagó y quién no, mandás el recordatorio con un toque y el recibo sale solo. Los inquilinos hacen sus reclamos desde su portal y al propietario le llega la liquidación armada.",
       "chat": "alquiler",
-      "demo_l": "alquileres-ficticia",
+      "demo_l": "arrieta-hijos",
       "demo_n": "Administración Arrieta & Hijos",
       "demo_plan": "aq2",
       "otras": [],
