@@ -20,12 +20,14 @@
 // ════════════════════════════════════════════════════════════════════════════
 
 // nivel: con qué plan general se corresponde (decide qué funciones trae por defecto).
+// salon: precio del plan para gastronomía con mesas, con Gestión del salón incluida (Facu, 17/12/2026).
+//   Si el local tiene el servicio 'salon', el abono es este y no precio + agregado.
 // solo: 'alq' = planes propios de administración de alquileres, por cantidad de contratos (Facu, 9/12/2026).
 var PL_PLANES = [
-  { k: 'pagina', n: 'Plan Página', precio: 45000, nivel: 'pagina' },
-  { k: 'n1', n: 'Nivel 1 · Recepcionista IA', precio: 125000, nivel: 'n1' },
-  { k: 'n2', n: 'Nivel 2 · Agendador y CRM', precio: 160000, nivel: 'n2' },
-  { k: 'n3', n: 'Nivel 3 · Reactivador', precio: 220000, nivel: 'n3' },
+  { k: 'pagina', n: 'Plan Página', precio: 45000, salon: 75000, nivel: 'pagina' },
+  { k: 'n1', n: 'Nivel 1 · Recepcionista IA', precio: 125000, salon: 150000, nivel: 'n1' },
+  { k: 'n2', n: 'Nivel 2 · Agendador y CRM', precio: 160000, salon: 185000, nivel: 'n2' },
+  { k: 'n3', n: 'Nivel 3 · Reactivador', precio: 220000, salon: 245000, nivel: 'n3' },
   { k: 'aq0', n: 'Alquileres · Propietario (hasta 5 contratos)', precio: 15000, nivel: 'pagina', solo: 'alq', contratos: 5 },
   { k: 'aq1', n: 'Alquileres · Administración (hasta 40 contratos)', precio: 45000, nivel: 'pagina', solo: 'alq', contratos: 40 },
   { k: 'aq2', n: 'Alquileres · Administración + IA (hasta 100 contratos)', precio: 120000, nivel: 'n2', solo: 'alq', contratos: 100 },
@@ -39,7 +41,7 @@ var PL_SERVICIOS = [
   { k: 'asistente', n: 'Asistente del panel', d: 'Cargar cambios rápido escribiendo', desde: 'n2' },
   { k: 'reactivador', n: 'Reactivador de clientes', d: 'Seguimiento a 48 h y clientes que no vuelven', desde: 'n3' },
   { k: 'facturacion', n: 'Facturación electrónica ARCA', d: 'Pestaña Facturas y botón Facturar', desde: 'pagina' },
-  { k: 'salon', n: 'Gestión del salón', d: 'Mesas, cocina, caja, costos y compras, mozos y propinas, pedir desde la mesa por QR', agregado: true, precio: 45000, solo: 'resto' },
+  { k: 'salon', n: 'Gestión del salón', d: 'Mesas, cocina, caja, costos y compras, mozos y propinas, pedir desde la mesa por QR. Pasa el plan a la lista de gastronomía con salón', agregado: true, precio: 0, lista: true, solo: 'resto' },
   { k: 'contratos50', n: '50 contratos más', d: 'Por encima del límite del plan de alquileres', agregado: true, precio: 15000, solo: 'alq' },
   { k: 'web', n: 'Web a medida', d: 'Diseño propio y dominio (pago único)', agregado: true, precio: 600000, unico: true }
 ];
@@ -62,6 +64,14 @@ function plLimpiar_(plan, servicios) {
   var vistos = {}, out = [];
   lista.forEach(function (x) { x = String(x || '').trim(); if (conocidos[x] && !vistos[x]) { vistos[x] = 1; out.push(x); } });
   return { plan: plan, servicios: out };
+}
+
+// Abono mensual (sin pagos únicos): con 'salon' va la lista de gastronomía; si no, la general. Más los agregados mensuales.
+function plAbono_(plan, servicios) {
+  var o = plOrden_(plan); if (o < 0) return 0;
+  var p = PL_PLANES[o], sv = servicios || [], t = (sv.indexOf('salon') >= 0 && p.salon) ? p.salon : p.precio;
+  PL_SERVICIOS.forEach(function (s) { if (s.agregado && !s.unico && !s.lista && sv.indexOf(s.k) >= 0) t += s.precio; });
+  return t;
 }
 
 function plNombre_(plan) { var o = plOrden_(plan); return o < 0 ? '' : PL_PLANES[o].n; }
@@ -144,11 +154,8 @@ function plCrm_(planillaId, r) {
   var sh = SpreadsheetApp.openById(AL_CRM_ID).getSheetByName('Clientes_Activos'); if (!sh) return;
   var v = sh.getDataRange().getDisplayValues(), h = v[0], cL = h.indexOf('Link_Sheet_Cliente'), cP = h.indexOf('Paquete'), cA = h.indexOf('Abono_Mensual');
   if (cL < 0 || cP < 0) return;
-  var plan = PL_PLANES[plOrden_(r.plan)], abono = plan.precio, extras = [];
-  PL_SERVICIOS.forEach(function (s) {
-    if (!s.agregado || r.servicios.indexOf(s.k) < 0) return;
-    extras.push(s.n); if (!s.unico) abono += s.precio;
-  });
+  var plan = PL_PLANES[plOrden_(r.plan)], abono = plAbono_(r.plan, r.servicios), extras = [];
+  PL_SERVICIOS.forEach(function (s) { if (s.agregado && r.servicios.indexOf(s.k) >= 0) extras.push(s.n); });
   for (var i = v.length - 1; i > 0; i--) {
     if (v[i][cL].indexOf(planillaId) < 0) continue;
     sh.getRange(i + 1, cP + 1).setValue(plan.n + (extras.length ? ' + ' + extras.join(' + ') : ''));
@@ -158,8 +165,8 @@ function plCrm_(planillaId, r) {
 }
 
 function plCatalogo_() {
-  return { planes: PL_PLANES.map(function (p) { return { k: p.k, n: p.n, precio: p.precio, solo: p.solo || '', contratos: p.contratos || 0, servicios: plPorDefecto_(p.k) }; }),
-    servicios: PL_SERVICIOS.map(function (s) { return { k: s.k, n: s.n, d: s.d, agregado: !!s.agregado, precio: s.precio || 0, unico: !!s.unico, solo: s.solo || '' }; }) };
+  return { planes: PL_PLANES.map(function (p) { return { k: p.k, n: p.n, precio: p.precio, salon: p.salon || 0, solo: p.solo || '', contratos: p.contratos || 0, servicios: plPorDefecto_(p.k) }; }),
+    servicios: PL_SERVICIOS.map(function (s) { return { k: s.k, n: s.n, d: s.d, agregado: !!s.agregado, precio: s.precio || 0, unico: !!s.unico, lista: !!s.lista, solo: s.solo || '' }; }) };
 }
 
 function plManejar_(acc, b) {

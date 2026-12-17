@@ -151,6 +151,20 @@
   // Plan o números que vienen de otra página (contacto/?plan=...)
   try { var q = new URLSearchParams(location.search).get('plan'), fp = document.getElementById('f-plan'); if (q && fp) fp.value = q.slice(0, 200); } catch (e) {}
 
+  // Planes: lista de gastronomía con salón u otros rubros (?lista=gastro|otro). El botón "Quiero este" anota cuál.
+  try {
+    var lq = new URLSearchParams(location.search).get('lista'), lr = document.getElementById('lista-' + lq);
+    if (lr) lr.checked = true;
+    var listaCta = function () {
+      var g = document.getElementById('lista-gastro'), con = g && g.checked;
+      document.querySelectorAll('[data-plan-base]').forEach(function (a) {
+        a.href = a.getAttribute('href').split('?')[0] + '?plan=' + encodeURIComponent(a.dataset.planBase + (con ? ' · gastronomía con salón' : ' · otro rubro'));
+      });
+    };
+    document.querySelectorAll('.lista-radio').forEach(function (r) { r.addEventListener('change', function () { listaCta(); medir('planes_lista_' + r.value); }); });
+    listaCta();
+  } catch (e) {}
+
   // Menú del celular: se cierra al elegir una opción
   document.querySelectorAll('.menu-cel a').forEach(function (a) { a.addEventListener('click', function () { a.closest('details').open = false; }); });
 

@@ -196,6 +196,22 @@ h1 { font-size: clamp(42px, 5.6vw, 76px); line-height: .98; letter-spacing: -0.0
 .plan-todo ul { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--linea-2); color: var(--tinta-2); }
 .plan-pie { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 20px; border-top: 1px solid var(--linea); margin-top: 8px; flex-wrap: wrap; }
 .precio { font: 500 15px/1.2 var(--texto); }
+/* Dos listas de precios: gastronomía con salón / otros rubros (selector arriba de los planes) */
+.lista-radio { position: absolute; opacity: 0; pointer-events: none; }
+.lista-sel { display: flex; align-items: center; justify-content: space-between; gap: 16px 24px; flex-wrap: wrap; margin-bottom: 28px; }
+.lista-t { font: 500 13px/1 var(--mono); color: var(--gris); text-transform: uppercase; letter-spacing: .04em; }
+.lista-ops { display: inline-flex; gap: 6px; padding: 6px; border: 1px solid var(--linea); border-radius: 14px; background: var(--papel); flex-wrap: wrap; }
+.lista-op { cursor: pointer; display: flex; flex-direction: column; gap: 4px; padding: 10px 16px; border-radius: 10px; color: var(--tinta-2); transition: background .15s, color .15s; }
+.lista-op b { font: 600 15px/1.2 var(--texto); }
+.lista-op small { font-size: 12.5px; color: var(--gris); }
+.lista-op:hover { background: var(--hueso); }
+#lista-gastro:checked ~ .lista-sel .lista-op-gastro, #lista-otro:checked ~ .lista-sel .lista-op-otro { background: var(--tinta); color: #fff; }
+#lista-gastro:checked ~ .lista-sel .lista-op-gastro small, #lista-otro:checked ~ .lista-sel .lista-op-otro small { color: rgba(255,255,255,.72); }
+#lista-gastro:focus-visible ~ .lista-sel .lista-op-gastro, #lista-otro:focus-visible ~ .lista-sel .lista-op-otro { outline: 2px solid var(--verde-osc); outline-offset: 2px; }
+.planes-pag:has(#lista-otro:checked) .solo-gastro, .planes-pag:has(#lista-gastro:checked) .solo-otro { display: none !important; }
+.plan-salon { flex-basis: 100%; font: 500 13px/1.3 var(--texto); color: var(--verde-osc); }
+.res-gastro { display: block; margin-top: 8px; font-size: 13px; color: var(--gris); }
+@media (max-width: 640px) { .lista-ops { width: 100%; } .lista-op { flex: 1 1 140px; } }
 .extras { margin-top: 28px; color: var(--tinta-2); max-width: 75ch; }
 /* A la carta: lista de precios con puntos guía */
 .carta { margin-top: 56px; padding-top: 40px; border-top: 1px solid var(--tinta); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 64px; }
