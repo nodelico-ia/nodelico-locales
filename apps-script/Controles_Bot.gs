@@ -160,7 +160,8 @@ function cbApi_(ss, slug, b) {
     var R = cbReporte_(ss, slug, String(b.mes || '')), cfg = botCfg_(ss), real = nlProp_('RESUMEN_MODO') === 'real';
     var para = real ? String(cfg.email_resumen || '').trim() : Session.getEffectiveUser().getEmail();
     if (!para) return { ok: false, error: 'Falta el mail del dueño (Configuración › email_resumen).' };
-    cbMandarReporte_(R, para, !real); return { ok: true, enviado: real ? para : 'la cuenta de Nodelico (modo prueba)' };
+    var IM = typeof imInforme_ === 'function' ? imInforme_(ss, slug, R.mes) : null;
+    if (IM) imMandar_(IM, para, !real); else cbMandarReporte_(R, para, !real); return { ok: true, enviado: real ? para : 'la cuenta de Nodelico (modo prueba)' };
   }
   return { ok: false, error: 'Acción no válida.' };
 }
@@ -185,10 +186,10 @@ function cbManejarTurnos_(q, b, T, ss, D, L, lock, cjR) {
 }
 
 // ── 4. Reporte del mes (solo datos reales de la planilla y de Bot_Actividad) ──
-function cbReporte_(ss, slug, mes) {
+function cbReporte_(ss, slug, mes, tipo) { // tipo opcional: 'turnos' | 'restaurante' (si no, por la lista de locales)
   var hoy = Utilities.formatDate(new Date(), NL_TZ, 'yyyy-MM');
   if (!/^\d{4}-\d{2}$/.test(mes)) mes = hoy;
-  var turnos = !!(typeof tuLocales_ === 'function' && tuLocales_()[slug]), cfg = botCfg_(ss);
+  var turnos = tipo ? tipo === 'turnos' : !!(typeof tuLocales_ === 'function' && tuLocales_()[slug]), cfg = botCfg_(ss);
   var R = { ok: true, slug: slug, local: String(cfg.nombre_local || ss.getName()), mes: mes, mes_txt: cbMesNombre_(mes), en_curso: mes === hoy, rubro: turnos ? 'turnos' : 'restaurante',
     meses: [hoy, cbMesAntes_(hoy), cbMesAntes_(cbMesAntes_(hoy))] };
   // Asistente
@@ -250,6 +251,7 @@ function cbMandarReporte_(R, para, prueba) {
 // Activador mensual (día 1, 9 h): reporte del mes anterior a cada local con email_resumen.
 // En modo prueba manda UN solo mail a la cuenta Nodelico con todos los locales.
 function cbReportesDelMes() {
+  if (typeof imReportesDelMes_ === 'function') return imReportesDelMes_(); // informe mensual nuevo (Informe_Mensual.gs)
   var mes = cbMesAntes_(Utilities.formatDate(new Date(), NL_TZ, 'yyyy-MM')), real = nlProp_('RESUMEN_MODO') === 'real', L = nlLocales_(), junt = [], log = [];
   Object.keys(L).forEach(function (slug) {
     try {
