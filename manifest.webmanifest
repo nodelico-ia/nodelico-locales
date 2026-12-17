@@ -1,14 +1,20 @@
 {
-  "name": "Panel del local",
+  "id": "panel.html",
+  "name": "Panel del local · Nodelico",
   "short_name": "Panel",
+  "description": "Turnos, pedidos, reservas y clientes de tu local, en un toque.",
+  "lang": "es",
   "start_url": "panel.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#FBF7F1",
-  "theme_color": "#FBF7F1",
+  "background_color": "#202327",
+  "theme_color": "#202327",
+  "categories": ["business", "productivity"],
   "icons": [
-    { "src": "icono-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
-    { "src": "icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+    { "src": "icono-panel-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icono-panel-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icono-panel-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icono-panel-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

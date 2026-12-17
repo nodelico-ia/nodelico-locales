@@ -10,6 +10,8 @@
 <script src="cargar.js?v=12"></script>
 <script src="acceso.js?v=1"></script>
 <script>
+// "Instalar app": Chrome avisa una sola vez que se puede instalar; se guarda para el botón de instalar.js.
+window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.nlBip = e; });
 // Guarda local y código en este equipo para que el ícono instalado abra directo.
 var p = new URLSearchParams(location.search), g = {};
 // En nombre.nodelico.com el local sale del subdominio.
@@ -17,6 +19,12 @@ var nlSub = location.hostname.match(/^([a-z0-9-]+)\.nodelico\.com$/);
 if (nlSub && nlSub[1] !== 'local' && nlSub[1] !== 'www' && !p.get('l')) p.set('l', nlSub[1]);
 try { g = JSON.parse(localStorage.getItem('nl_panel') || '{}'); } catch (e) {}
 if (!p.get('l') && g.l) { p.set('l', g.l); p.set('k', g.k || ''); }
+// El ícono instalado abre panel.html?l=local (sin código): el código sale de lo guardado en este equipo.
+if (p.get('l') && !p.get('k')) {
+  var gk = g.l === p.get('l') ? g.k : '';
+  if (!gk) try { (JSON.parse(localStorage.getItem('nl_sucursales') || '[]') || []).forEach(function (x) { if (x.l === p.get('l') && x.k) gk = x.k; }); } catch (e) {}
+  if (gk) p.set('k', gk);
+}
 if (nlRenombrar(p)) throw 0;
 if (!p.get('vista')) p.set('vista', 'salon');
 if (!p.get('l')) document.getElementById('nl-cargando').innerHTML = '<b>Falta el local</b><small>Abrí el link del panel que te pasamos por primera vez.</small>';
@@ -27,7 +35,7 @@ else nlAcceso.antes(p, function () {
   nlDatosRapidos(p.get('l'));
   nlPlanPedir(p.get('l'));
   nlCargar(p, function (h) {
-    h = nlSucursales(nlPlan(nlGuia(h.replace(/<link rel="manifest"[^>]*>/, '<link rel="manifest" href="manifest.webmanifest">'))));
+    h = nlInstalar(nlSucursales(nlPlan(nlGuia(h.replace(/<link rel="manifest"[^>]*>/, '<link rel="manifest" href="manifest.webmanifest">')))));
     return p.get('vista') === 'salon' ? nlAcceso.boton(h, /data-t="ahora"/.test(h) ? 'right' : 'left') : h;
   }, { recordar: true });
 });
@@ -74,6 +82,14 @@ function nlGuia(h) {
   // que corría el Asistente y los avisos fuera de la pantalla.
   b += '<style>@media (max-width:700px){.bar .nav{flex-wrap:wrap;row-gap:8px}}</style>';
   return h.indexOf('</body>') > 0 ? h.replace('</body>', b + '</body>') : h + b;
+}
+
+// Panel como app (instalar.js): botón "Instalar app", guía para iPhone/Android, nombre del local en el ícono y aviso sin conexión.
+// Si la pantalla no trae manifest (algunos rubros), se le suma el de siempre para que se pueda instalar.
+function nlInstalar(h) {
+  if (!/<link rel="manifest"/.test(h)) h = h.replace(/<\/head>/i, '<link rel="manifest" href="manifest.webmanifest"></head>');
+  var s = '<script src="instalar.js?v=1"><\/script>';
+  return h.indexOf('</body>') > 0 ? h.replace('</body>', s + '</body>') : h + s;
 }
 
 // Sucursales (Nivel 2 y 3): el dueño guarda en este equipo los paneles de sus otras sucursales y cambia entre ellas
