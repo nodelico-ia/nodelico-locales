@@ -235,6 +235,36 @@ function metaLocal(html, urlPagina) {
     + (img ? '<meta data-nl property="og:image" content="' + escAttr(img) + '"><meta data-nl name="twitter:card" content="summary_large_image">' : '<meta data-nl name="twitter:card" content="summary">')
     + (demo ? '<meta data-nl name="robots" content="noindex">' : '');
 }
+// 6) /_n/manifest?l=slug[&o=https://local.nodelico.com]: manifest del panel con el nombre del local, para que al instalarlo
+//    como app quede "Tijera Zurda" y no "Panel". El nombre sale de la copia guardada de la página (KV); si no está, del slug.
+//    Cada local es una app distinta (id propio), así un dueño con dos locales puede tener los dos íconos.
+async function manifestLocal(u, env, host) {
+  const sub = host.split('.')[0];
+  let slug = (u.searchParams.get('l') || '').toLowerCase();
+  if (!slug && /\.nodelico\.com$/.test(host) && !['local', 'rapido', 'www'].includes(sub)) slug = sub;
+  if (!/^[a-z0-9-]{2,60}$/.test(slug)) return new Response('falta l', { status: 400, headers: CORS });
+  const o = u.searchParams.get('o') || 'https://' + host;
+  if (!/^https:\/\/([a-z0-9-]+\.)?nodelico\.com$/.test(o)) return new Response('origen', { status: 400, headers: CORS });
+  const enSub = o !== 'https://local.nodelico.com' && o !== 'https://rapido.nodelico.com';
+  const html = await env.PAGINAS.get('p:' + canon(new URLSearchParams({ l: slug })), { cacheTtl: 300 }).catch(() => null);
+  let nombre = html ? sinHtml((html.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || '').replace(/\s+/g, ' ').replace(/\s*\(demo\)\s*/i, '').trim() : '';
+  if (!nombre) nombre = slug.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+  nombre = nombre.slice(0, 45);
+  // Debajo del ícono entran ~12 letras: palabras enteras hasta ahí ("Gualtieri Barber Club" → "Gualtieri").
+  let corto = '';
+  for (const w of nombre.split(' ')) { if ((corto + ' ' + w).trim().length > 12) break; corto = (corto + ' ' + w).trim(); }
+  if (!corto) corto = nombre.slice(0, 12);
+  const inicio = o + '/panel.html' + (enSub ? '' : '?l=' + slug);
+  const base = 'https://local.nodelico.com/';
+  const m = {
+    id: inicio, name: nombre + ' · Panel', short_name: corto, lang: 'es',
+    description: 'Panel de ' + nombre + ': turnos, pedidos, reservas y clientes en un toque.',
+    start_url: inicio, scope: o + '/', display: 'standalone', orientation: 'any',
+    background_color: '#202327', theme_color: '#202327', categories: ['business', 'productivity'],
+    icons: [192, 512].flatMap(s => ['any', 'maskable'].map(p => ({ src: base + 'icono-panel-' + s + '.png', sizes: s + 'x' + s, type: 'image/png', purpose: p }))),
+  };
+  return new Response(JSON.stringify(m), { headers: Object.assign({ 'content-type': 'application/manifest+json; charset=utf-8', 'cache-control': 'public, max-age=3600' }, CORS) });
+}
 async function inicioLocal(req, u, env, host) {
   const r = await proxy(req, u, 'https://local.nodelico.com', 'https://' + host);
   if (r.status !== 200 || !(r.headers.get('content-type') || '').includes('text/html')) return r;
@@ -270,6 +300,7 @@ export default {
       return new Response(r.texto, { status: r.via === 'apps' && r.status && r.status !== 200 ? 502 : 200, headers: Object.assign({ 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store',
         'x-nodelico-via': r.via + (r.motivo ? '; ' + String(r.motivo).replace(/[^\w .:-]/g, '').slice(0, 60) : '') + (r.ms != null ? '; ' + r.ms + 'ms' : '') }, CORS, { 'access-control-expose-headers': 'x-nodelico-via' }) });
     }
+    if (u.pathname === '/_n/manifest') { try { return await manifestLocal(u, env, host); } catch (e) { return new Response('fallo', { status: 500, headers: CORS }); } }
     if (u.pathname === '/_n/pagina' || u.pathname === '/_n/refrescar' || u.pathname === '/_n/panel') {
       if (req.method === 'OPTIONS') return new Response(null, { headers: Object.assign({ 'access-control-allow-methods': 'GET' }, CORS) });
       try {

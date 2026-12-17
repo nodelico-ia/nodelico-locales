@@ -1,5 +1,5 @@
-// GENERADO por construir.js desde apps-script/_vivo (no editar a mano). Huella e280bb071908.
-export const GAS_HUELLA = "e280bb071908";
+// GENERADO por construir.js desde apps-script/_vivo (no editar a mano). Huella f115f5b90346.
+export const GAS_HUELLA = "f115f5b90346";
 export function crearGas(G) {
   const { SpreadsheetApp, PropertiesService, CacheService, LockService, Utilities, ScriptApp, ContentService, HtmlService, UrlFetchApp, DriveApp, MailApp, GmailApp, Session, Logger, Calendar, CalendarApp, Sheets, DocumentApp, Maps, MimeType, LanguageApp, console } = G;
 // ── Alta.gs ──
@@ -15734,6 +15734,34 @@ function probarLeadWeb() {
 // Registro de la acción (este archivo va después de Extras.gs en la lista).
 if (typeof EX_ACCIONES !== 'undefined') EX_ACCIONES.lead_web = function (b) { return exLeadWeb_(b); };
 
+// Baja de mails de un toque (nodelico.com/baja/?c=TOKEN). Lo llama EX_ACCIONES.baja_mail.
+// El token lo genera el automático de ventas (Mail_Marketing.gs) y vive en Prospectos!Baja_Token.
+// Solo marca la baja: no devuelve datos del prospecto (ni nombre ni mail).
+function exBajaMail_(b) {
+  const c = String((b && b.datos && b.datos.c) || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 40);
+  if (c.length < 16) return { ok: false, error: 'Link incompleto.' };
+  return exConLock_(() => {
+    const sh = SpreadsheetApp.openById(AL_CRM_ID).getSheetByName('Prospectos');
+    const cab = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String);
+    const ct = cab.indexOf('Baja_Token'), cb = cab.indexOf('Baja_Solicitada'), cf = cab.indexOf('Fecha_Baja'), ce = cab.indexOf('Estado');
+    if (ct < 0 || cb < 0) return { ok: true }; // todavía no hay mails con link: nada que hacer
+    const n = sh.getLastRow() - 1; if (n < 1) return { ok: true };
+    const tokens = sh.getRange(2, ct + 1, n, 1).getValues();
+    const hoy = new Date();
+    for (let i = 0; i < n; i++) {
+      if (String(tokens[i][0]) !== c) continue;
+      const fila = i + 2;
+      sh.getRange(fila, cb + 1).setValue('Sí');
+      if (cf >= 0) sh.getRange(fila, cf + 1).setValue(hoy);
+      if (ce >= 0) sh.getRange(fila, ce + 1).setValue('Baja');
+      try { MailApp.sendEmail(Session.getEffectiveUser().getEmail(), 'Baja de mails: ' + sh.getRange(fila, cab.indexOf('Nombre_Comercio') + 1).getValue(), 'Pidió no recibir más mails desde el link. Quedó Baja_Solicitada = Sí en Prospectos (fila ' + fila + ').'); } catch (e) {}
+      break;
+    }
+    return { ok: true }; // misma respuesta exista o no el token (no se puede adivinar quién está)
+  });
+}
+if (typeof EX_ACCIONES !== 'undefined') EX_ACCIONES.baja_mail = function (b) { return exBajaMail_(b); };
+
 ;
 // ── Web_Medicion.gs ──
 // Nodelico · Medición de nodelico.com (visitas y clics en los botones importantes).
@@ -15997,7 +16025,8 @@ function cbApi_(ss, slug, b) {
     var R = cbReporte_(ss, slug, String(b.mes || '')), cfg = botCfg_(ss), real = nlProp_('RESUMEN_MODO') === 'real';
     var para = real ? String(cfg.email_resumen || '').trim() : Session.getEffectiveUser().getEmail();
     if (!para) return { ok: false, error: 'Falta el mail del dueño (Configuración › email_resumen).' };
-    cbMandarReporte_(R, para, !real); return { ok: true, enviado: real ? para : 'la cuenta de Nodelico (modo prueba)' };
+    var IM = typeof imInforme_ === 'function' ? imInforme_(ss, slug, R.mes) : null;
+    if (IM) imMandar_(IM, para, !real); else cbMandarReporte_(R, para, !real); return { ok: true, enviado: real ? para : 'la cuenta de Nodelico (modo prueba)' };
   }
   return { ok: false, error: 'Acción no válida.' };
 }
@@ -16022,10 +16051,10 @@ function cbManejarTurnos_(q, b, T, ss, D, L, lock, cjR) {
 }
 
 // ── 4. Reporte del mes (solo datos reales de la planilla y de Bot_Actividad) ──
-function cbReporte_(ss, slug, mes) {
+function cbReporte_(ss, slug, mes, tipo) { // tipo opcional: 'turnos' | 'restaurante' (si no, por la lista de locales)
   var hoy = Utilities.formatDate(new Date(), NL_TZ, 'yyyy-MM');
   if (!/^\d{4}-\d{2}$/.test(mes)) mes = hoy;
-  var turnos = !!(typeof tuLocales_ === 'function' && tuLocales_()[slug]), cfg = botCfg_(ss);
+  var turnos = tipo ? tipo === 'turnos' : !!(typeof tuLocales_ === 'function' && tuLocales_()[slug]), cfg = botCfg_(ss);
   var R = { ok: true, slug: slug, local: String(cfg.nombre_local || ss.getName()), mes: mes, mes_txt: cbMesNombre_(mes), en_curso: mes === hoy, rubro: turnos ? 'turnos' : 'restaurante',
     meses: [hoy, cbMesAntes_(hoy), cbMesAntes_(cbMesAntes_(hoy))] };
   // Asistente
@@ -16087,6 +16116,7 @@ function cbMandarReporte_(R, para, prueba) {
 // Activador mensual (día 1, 9 h): reporte del mes anterior a cada local con email_resumen.
 // En modo prueba manda UN solo mail a la cuenta Nodelico con todos los locales.
 function cbReportesDelMes() {
+  if (typeof imReportesDelMes_ === 'function') return imReportesDelMes_(); // informe mensual nuevo (Informe_Mensual.gs)
   var mes = cbMesAntes_(Utilities.formatDate(new Date(), NL_TZ, 'yyyy-MM')), real = nlProp_('RESUMEN_MODO') === 'real', L = nlLocales_(), junt = [], log = [];
   Object.keys(L).forEach(function (slug) {
     try {
@@ -18199,12 +18229,14 @@ function svJs_() {
 // ════════════════════════════════════════════════════════════════════════════
 
 // nivel: con qué plan general se corresponde (decide qué funciones trae por defecto).
+// salon: precio del plan para gastronomía con mesas, con Gestión del salón incluida (Facu, 17/12/2026).
+//   Si el local tiene el servicio 'salon', el abono es este y no precio + agregado.
 // solo: 'alq' = planes propios de administración de alquileres, por cantidad de contratos (Facu, 9/12/2026).
 var PL_PLANES = [
-  { k: 'pagina', n: 'Plan Página', precio: 45000, nivel: 'pagina' },
-  { k: 'n1', n: 'Nivel 1 · Recepcionista IA', precio: 125000, nivel: 'n1' },
-  { k: 'n2', n: 'Nivel 2 · Agendador y CRM', precio: 160000, nivel: 'n2' },
-  { k: 'n3', n: 'Nivel 3 · Reactivador', precio: 220000, nivel: 'n3' },
+  { k: 'pagina', n: 'Plan Página', precio: 45000, salon: 75000, nivel: 'pagina' },
+  { k: 'n1', n: 'Nivel 1 · Recepcionista IA', precio: 125000, salon: 150000, nivel: 'n1' },
+  { k: 'n2', n: 'Nivel 2 · Agendador y CRM', precio: 160000, salon: 185000, nivel: 'n2' },
+  { k: 'n3', n: 'Nivel 3 · Reactivador', precio: 220000, salon: 245000, nivel: 'n3' },
   { k: 'aq0', n: 'Alquileres · Propietario (hasta 5 contratos)', precio: 15000, nivel: 'pagina', solo: 'alq', contratos: 5 },
   { k: 'aq1', n: 'Alquileres · Administración (hasta 40 contratos)', precio: 45000, nivel: 'pagina', solo: 'alq', contratos: 40 },
   { k: 'aq2', n: 'Alquileres · Administración + IA (hasta 100 contratos)', precio: 120000, nivel: 'n2', solo: 'alq', contratos: 100 },
@@ -18218,7 +18250,7 @@ var PL_SERVICIOS = [
   { k: 'asistente', n: 'Asistente del panel', d: 'Cargar cambios rápido escribiendo', desde: 'n2' },
   { k: 'reactivador', n: 'Reactivador de clientes', d: 'Seguimiento a 48 h y clientes que no vuelven', desde: 'n3' },
   { k: 'facturacion', n: 'Facturación electrónica ARCA', d: 'Pestaña Facturas y botón Facturar', desde: 'pagina' },
-  { k: 'salon', n: 'Gestión del salón', d: 'Mesas, cocina, caja, costos y compras, mozos y propinas, pedir desde la mesa por QR', agregado: true, precio: 45000, solo: 'resto' },
+  { k: 'salon', n: 'Gestión del salón', d: 'Mesas, cocina, caja, costos y compras, mozos y propinas, pedir desde la mesa por QR. Pasa el plan a la lista de gastronomía con salón', agregado: true, precio: 0, lista: true, solo: 'resto' },
   { k: 'contratos50', n: '50 contratos más', d: 'Por encima del límite del plan de alquileres', agregado: true, precio: 15000, solo: 'alq' },
   { k: 'web', n: 'Web a medida', d: 'Diseño propio y dominio (pago único)', agregado: true, precio: 600000, unico: true }
 ];
@@ -18241,6 +18273,14 @@ function plLimpiar_(plan, servicios) {
   var vistos = {}, out = [];
   lista.forEach(function (x) { x = String(x || '').trim(); if (conocidos[x] && !vistos[x]) { vistos[x] = 1; out.push(x); } });
   return { plan: plan, servicios: out };
+}
+
+// Abono mensual (sin pagos únicos): con 'salon' va la lista de gastronomía; si no, la general. Más los agregados mensuales.
+function plAbono_(plan, servicios) {
+  var o = plOrden_(plan); if (o < 0) return 0;
+  var p = PL_PLANES[o], sv = servicios || [], t = (sv.indexOf('salon') >= 0 && p.salon) ? p.salon : p.precio;
+  PL_SERVICIOS.forEach(function (s) { if (s.agregado && !s.unico && !s.lista && sv.indexOf(s.k) >= 0) t += s.precio; });
+  return t;
 }
 
 function plNombre_(plan) { var o = plOrden_(plan); return o < 0 ? '' : PL_PLANES[o].n; }
@@ -18323,11 +18363,8 @@ function plCrm_(planillaId, r) {
   var sh = SpreadsheetApp.openById(AL_CRM_ID).getSheetByName('Clientes_Activos'); if (!sh) return;
   var v = sh.getDataRange().getDisplayValues(), h = v[0], cL = h.indexOf('Link_Sheet_Cliente'), cP = h.indexOf('Paquete'), cA = h.indexOf('Abono_Mensual');
   if (cL < 0 || cP < 0) return;
-  var plan = PL_PLANES[plOrden_(r.plan)], abono = plan.precio, extras = [];
-  PL_SERVICIOS.forEach(function (s) {
-    if (!s.agregado || r.servicios.indexOf(s.k) < 0) return;
-    extras.push(s.n); if (!s.unico) abono += s.precio;
-  });
+  var plan = PL_PLANES[plOrden_(r.plan)], abono = plAbono_(r.plan, r.servicios), extras = [];
+  PL_SERVICIOS.forEach(function (s) { if (s.agregado && r.servicios.indexOf(s.k) >= 0) extras.push(s.n); });
   for (var i = v.length - 1; i > 0; i--) {
     if (v[i][cL].indexOf(planillaId) < 0) continue;
     sh.getRange(i + 1, cP + 1).setValue(plan.n + (extras.length ? ' + ' + extras.join(' + ') : ''));
@@ -18337,8 +18374,8 @@ function plCrm_(planillaId, r) {
 }
 
 function plCatalogo_() {
-  return { planes: PL_PLANES.map(function (p) { return { k: p.k, n: p.n, precio: p.precio, solo: p.solo || '', contratos: p.contratos || 0, servicios: plPorDefecto_(p.k) }; }),
-    servicios: PL_SERVICIOS.map(function (s) { return { k: s.k, n: s.n, d: s.d, agregado: !!s.agregado, precio: s.precio || 0, unico: !!s.unico, solo: s.solo || '' }; }) };
+  return { planes: PL_PLANES.map(function (p) { return { k: p.k, n: p.n, precio: p.precio, salon: p.salon || 0, solo: p.solo || '', contratos: p.contratos || 0, servicios: plPorDefecto_(p.k) }; }),
+    servicios: PL_SERVICIOS.map(function (s) { return { k: s.k, n: s.n, d: s.d, agregado: !!s.agregado, precio: s.precio || 0, unico: !!s.unico, lista: !!s.lista, solo: s.solo || '' }; }) };
 }
 
 function plManejar_(acc, b) {
@@ -22659,10 +22696,7 @@ function adEsDemo_(r) { return String(r.Origen || '') === 'Demo' || /\(demo\)/i.
 
 // Abono mensual de un local según su plan (sin pagos únicos).
 function adAbono_(plan, servicios) {
-  var o = plOrden_(plan); if (o < 0) return 0;
-  var t = PL_PLANES[o].precio;
-  PL_SERVICIOS.forEach(function (s) { if (s.agregado && !s.unico && (servicios || []).indexOf(s.k) >= 0) t += s.precio; });
-  return t;
+  return plAbono_(plan, servicios); // Planes.gs: lista de gastronomía con salón o general
 }
 
 function adFila_(r, pub) {
