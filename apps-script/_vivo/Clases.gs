@@ -407,6 +407,7 @@ function clHtmlPagina_(D, L, CL, a) {
 .top .dir{color:var(--mut);font-size:13.5px;margin-top:6px}
 .anillos{position:absolute;right:140px;top:-50px;width:200px;height:200px;opacity:.45;pointer-events:none}
 @media(max-width:759px){.anillos{width:150px;height:150px;right:-50px;top:-40px;opacity:.35}.top{flex-wrap:wrap;align-items:flex-start}}
+html{overflow-x:hidden}
 .quien{display:flex;align-items:center;gap:10px;flex:none;position:relative;z-index:1}
 .av{width:38px;height:38px;border-radius:50%;background:var(--acc2);color:var(--acc-d);display:grid;place-items:center;font-weight:700;font-size:14px}
 .quien b{display:block;font-size:14px}.quien small{color:var(--mut);font-size:12px}.quien button{color:var(--mut);font-size:12.5px;text-decoration:underline;text-underline-offset:3px}

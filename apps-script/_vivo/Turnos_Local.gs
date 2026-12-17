@@ -199,7 +199,7 @@ function tuManejar_(q, b, T) {
       }
       const p = iso.split('-'), id = 'T-' + Utilities.formatDate(new Date(), NL_TZ, 'yyMMdd-HHmmss') + Math.floor(Math.random() * 90 + 10);
       nlAgregar_(ss, 'Turnos', { Comercio_ID: L.cid, ID: id, Fecha: (p[2] + '/' + p[1] + '/' + p[0]), Hora: tuHora_(hora), 'Duración (min)': S.dur, Servicio: S.nombre, Profesional: prof,
-        Nombre: nombre, WhatsApp: wa, Precio: S.precio, Estado: beEstadoNuevo_(S, !!(panel || cambio)), Origen: panel ? 'Panel' : 'Página', Notas: cambio ? 'Cambiado desde el ' + cambio.Fecha + ' ' + cambio.Hora : beNotas_(b, S, panel) }, 'ID');
+        Nombre: nombre, WhatsApp: wa, Precio: S.precio, Estado: cambio && /seña/i.test(String(cambio.Estado || '')) ? 'Seña pendiente' : beEstadoNuevo_(S, !!(panel || cambio)), Origen: panel ? 'Panel' : 'Página', Notas: cambio ? 'Cambiado desde el ' + cambio.Fecha + ' ' + cambio.Hora : beNotas_(b, S, panel) }, 'ID');
       if (cambio) nlActualizar_(ss, 'Turnos', 'ID', { ID: cambio.ID, Estado: 'Cancelado', Notas: ((cambio.Notas ? cambio.Notas + ' · ' : '') + 'El cliente lo cambió al ' + (p[2] + '/' + p[1]) + ' ' + tuHora_(hora)).slice(0, 300) }, false);
       if (wa && (panel || b.guardar === true)) {
         const cum = panel ? '' : tuCumple_(b.cumple), con = !panel && TU_CONOCIO.indexOf(String(b.conocio || '')) >= 0 ? String(b.conocio) : '';
@@ -475,7 +475,7 @@ function reservar(){var nom=$('#t-nom').value.trim(),wa=$('#t-wa').value.replace
   var ini=r.iso.replace(/-/g,'')+'T'+r.hora.replace(':','')+'00',m=+r.hora.slice(0,2)*60+ +r.hora.slice(3)+r.dur,fin=r.iso.replace(/-/g,'')+'T'+('0'+Math.floor(m/60)).slice(-2)+('0'+m%60).slice(-2)+'00';
   $('#ok-cal').href='https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(r.servicio+' · '+D.nombre)+'&dates='+ini+'/'+fin+'&ctz=America/Argentina/Buenos_Aires';
   $('#ok-cancel').innerHTML=(r.cancelar?'Si no podés venir, avisanos con '+r.cancelar+' h de anticipación':'Si no podés venir, avisanos')+(D.wa?' por <a href="https://wa.me/'+D.wa+'" style="color:var(--acc);font-weight:600">WhatsApp</a>.':'.');
-  $('#listo h2').textContent=r.cambio?'¡Turno cambiado!':'¡Turno confirmado!';
+  $('#listo h2').textContent=r.cambio?'¡Turno cambiado!':/seña/i.test(r.estado||'')?'¡Turno reservado!':'¡Turno confirmado!';
   $('#ok-link').innerHTML=r.link?'<div class="nota" style="margin:0 0 4px">Guardá este link para cancelar o cambiar tu turno:</div><div class="linkbox"><input readonly value="'+esc(r.link)+'" id="ok-l"><button id="ok-copiar">Copiar</button></div>':'';
   if(r.link){$('#ok-copiar').onclick=function(){var i=$('#ok-l');i.select();try{navigator.clipboard.writeText(i.value)}catch(e){document.execCommand('copy')}this.textContent='Copiado'};
    $('#ok-cal').href+='&details='+encodeURIComponent('Para cancelar o cambiar: '+r.link);
@@ -508,9 +508,10 @@ function pintarMi(){var m=D.mi,c=$('#mi-c'),h;if(!m)return;
  if(m.error){c.innerHTML='<div class="vacio">'+esc(m.error)+'</div>'+(D.wa?'<a class="btn" href="https://wa.me/'+D.wa+'" target="_blank" rel="noopener">Escribir por WhatsApp</a>':'');return}
  h='<div class="resumen"><div><span>Servicio</span><b>'+esc(m.servicio)+'</b></div><div><span>Cuándo</span><b>'+esc(m.fecha)+' · '+m.hora+'</b></div><div><span>Con</span><b>'+esc(m.prof)+'</b></div><div><span>A nombre de</span><b>'+esc(m.nombre)+'</b></div></div>';
  if(/cancel/i.test(m.estado))h+='<div class="nota">Este turno está cancelado.</div><a class="btn" href="#turno">'+D.txt.otro+'</a>';
- else if(m.pasado||!/^confirmado$/i.test(m.estado))h+='<div class="nota">Este turno ya pasó.</div><a class="btn" href="#turno">'+D.txt.otro+'</a>';
+ else if(m.pasado||/lleg|no vino/i.test(m.estado))h+='<div class="nota">Este turno ya pasó.</div><a class="btn" href="#turno">'+D.txt.otro+'</a>';
+ else if(!/^(confirmado|seña pendiente)$/i.test(m.estado))h+='<div class="nota">Para cambios en este turno escribinos por WhatsApp.</div>'+(D.wa?'<a class="btn" href="https://wa.me/'+D.wa+'" target="_blank" rel="noopener">Escribir por WhatsApp</a>':'');
  else if(!m.puede)h+='<div class="nota">Faltan menos de '+m.limite+' h para tu turno, así que los cambios se hacen por WhatsApp.</div>'+(D.wa?'<a class="btn" href="https://wa.me/'+D.wa+'?text='+encodeURIComponent('Hola, necesito cambiar mi turno del '+m.fecha+' a las '+m.hora+'.')+'" target="_blank" rel="noopener">Escribir por WhatsApp</a>':'');
- else h+='<button class="btn" id="mi-cambiar">Cambiar día u horario</button><div style="height:10px"></div><button class="btn sec" id="mi-cancelar">Cancelar turno</button><div class="err" id="mi-err"></div>';
+ else h+=(/seña/i.test(m.estado)?'<div class="nota">Tu turno está reservado hasta que el local reciba la seña.</div>':'')+'<button class="btn" id="mi-cambiar">Cambiar día u horario</button><div style="height:10px"></div><button class="btn sec" id="mi-cancelar">Cancelar turno</button><div class="err" id="mi-err"></div>';
  c.innerHTML=h;
  var bc=$('#mi-cambiar');if(bc)bc.onclick=function(){var s=D.servicios.filter(function(x){return x.nombre===m.servicio})[0];E={inicio:false,serv:s||null,prof:s?(s.profes.indexOf(m.prof)>=0?m.prof:''):null,dias:null,dia:null,hora:null,cambio:m};location.hash='#turno';if(s)cargar()};
  var bx=$('#mi-cancelar');if(bx)bx.onclick=function(){var b=this;if(!b.dataset.seguro){b.dataset.seguro=1;b.textContent='Sí, cancelar el turno';b.style.borderColor='var(--bad)';b.style.color='var(--bad)';return}
@@ -1489,7 +1490,7 @@ function tuMiTurno_(ss, D, q) {
   const iso = tuIsoDe_(r.Fecha), hora = tuHora_(Math.max(tuMin_(r.Hora), 0)), lim = (tuNum_(D.cfg.turno_cancelar_horas) || 0) * 60, falta = tuMinutosHasta_(iso, hora);
   const estado = String(r.Estado || 'Confirmado');
   return { t: r.ID, c: tuCodigo_(r.ID), fecha: tuEtiqueta_(iso), iso, hora, servicio: r.Servicio || '', prof: r.Profesional || '', nombre: r.Nombre || '', estado,
-    pasado: falta <= 0, puede: /^confirmado$/i.test(estado) && falta > lim, limite: lim / 60 };
+    pasado: falta <= 0, puede: /^(confirmado|seña pendiente)$/i.test(estado) && falta > lim, limite: lim / 60 }; // con seña pendiente también puede cancelar o cambiar (17/12)
 }
 
 // ── Lista de espera ──
