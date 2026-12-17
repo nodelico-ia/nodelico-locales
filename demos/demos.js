@@ -5,7 +5,7 @@
 
   var D = {
     pagina: {
-      local: 'Estudio Bruma', rubro: 'Peluquería · Palermo', color: '#7A4E5E', letra: 'B',
+      local: 'Tijera Zurda', rubro: 'Peluquería · Palermo', color: '#7A4E5E', letra: 'T',
       plan: 'Plan Página · por mes',
       resumen: 'La página del local con turnos online y un panel en el celular del dueño. No tiene bot: el cliente se atiende solo desde la página.',
       items: [
@@ -42,7 +42,7 @@
     },
 
     n1: {
-      local: 'Pizzería Ficticia', rubro: 'Pizzería y delivery · Villa Crespo', color: '#B3261E', letra: 'P',
+      local: 'Pizzería Atilio', rubro: 'Pizzería y delivery · Villa Crespo', color: '#B3261E', letra: 'P',
       plan: 'Nivel 1 · Recepcionista IA · por mes',
       resumen: 'Un bot que contesta el WhatsApp del local las 24 horas, como lo haría una persona del mostrador.',
       base: 'Todo lo del Plan Página, más:',
@@ -65,7 +65,7 @@
         frase: 'Cada mensaje que contestás tarde es un pedido que se va a la pizzería de al lado.'
       },
       vistas: [
-        { id: 'pedido', n: 'Pedido por WhatsApp', tipo: 'chat', titulo: 'Pizzería Ficticia', sub: 'en línea', nota: 'Ejemplo armado con el bot real. En el WhatsApp de verdad contesta con pausas de persona, entre 15 y 40 segundos.', guion: [
+        { id: 'pedido', n: 'Pedido por WhatsApp', tipo: 'chat', titulo: 'Pizzería Atilio', sub: 'en línea', nota: 'Ejemplo armado con el bot real. En el WhatsApp de verdad contesta con pausas de persona, entre 15 y 40 segundos.', guion: [
           { s: 'Sábado' },
           { c: 'hola! siguen abiertos? llegan a villa crespo?', h: '23:12' },
           { b: 'Hola! Sí, la cocina está abierta hasta las 00:30. A Villa Crespo llegamos, el envío sale $1.800', h: '23:12' },
@@ -75,7 +75,7 @@
           { b: 'Listo Lucía, ya está anotado. Sale en unos 40 minutos, te aviso cuando va en camino', h: '23:14' },
           { sys: 'Pedido nuevo en el panel · Delivery · $25.100' }
         ] },
-        { id: 'reclamo', n: 'Reclamo derivado', tipo: 'chat', titulo: 'Pizzería Ficticia', sub: 'en línea', nota: 'Las palabras que activan el aviso (reclamo, devolución, hablar con alguien) las elige el dueño en su planilla.', guion: [
+        { id: 'reclamo', n: 'Reclamo derivado', tipo: 'chat', titulo: 'Pizzería Atilio', sub: 'en línea', nota: 'Las palabras que activan el aviso (reclamo, devolución, hablar con alguien) las elige el dueño en su planilla.', guion: [
           { s: 'Domingo' },
           { c: 'el pedido de ayer llegó frío y una hora tarde. no está bien', h: '12:40' },
           { b: 'Uh, perdoná Martín. Ya le paso tu mensaje a Javier, el encargado, que te escribe en un rato', h: '12:40' },
@@ -88,7 +88,7 @@
     },
 
     n2: {
-      local: 'Barbería Fierro', rubro: 'Barbería · Almagro', color: '#8A6A3B', letra: 'F',
+      local: 'Gualtieri Barber Club', rubro: 'Barbería · Almagro', color: '#8A6A3B', letra: 'G',
       plan: 'Nivel 2 · Agendador y CRM · por mes',
       resumen: 'El bot ya no solo contesta: también escribe primero para recordar el turno, y el local conoce a cada cliente.',
       base: 'Todo lo del Nivel 1, más:',
@@ -110,7 +110,7 @@
         frase: 'Si el recordatorio te salva dos ausencias por semana, el plan se paga solo.'
       },
       vistas: [
-        { id: 'chat', n: 'Turno y recordatorio', tipo: 'chat', titulo: 'Barbería Fierro', sub: 'en línea', nota: 'El recordatorio sale solo el día anterior, a la hora del turno.', guion: [
+        { id: 'chat', n: 'Turno y recordatorio', tipo: 'chat', titulo: 'Gualtieri Barber Club', sub: 'en línea', nota: 'El recordatorio sale solo el día anterior, a la hora del turno.', guion: [
           { s: 'Jueves 4/12' },
           { c: 'buenas, tenés para corte y barba el sábado?', h: '19:05' },
           { b: 'Hola! El sábado tengo con Tincho a las 10:30 o a las 12, y con Leo a las 11:15. Corte y barba sale $21.000', h: '19:05' },
@@ -133,7 +133,7 @@
     },
 
     n3: {
-      local: 'Salvia Estética', rubro: 'Estética y depilación · Belgrano', color: '#6E8B74', letra: 'S',
+      local: 'Ofelia Estética', rubro: 'Estética y depilación · Belgrano', color: '#6E8B74', letra: 'O',
       plan: 'Nivel 3 · Reactivador · por mes',
       resumen: 'El bot va a buscar las ventas que se estaban perdiendo: a quien preguntó y no reservó, y a quien dejó de venir.',
       base: 'Todo lo del Nivel 2, más:',
@@ -155,7 +155,7 @@
         frase: 'Es más barato que vuelva una clienta que ya tenés que conseguir una nueva.'
       },
       vistas: [
-        { id: 'seguimiento', n: 'Seguimiento 48 h', tipo: 'chat', titulo: 'Salvia Estética', sub: 'en línea', nota: 'Si la clienta reserva antes de las 48 h, no se le escribe. Fuera de las 24 h de la última charla, WhatsApp pide usar un mensaje aprobado por Meta.', guion: [
+        { id: 'seguimiento', n: 'Seguimiento 48 h', tipo: 'chat', titulo: 'Ofelia Estética', sub: 'en línea', nota: 'Si la clienta reserva antes de las 48 h, no se le escribe. Fuera de las 24 h de la última charla, WhatsApp pide usar un mensaje aprobado por Meta.', guion: [
           { s: 'Miércoles 3/12' },
           { c: 'hola! cuánto sale depilación láser piernas completas?', h: '18:22' },
           { b: 'Hola! Piernas completas sale $38.000 la sesión. Con el pack de 6 queda en $34.000 cada una. Lo hace Caro, de martes a sábado', h: '18:23' },
@@ -166,7 +166,7 @@
           { b: 'Hecho, te anoté el sábado 6/12 a las 11 con Caro', h: '18:40' },
           { sys: 'Volvió por seguimiento · $38.000' }
         ] },
-        { id: 'vuelve', n: 'Clienta que no vuelve', tipo: 'chat', titulo: 'Salvia Estética', sub: 'en línea', nota: 'Los días los define cada servicio en la planilla: una limpieza facial cada 30 días, uñas cada 21.', guion: [
+        { id: 'vuelve', n: 'Clienta que no vuelve', tipo: 'chat', titulo: 'Ofelia Estética', sub: 'en línea', nota: 'Los días los define cada servicio en la planilla: una limpieza facial cada 30 días, uñas cada 21.', guion: [
           { s: 'Su última limpieza facial fue hace 35 días', fuerte: 1 },
           { b: 'Hola Ana! Ya pasó un mes de tu limpieza facial con Sofi. Si querés repetirla, esta semana hay lugar el jueves a las 16 o el viernes a las 10:30\n\nSi no querés más recordatorios, respondé BAJA', h: '11:00', auto: 'Invitación a volver' },
           { c: 'jueves 16 me viene genial', h: '11:24' },
@@ -184,7 +184,7 @@
     },
 
     salon: {
-      local: 'Cantina La Esquina', rubro: 'Restaurante con salón · San Telmo', color: '#C8553D', letra: 'C',
+      local: 'Cantina Pirovano', rubro: 'Restaurante con salón · San Telmo', color: '#C8553D', letra: 'P',
       plan: 'Agregado · Gestión del salón · por mes',
       resumen: 'Para restaurantes con mesas y personal. Ordena lo de adentro: pedidos desde la mesa, cocina, caja y costos.',
       base: 'Se suma a cualquier plan:',
@@ -225,7 +225,7 @@
     },
 
     inmo: {
-      local: 'Inmobiliaria Ficticia', rubro: 'Inmobiliaria · Belgrano y Núñez', color: '#1F5C4D', letra: 'I',
+      local: 'Larrañaga Propiedades', rubro: 'Inmobiliaria · Belgrano y Núñez', color: '#1F5C4D', letra: 'L',
       plan: 'Rubro inmobiliarias · Inmobiliaria completa · por mes',
       resumen: 'Atiende las consultas de venta y alquiler por WhatsApp, califica al interesado y agenda la visita. Además administra los alquileres: cobros, ajustes, servicios, reclamos y actas.',
       base: 'En un solo sistema:',
@@ -253,7 +253,7 @@
       },
       vistas: [
         { id: 'pagina', n: 'Página de la inmobiliaria', tipo: 'iframe', src: 'index.html?l=inmobiliaria-ficticia', nota: 'Es la página real de la demo. Filtrá por venta o alquiler y abrí una ficha.' },
-        { id: 'alquiler', n: 'Consulta de alquiler', tipo: 'chat', titulo: 'Inmobiliaria Ficticia', sub: 'en línea', nota: 'Ejemplo armado con los datos reales de la demo. En el WhatsApp de verdad contesta con pausas de persona.', guion: [
+        { id: 'alquiler', n: 'Consulta de alquiler', tipo: 'chat', titulo: 'Larrañaga Propiedades', sub: 'en línea', nota: 'Ejemplo armado con los datos reales de la demo. En el WhatsApp de verdad contesta con pausas de persona.', guion: [
           { s: 'Domingo' },
           { c: 'Hola! vi en zonaprop el 2 ambientes de belgrano, sigue disponible?', h: '22:47' },
           { b: 'Hola! Sí, sigue disponible. Es un 2 ambientes contrafrente de 50 m² con balcón aterrazado, a 3 cuadras de Cabildo. Alquiler $620.000 + $90.000 de expensas. Las fotos: inmobiliaria-ficticia.nodelico.com/#p=P04\nPara coordinar la visita contame: qué garantía tenés (propietaria o seguro de caución), si tenés ingresos demostrables, cuántos van a vivir, si tenés mascotas y para cuándo te querés mudar', h: '22:47' },
@@ -263,7 +263,7 @@
           { b: 'Listo Valentina, te anoté el martes a las 11 con Martín. La dirección exacta te la paso por acá el lunes. Si no podés venir, avisame', h: '22:51' },
           { sys: 'Interesada nueva en el panel · Zonaprop · Calificada · Visita agendada' }
         ] },
-        { id: 'venta', n: 'Consulta de venta y opinión', tipo: 'chat', titulo: 'Inmobiliaria Ficticia', sub: 'en línea', nota: 'El pedido de opinión se manda con un toque desde el panel. Lo que contesta va al informe del dueño.', guion: [
+        { id: 'venta', n: 'Consulta de venta y opinión', tipo: 'chat', titulo: 'Larrañaga Propiedades', sub: 'en línea', nota: 'El pedido de opinión se manda con un toque desde el panel. Lo que contesta va al informe del dueño.', guion: [
           { s: 'Jueves' },
           { c: 'buenas, me interesa el semipiso de núñez. es apto crédito?', h: '11:40' },
           { b: 'Hola! Sí, es apto crédito. Son 118 m² con 3 dormitorios (uno en suite), cochera fija y vista al río. U$S 289.000. Fotos: inmobiliaria-ficticia.nodelico.com/#p=P08\nCómo pensás pagarlo, contado o con crédito hipotecario? Necesitás vender otra propiedad antes?', h: '11:41' },
@@ -275,19 +275,19 @@
           { b: 'Hola Martín, gracias por venir a ver el semipiso de Núñez. Nos contás en un minuto qué te pareció? inmobiliaria-ficticia.nodelico.com/#opinion', h: '10:05', auto: 'Enviado desde el panel' },
           { sys: 'Martín puso 4 de 5 · "Me interesa, tengo dudas" · queda en el informe al dueño' }
         ] },
-        { id: 'inquilino', n: 'Inquilino y cobros', tipo: 'chat', titulo: 'Inmobiliaria Ficticia', sub: 'en línea', nota: 'El recordatorio sale con un toque desde Cobros. El inquilino entra a su portal con el link, sin usuario ni contraseña.', guion: [
+        { id: 'inquilino', n: 'Inquilino y cobros', tipo: 'chat', titulo: 'Larrañaga Propiedades', sub: 'en línea', nota: 'El recordatorio sale con un toque desde Cobros. El inquilino entra a su portal con el link, sin usuario ni contraseña.', guion: [
           { s: 'Día 12' },
           { b: 'Hola Tomás, te recuerdo el alquiler de diciembre de Av. Inventada 900 7° A: $550.000 (vencía el 10, lleva recargo de 0,5% por día). Podés pagar y avisar desde tu portal: inmobiliaria-ficticia.nodelico.com/#inquilino', h: '10:00', auto: 'Enviado desde Cobros' },
           { sys: 'Tomás toca "Ya pagué" en el portal → el cobro queda Informado y la inmobiliaria emite el recibo R-00012' },
           { sys: 'Desde el mismo portal carga un reclamo: "Salta la térmica cuando uso el horno" → aparece en Reclamos' },
           { s: 'Mientras tanto, en el panel', fuerte: 1 },
-          { aviso: 1, t: 'Contrato por terminar', q: 'Av. Inventada 900 7° A termina el mes que viene', quien: 'Tomás Ejemplo · dueño Jorge Ficticio', txt: 'También sale un mail a los 90 y a los 30 días. Desde acá le preguntás a cada uno si renueva.', bot: ['Avisar al dueño', 'Avisar al inquilino'] }
+          { aviso: 1, t: 'Contrato por terminar', q: 'Av. Inventada 900 7° A termina el mes que viene', quien: 'Tomás Ejemplo · dueño Jorge Medina', txt: 'También sale un mail a los 90 y a los 30 días. Desde acá le preguntás a cada uno si renueva.', bot: ['Avisar al dueño', 'Avisar al inquilino'] }
         ] }
       ]
     },
 
     web: {
-      local: 'Casa Ombú', rubro: 'Restaurante de autor · Chacarita', color: '#3F5A3A', letra: 'O',
+      local: 'Almacén Bertoldi', rubro: 'Restaurante de autor · Chacarita', color: '#3F5A3A', letra: 'B',
       plan: 'Agregado · Web a medida · pago único',
       resumen: 'Una web con la marca del local y su propio dominio, conectada a sus reservas y al bot. Se paga una vez; después lleva mantenimiento.',
       base: 'Se suma a cualquier plan:',
@@ -302,7 +302,7 @@
         quien: 'Locales con una marca cuidada que quieren aparecer en Google con su propio nombre, o que hoy pagan una web en Wix o WordPress.',
         dif: 'Todos los planes ya traen una página (nombre.nodelico.com) con diseño de Nodelico. La web a medida es la marca del local, en su dominio y con las secciones que quiera.',
         mostrar: [
-          { t: 'Casa Ombú en el celular: así se ve una web a medida.', v: 'cel' },
+          { t: 'Almacén Bertoldi en el celular: así se ve una web a medida.', v: 'cel' },
           { t: 'La misma web en la computadora.', v: 'pc' },
           { t: 'Comparala con la página que ya viene en cualquier plan.', v: 'comparar' }
         ],
@@ -436,7 +436,7 @@
       ['Paula F.', 'Masaje descontracturante · hace 33 días', 'Mensaje enviado', 'env']
     ];
     function fila(r) { return '<div class="fila"><div><b>' + esc(r[0]) + '</b></div><div><small>' + esc(r[1]) + '</small></div><span class="est ' + r[3] + '">' + esc(r[2]) + '</span></div>'; }
-    l.innerHTML = '<div class="lista"><div class="lista-top"><div><b>Reactivador</b><small>Salvia Estética · viernes 5/12</small></div><small>Datos de ejemplo</small></div>' +
+    l.innerHTML = '<div class="lista"><div class="lista-top"><div><b>Reactivador</b><small>Ofelia Estética · viernes 5/12</small></div><small>Datos de ejemplo</small></div>' +
       '<div class="kpis"><div class="kpi"><small>Escritos este mes</small><b>38</b></div><div class="kpi"><small>Volvieron</small><b>11</b></div><div class="kpi"><small>Facturado por ellos</small><b>$352.000</b></div><div class="kpi"><small>Bajas</small><b>2</b></div></div>' +
       '<h4>Preguntaron y no reservaron <small>· seguimiento a las 48 h</small></h4>' + filas1.map(fila).join('') +
       '<h4>No vuelven hace tiempo <small>· según cada servicio</small></h4>' + filas2.map(fila).join('') +
