@@ -462,8 +462,8 @@
     ],
     "pelu": {
       "tab": "Peluquería",
-      "contacto": "Estudio Bruma",
-      "inicial": "B",
+      "contacto": "Tijera Zurda",
+      "inicial": "T",
       "hora": "23:47",
       "msjs": [
         [
@@ -538,8 +538,8 @@
     },
     "taller": {
       "tab": "Taller",
-      "contacto": "Taller Ficticio Hugo",
-      "inicial": "T",
+      "contacto": "Taller Benedetti",
+      "inicial": "B",
       "hora": "07:52",
       "msjs": [
         [
@@ -619,8 +619,8 @@
     },
     "resto": {
       "tab": "Restaurante",
-      "contacto": "Bodegón Ficticio",
-      "inicial": "F",
+      "contacto": "Cantina Pirovano",
+      "inicial": "P",
       "hora": "21:14",
       "msjs": [
         [
@@ -698,8 +698,8 @@
     },
     "cancha": {
       "tab": "Canchas",
-      "contacto": "Complejo Ficticio",
-      "inicial": "C",
+      "contacto": "Canchas Lo de Pato",
+      "inicial": "P",
       "hora": "18:03",
       "msjs": [
         [
@@ -772,8 +772,8 @@
     },
     "estetica": {
       "tab": "Estética",
-      "contacto": "Salvia Estética",
-      "inicial": "S",
+      "contacto": "Ofelia Estética",
+      "inicial": "O",
       "hora": "22:31",
       "msjs": [
         [
@@ -838,8 +838,8 @@
     },
     "lavadero": {
       "tab": "Lavadero",
-      "contacto": "Lavadero Ficticio",
-      "inicial": "L",
+      "contacto": "Brillo Gutiérrez Detailing",
+      "inicial": "B",
       "hora": "08:41",
       "msjs": [
         [
@@ -913,7 +913,7 @@
     },
     "alquiler": {
       "tab": "Alquileres",
-      "contacto": "Administración Ficticia",
+      "contacto": "Administración Arrieta & Hijos",
       "inicial": "A",
       "hora": "09:12",
       "msjs": [
@@ -952,7 +952,7 @@
       ],
       "fila": [
         "05/12",
-        "Av. Ficticia 1234 3° B",
+        "Av. Olazábal 2140 3° B",
         "Plomería",
         "Urgente",
         "En curso"
@@ -1260,8 +1260,8 @@
       "h1_2": "mientras estás con una clienta.",
       "bajada": "Nodelico contesta los mensajes de tu centro, da turnos con la profesional que corresponde y le recuerda a cada clienta su turno. Vos seguís con lo tuyo.",
       "chat": "estetica",
-      "demo_l": "salvia-estetica",
-      "demo_n": "Salvia Estética",
+      "demo_l": "ofelia-estetica",
+      "demo_n": "Ofelia Estética",
       "demo_plan": "n3",
       "otras": [],
       "ben_t": "Lo que cambia en tu centro",
@@ -1336,13 +1336,13 @@
       "h1_2": "sin vivir pegado al celular.",
       "bajada": "Nodelico contesta tu WhatsApp, da turnos por profesional y servicio y le recuerda el turno a cada cliente. Vos cortás tranquilo.",
       "chat": "pelu",
-      "demo_l": "estudio-bruma",
-      "demo_n": "Estudio Bruma",
+      "demo_l": "tijera-zurda",
+      "demo_n": "Tijera Zurda",
       "demo_plan": "pagina",
       "otras": [
         [
-          "barberia-fierro",
-          "Barbería Fierro"
+          "gualtieri-barber",
+          "Gualtieri Barber Club"
         ]
       ],
       "ben_t": "Lo que cambia en tu peluquería",
@@ -1377,7 +1377,7 @@
       "faq": [
         [
           "Sirve para barberías?",
-          "Sí. Tiene diseño propio para barberías y el turno se saca en tres toques. Mirá la demo de Barbería Fierro."
+          "Sí. Tiene diseño propio para barberías y el turno se saca en tres toques. Mirá la demo de Gualtieri Barber Club."
         ],
         [
           "Mis peluqueros pueden ver su agenda?",
@@ -1417,8 +1417,8 @@
       "h1_2": "sin atender el teléfono a las 23.",
       "bajada": "Nodelico contesta las consultas, muestra los horarios libres de cada cancha y toma la reserva con seña. Vos te ocupás del complejo.",
       "chat": "cancha",
-      "demo_l": "complejo-ficticio",
-      "demo_n": "Complejo Ficticio",
+      "demo_l": "lo-de-pato",
+      "demo_n": "Canchas Lo de Pato",
       "demo_plan": "n2",
       "otras": [],
       "ben_t": "Lo que cambia en tu complejo",
@@ -1493,17 +1493,17 @@
       "h1_2": "aunque el salón esté lleno.",
       "bajada": "Nodelico contesta tu WhatsApp e Instagram, toma pedidos para retirar o delivery y reserva mesas. Tu carta online se actualiza desde el panel, sin imprimir nada.",
       "chat": "resto",
-      "demo_l": "la-esquina",
-      "demo_n": "Cantina La Esquina",
+      "demo_l": "cantina-pirovano",
+      "demo_n": "Cantina Pirovano",
       "demo_plan": "salon",
       "otras": [
         [
-          "cafe-ficticio",
-          "Café Ficticio"
+          "cafe-mansilla",
+          "Café Mansilla"
         ],
         [
-          "pizzeria-ficticia",
-          "Pizzería Ficticia"
+          "pizzeria-atilio",
+          "Pizzería Atilio"
         ]
       ],
       "ben_t": "Lo que cambia en tu local",
@@ -1596,8 +1596,8 @@
       "h1_2": "y salen con aviso por WhatsApp.",
       "bajada": "Nodelico contesta cuánto sale según el vehículo, da turno en el box libre y anota la patente. Cuando el auto está listo, le avisás al cliente con un toque.",
       "chat": "lavadero",
-      "demo_l": "lavadero-ficticio",
-      "demo_n": "Lavadero Ficticio",
+      "demo_l": "brillo-gutierrez",
+      "demo_n": "Brillo Gutiérrez Detailing",
       "demo_plan": "n2",
       "otras": [],
       "ben_t": "Lo que cambia en tu lavadero",
@@ -1672,8 +1672,8 @@
       "h1_2": "sin perseguir a nadie por WhatsApp.",
       "bajada": "Cada mes ves quién pagó y quién no, mandás el recordatorio con un toque y el recibo sale solo. Los inquilinos hacen sus reclamos desde su portal y al propietario le llega la liquidación armada.",
       "chat": "alquiler",
-      "demo_l": "alquileres-ficticia",
-      "demo_n": "Administración Ficticia",
+      "demo_l": "arrieta-hijos",
+      "demo_n": "Administración Arrieta & Hijos",
       "demo_plan": "aq2",
       "otras": [],
       "ben_t": "Lo que cambia en tu administración",

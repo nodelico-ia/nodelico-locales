@@ -1,4 +1,4 @@
-/* Casa Ombú · web de muestra (Nodelico)
+/* Almacén Bertoldi · web de muestra (Nodelico)
    En una web real estos datos salen de la planilla del local (pestañas Menú, Horarios y Reservas).
    Acá están fijos y todo es ficticio: la reserva no se guarda en ningún lado. */
 (function () {
@@ -191,7 +191,7 @@
     function burbuja(t, clase) { var p = document.createElement('p'); p.className = 'burbuja ' + (clase || ''); p.textContent = t; cuerpo.appendChild(p); cuerpo.scrollTop = cuerpo.scrollHeight; return p; }
     function abrir(si) {
       caja.hidden = !si; boton.setAttribute('aria-expanded', si ? 'true' : 'false');
-      if (si && !iniciado) { iniciado = true; burbuja('Hola, soy de Casa Ombú. En qué te ayudo?'); }
+      if (si && !iniciado) { iniciado = true; burbuja('Hola, soy de Almacén Bertoldi. En qué te ayudo?'); }
     }
     boton.addEventListener('click', function () { abrir(caja.hidden); });
     $('chat-cerrar').addEventListener('click', function () { abrir(false); });
@@ -200,7 +200,7 @@
       b.addEventListener('click', function () {
         burbuja(q.replace('¿', '').toLowerCase(), 'yo');
         var e = burbuja('escribiendo…', 'escribiendo');
-        setTimeout(function () { e.remove(); burbuja(GUION[q]); if (q === 'Quiero ver la carta') burbuja('Carta Casa Ombú.pdf · 2 páginas', 'archivo'); }, 1100);
+        setTimeout(function () { e.remove(); burbuja(GUION[q]); if (q === 'Quiero ver la carta') burbuja('Carta Almacén Bertoldi.pdf · 2 páginas', 'archivo'); }, 1100);
       });
       op.appendChild(b);
     });

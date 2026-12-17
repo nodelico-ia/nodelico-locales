@@ -1,3 +1,12 @@
+// Demos que cambiaron de nombre (17/12/2026): los links viejos siguen andando y pasan al nuevo.
+window.NL_RENOMBRADOS = {"la-esquina":"cantina-pirovano","estudio-bruma":"tijera-zurda","barberia-fierro":"gualtieri-barber","salvia-estetica":"ofelia-estetica","estudio-lumbre":"espacio-ventolera","cafe-ficticio":"cafe-mansilla","heladeria-ficticia":"nonna-pina","pizzeria-ficticia":"pizzeria-atilio","complejo-ficticio":"lo-de-pato","vinoteca-ficticia":"la-damajuana","lavadero-ficticio":"brillo-gutierrez","alquileres-ficticia":"arrieta-hijos","inmobiliaria-ficticia":"larranaga-propiedades","burger-ficticia":"smash-morocho"};
+window.nlRenombrar = function (p) {
+  var h = location.hostname.match(/^([a-z0-9-]+)\.nodelico\.com$/), n = h && window.NL_RENOMBRADOS[h[1]];
+  if (n) { p.delete('l'); var q = p.toString(); location.replace('https://' + n + '.nodelico.com' + location.pathname + (q ? '?' + q : '') + location.hash); return true; }
+  var l = p.get('l'), m = l && window.NL_RENOMBRADOS[l];
+  if (m) { p.set('l', m); try { history.replaceState(null, '', location.pathname + '?' + p.toString() + location.hash); } catch (e) {} }
+  return false;
+};
 // Trae la página del local y la muestra.
 // Rápido: las páginas públicas (carta, turnos) salen de la copia en Cloudflare (/_n/pagina), que se actualiza sola.
 // Si esa copia no responde, se pide directo a Apps Script como antes.
