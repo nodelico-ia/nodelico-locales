@@ -293,7 +293,7 @@
       base: 'Se suma a cualquier plan:',
       items: [
         { t: 'Diseño propio con la marca del local', nuevo: 1 },
-        { t: 'Dominio propio (casaombu.com.ar), a nombre del local', nuevo: 1 },
+        { t: 'Dominio propio (almacenbertoldi.com.ar), a nombre del local', nuevo: 1 },
         { t: 'Conectada a la carta, las reservas y el bot', nuevo: 1 },
         { t: 'Correo con su dominio (reservas@...)', nuevo: 1 },
         { t: 'Mantenimiento por mes después de entregada; gratis con un plan con bot', nuevo: 1 }
@@ -310,7 +310,7 @@
       },
       vistas: [
         { id: 'cel', n: 'En el celular', tipo: 'iframe', src: 'muestras/almacen-bertoldi/', nota: 'Muestra en vivo. La reserva no guarda nada.' },
-        { id: 'pc', n: 'En la computadora', tipo: 'alta', url: 'casaombu.com.ar', f: 'web-escritorio', nota: 'Se puede bajar con la rueda del mouse o el dedo.' },
+        { id: 'pc', n: 'En la computadora', tipo: 'alta', url: 'almacenbertoldi.com.ar', f: 'web-escritorio', nota: 'Se puede bajar con la rueda del mouse o el dedo.' },
         { id: 'comparar', n: 'Página incluida, para comparar', tipo: 'iframe', src: 'index.html?l=cantina-pirovano', nota: 'Esta es la página que trae cualquier plan, con el diseño de Nodelico.' }
       ]
     }
