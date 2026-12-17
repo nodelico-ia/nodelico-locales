@@ -18,6 +18,49 @@ window.nlRenombrar = function (p) {
   var BORDE = (/\.nodelico\.com$/.test(host) && host !== 'local.nodelico.com') ? '' : 'https://rapido.nodelico.com';
   window.NL_BORDE = BORDE;
 
+  // Cartelito "Guardando…" (17/12): cada cambio del panel (cobrar, marcar Llegó, cocina, caja…) tarda unos segundos en Apps Script.
+  // Si pasa más de medio segundo, abajo aparece "Guardando…" y al terminar "Guardado" (o "No se pudo guardar"),
+  // así nadie cree que no anduvo y toca dos veces. Solo para acciones del panel que cambian algo; las lecturas no lo muestran.
+  var NL_ESCRIBE = /guardar|nuev|estado|cobr|venta|abrir|cerrar|cierre|borrar|bloquear|agregar|crear|anular|pago|pagar|cancelar|hacer|foto|stock|producto|reabrir|baja|avisado|activar|ingreso|etapa|patente|precio|ajuste|generar|liquidacion|reclamo|gasto|anotar|cuota|pack|tarifa|suspender|importar|enviar|quitar|iniciar|parte$|prop$|clase$|especial$|reglas|profe$|sena|promo$|estilo|desconectar|point|lv_precios|comprobante|contrato/;
+  var guardando = 0, gTimer = null, gOcultar = null;
+  function gCartel(txt, color) {
+    var d = document.getElementById('nl-guardando');
+    if (!d) {
+      if (!document.body) return;
+      d = document.createElement('div'); d.id = 'nl-guardando'; d.setAttribute('role', 'status'); d.setAttribute('aria-live', 'polite');
+      d.setAttribute('style', 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));z-index:70;padding:10px 16px;border-radius:99px;color:#fff;font:600 14px/1 system-ui,-apple-system,sans-serif;box-shadow:0 10px 28px -10px rgba(0,0,0,.5);pointer-events:none;transition:opacity .2s');
+      document.body.appendChild(d);
+    }
+    d.textContent = txt; d.style.background = color || '#202327'; d.style.opacity = txt ? '1' : '0';
+  }
+  // Panel de turnos, clases, alquileres, etc.: el nombre de la acción dice si cambia algo.
+  // Restaurantes (salon_*): la misma acción lee o guarda según el "op" que lleva.
+  function nlEscribe(acc, b) {
+    if (/^panel_/.test(acc)) return NL_ESCRIBE.test(acc.slice(6));
+    if (!/^salon_/.test(acc) || !b) return false;
+    if (b.op) return !/^(ver|maestro)$/.test(String(b.op));
+    return b.estado !== undefined || /^salon_(pedido|reserva|pago|plato|stock|foto|reparto)$/.test(acc);
+  }
+  function nlGuardando(acc, pr, body) {
+    if (!nlEscribe(acc, body)) return pr;
+    guardando++; clearTimeout(gOcultar);
+    if (!gTimer) gTimer = setTimeout(function () { gTimer = null; if (guardando > 0) gCartel('Guardando…'); }, 500);
+    var fin = function (ok) {
+      guardando = Math.max(0, guardando - 1); if (guardando) return;
+      clearTimeout(gTimer); gTimer = null;
+      var d = document.getElementById('nl-guardando');
+      if (ok === null) { gCartel(''); return; } // el panel ya muestra su propio error
+      if (!ok) gCartel('No se pudo guardar. Revisá la conexión y probá de nuevo.', '#B3261E');
+      else if (d && d.style.opacity === '1') gCartel('Guardado ✓', '#1E7A46'); else return;
+      gOcultar = setTimeout(function () { gCartel(''); }, ok ? 1200 : 3500);
+    };
+    pr.then(function (r) {
+      if (!r || !r.ok) return fin(false);
+      r.clone().text().then(function (t) { fin(/"ok"\s*:\s*false/.test(t) ? null : true); }).catch(function () { fin(true); });
+    }, function () { fin(false); });
+    return pr;
+  }
+
   // Lecturas del panel (agenda, clientes, números, alquileres) por Cloudflare (/_n/api): las contesta en menos de medio segundo
   // leyendo las planillas directo; si no puede, el mismo Worker se las pide a Apps Script. Si el Worker no responde, va directo como antes.
   // Va primero: los demás ganchos de fetch (datos guardados, aviso de cambios) quedan por encima y siguen viendo la URL de Apps Script.
@@ -32,11 +75,12 @@ window.nlRenombrar = function (p) {
     window.fetch = function (u, o) {
       var acc = '';
       if (o && o.method === 'POST' && typeof o.body === 'string' && String(u).indexOf('script.google.com/macros/') >= 0) try { acc = String(JSON.parse(o.body).accion || ''); } catch (e) {}
-      if (!LEC[acc]) return f0.apply(this, arguments);
+      var bo = null; if (acc) try { bo = JSON.parse(o.body); } catch (e) {}
+      if (!LEC[acc]) return nlGuardando(acc, f0.apply(this, arguments), bo);
       var self = this, args = arguments;
-      return f0(BORDE + '/_n/api', { method: 'POST', body: o.body, headers: { 'content-type': 'text/plain;charset=utf-8' } })
+      return nlGuardando(acc, f0(BORDE + '/_n/api', { method: 'POST', body: o.body, headers: { 'content-type': 'text/plain;charset=utf-8' } })
         .then(function (r) { if (!r.ok) throw new Error('borde ' + r.status); return r; })
-        .catch(function () { return f0.apply(self, args); });
+        .catch(function () { return f0.apply(self, args); }), bo);
     };
   })();
   var PUBLICOS = { l: 1, t: 1, a: 1 };

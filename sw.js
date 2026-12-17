@@ -2,8 +2,8 @@
 // 1) Avisos del panel (Web Push). Llegan aunque el panel esté cerrado. El texto viene cifrado desde el Worker de Cloudflare.
 // 2) Panel sin conexión: guarda panel.html y sus archivos (siempre se pide la versión nueva primero; si no hay internet,
 //    sale lo guardado). La pantalla y los datos del panel ya los guarda cargar.js en este equipo.
-var CAJA = 'nl-app-v1';
-var BASE = ['/panel.html', '/cargar.js?v=12', '/acceso.js?v=1', '/instalar.js?v=1', '/estilo.css', '/manifest.webmanifest', '/icono-panel-192.png', '/icono-panel-180.png'];
+var CAJA = 'nl-app-v2';
+var BASE = ['/panel.html', '/cargar.js?v=13', '/acceso.js?v=2', '/instalar.js?v=1', '/estilo.css', '/manifest.webmanifest', '/icono-panel-192.png', '/icono-panel-180.png'];
 self.addEventListener('install', function (e) {
   self.skipWaiting();
   e.waitUntil(caches.open(CAJA).then(function (c) { return Promise.all(BASE.map(function (u) { return c.add(u).catch(function () {}); })); }));
