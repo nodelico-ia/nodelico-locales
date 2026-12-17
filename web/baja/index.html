@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Baja de mails · Nodelico</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#FAFAF8">
+<link rel="icon" href="../marca/nodelico-icono.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600&family=Geist:wght@400;500&display=swap">
+<style>
+  :root { --tinta: #202327; --gris: #646A71; --linea: #E3E4DF; --tiza: #FAFAF8; --papel: #fff; --verde: #16A05A; --monte: #0F3B2C; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; background: var(--tiza); color: var(--tinta); font: 400 16px/1.55 Geist, system-ui, sans-serif; }
+  main { width: 100%; max-width: 440px; background: var(--papel); border: 1px solid var(--linea); border-radius: 18px; padding: 36px 32px; }
+  .marca { font: 600 15px/1 'Bricolage Grotesque', sans-serif; letter-spacing: -.01em; color: var(--monte); text-decoration: none; }
+  h1 { font: 600 26px/1.2 'Bricolage Grotesque', sans-serif; letter-spacing: -.02em; margin: 28px 0 10px; }
+  p { margin: 0 0 14px; color: var(--gris); }
+  button { margin-top: 10px; width: 100%; border: 0; border-radius: 12px; padding: 14px 18px; background: var(--tinta); color: #fff; font: 500 16px Geist, sans-serif; cursor: pointer; }
+  button:disabled { opacity: .6; cursor: default; }
+  .listo h1::before { content: ''; display: block; width: 36px; height: 36px; border-radius: 50%; margin-bottom: 16px; background: var(--verde) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/20px no-repeat; }
+  small { display: block; margin-top: 22px; color: var(--gris); font-size: 13px; }
+  a { color: var(--monte); }
+</style>
+</head>
+<body>
+<main id="caja">
+  <a class="marca" href="https://nodelico.com/">Nodelico</a>
+  <h1>¿Dejamos de escribirte?</h1>
+  <p>Tocá el botón y no te mandamos más mails. Es al instante y no tenés que hacer nada más.</p>
+  <button id="ok" type="button">Sí, no quiero recibir más mails</button>
+  <small>Tus datos se tratan según la Ley 25.326. Más info en <a href="https://nodelico.com/privacidad.html">privacidad</a> o escribinos a contacto@nodelico.com.</small>
+</main>
+<script>
+(function () {
+  var URL_API = 'https://script.google.com/macros/s/AKfycbx7qBAbwg5OuGm5tDULg-ppLI8558DyZEJayItlEAmviXvdeGHoxf6yCFvrkpmOX-AAfQ/exec';
+  var c = (new URLSearchParams(location.search).get('c') || '').replace(/[^A-Za-z0-9]/g, '');
+  var caja = document.getElementById('caja'), b = document.getElementById('ok');
+  function listo(titulo, texto) {
+    caja.className = 'listo';
+    caja.innerHTML = '<a class="marca" href="https://nodelico.com/">Nodelico</a><h1></h1><p></p><small>Si fue un error, respondé cualquier mail nuestro o escribinos a contacto@nodelico.com.</small>';
+    caja.querySelector('h1').textContent = titulo; caja.querySelector('p').textContent = texto;
+  }
+  if (c.length < 16) { b.disabled = true; b.textContent = 'El link está incompleto'; return; }
+  b.onclick = function () {
+    b.disabled = true; b.textContent = 'Un segundo…';
+    fetch(URL_API, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ accion: 'baja_mail', datos: { c: c } }) })
+      .then(function () { listo('Listo, no te escribimos más', 'Te sacamos de la lista. Perdón por la molestia y gracias por avisar.'); })
+      .catch(function () { b.disabled = false; b.textContent = 'No se pudo. Probá de nuevo'; });
+  };
+})();
+</script>
+</body>
+</html>

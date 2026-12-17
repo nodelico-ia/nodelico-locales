@@ -50,11 +50,11 @@ t('lista y resumen', () => {
   assert.strictEqual(o.locales.length, 4);
   assert.strictEqual(o.locales[0].slug, 'cerrado'); // más nuevo primero
   const p = o.locales.find(l => l.slug === 'pizzeria-real');
-  assert.strictEqual(p.abono, 205000); assert.strictEqual(p.bot_numero, 'real'); assert.strictEqual(p.bot, true);
+  assert.strictEqual(p.abono, 185000); assert.strictEqual(p.bot_numero, 'real'); assert.strictEqual(p.bot, true);
   assert.strictEqual(p.pagina, 'https://pizzeria-real.nodelico.com/'); assert.strictEqual(p.planilla, 'https://docs.google.com/spreadsheets/d/SSP/edit');
   assert.strictEqual(o.locales.find(l => l.slug === 'la-esquina').demo, true);
   assert.strictEqual(o.locales.find(l => l.slug === 'la-esquina').bot_numero, 'prueba');
-  assert.deepStrictEqual(o.resumen, { clientes: 3, activos: 2, pausados: 1, demos: 1, archivados: 0, sin_plan: 1, abono: 205000, bot_real: 1, invitaciones_sin_usar: 1, por_plan: { n2: 1 } });
+  assert.deepStrictEqual(o.resumen, { clientes: 3, activos: 2, pausados: 1, demos: 1, archivados: 0, sin_plan: 1, abono: 185000, bot_real: 1, invitaciones_sin_usar: 1, por_plan: { n2: 1 } });
   assert.ok(o.catalogo.planes.length >= 4);
 });
 t('detalle resto', () => {

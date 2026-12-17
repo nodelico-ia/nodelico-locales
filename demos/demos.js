@@ -185,9 +185,9 @@
 
     salon: {
       local: 'Cantina Pirovano', rubro: 'Restaurante con salón · San Telmo', color: '#C8553D', letra: 'P',
-      plan: 'Agregado · Gestión del salón · por mes',
-      resumen: 'Para restaurantes con mesas y personal. Ordena lo de adentro: pedidos desde la mesa, cocina, caja y costos.',
-      base: 'Se suma a cualquier plan:',
+      plan: 'Gestión del salón · incluida en la lista de gastronomía con mesas',
+      resumen: 'Para restaurantes con mesas y personal. Ordena lo de adentro: pedidos desde la mesa, cocina, caja y costos. Viene en todos los planes de gastronomía con salón (desde $ 75.000 por mes).',
+      base: 'Incluida en cualquier plan de gastronomía con salón:',
       items: [
         { t: 'Pedido desde la mesa con el QR, sin esperar al mozo', nuevo: 1 },
         { t: 'Pantalla de cocina con tiempos de cada pedido', nuevo: 1 },

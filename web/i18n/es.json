@@ -87,10 +87,10 @@
       "Baja fácil para quien no quiere más mensajes",
       "Resumen de cómo vienen tus números"
     ],
-    "extras_t": "Mismo plan para cada rubro, salvo alquileres",
-    "extras_d": "En restaurantes trae carta, pedidos y reservas. En peluquería, estética, canchas y clases trae turnos, ficha de cliente y galería.",
+    "extras_t": "Dos listas de precios",
+    "extras_d": "Restaurantes, bares y cafeterías con mesas tienen la Gestión del salón incluida. Para el resto de los rubros, y para rotiserías o deliverys sin mesas, va la lista sin salón. En peluquería, estética, canchas y clases el plan trae turnos, ficha de cliente y galería.",
     "por_mes": "por mes",
-    "sin_instalacion": "$0 de alta · sin permanencia",
+    "sin_instalacion": "$0 de alta · primer mes sin cargo",
     "n0_nivel": "Plan Página",
     "n0_t": "Página",
     "n0_d": "Tu local online, sin bot.",
@@ -107,11 +107,6 @@
     "carta_titulo": "A la carta",
     "agregados_t": "Agregados por mes",
     "agregados": [
-      [
-        "Gestión del salón",
-        "$ 45.000",
-        "Pedidos desde la mesa, pantalla de cocina, caja, costos por plato, stock y accesos para mozo y encargado."
-      ],
       [
         "Mantenimiento de la web a medida",
         "$ 65.000",
@@ -158,7 +153,7 @@
       "Web en inglés o portugués",
       "Cambios chicos de carta, horarios y textos"
     ],
-    "nota": "Precios en pesos argentinos, vigentes hasta el 31 de diciembre de 2026. Se paga mes adelantado y el abono se ajusta 10% el 1 de enero y el 1 de julio. Una función a medida se presupuesta aparte.",
+    "nota": "Precios en pesos argentinos, vigentes hasta el 31 de diciembre de 2026. El primer mes no se cobra; desde el segundo se paga mes adelantado, y el abono se ajusta 10% el 1 de enero y el 1 de julio. Una función a medida se presupuesta aparte.",
     "n0_mas": "Para arrancar, incluye:",
     "ver_todo": "Ver todo lo incluido",
     "n0_x": [
@@ -318,7 +313,25 @@
     ],
     "alq_t": "¿Administrás alquileres?",
     "alq_d": "Tienen planes propios según cuántos contratos administrás, desde $ 15.000 por mes.",
-    "alq_ver": "Ver planes de alquileres"
+    "alq_ver": "Ver planes de alquileres",
+    "lista": {
+      "titulo": "¿Qué tipo de local tenés?",
+      "gastro": "Restaurante o bar con mesas",
+      "gastro_d": "Incluye Gestión del salón",
+      "otro": "Otro rubro",
+      "otro_d": "O gastronomía sin mesas: rotisería, delivery",
+      "salon_t": "Gestión del salón incluida",
+      "salon_i": [
+        "Pedidos desde la mesa por QR y pantalla de cocina",
+        "Plano de mesas, mozos y propinas",
+        "Caja, costos por plato, compras y stock"
+      ],
+      "desde_gastro": "Restaurantes con salón",
+      "n0_p": "$ 75.000",
+      "n1_p": "$ 150.000",
+      "n2_p": "$ 185.000",
+      "n3_p": "$ 245.000"
+    }
   },
   "planilla": {
     "eyebrow": "Tus datos, en tu Google",
@@ -385,7 +398,7 @@
       ],
       [
         "Cuánto cuesta?",
-        "Desde $ 45.000 por mes con el Plan Página, y desde $ 125.000 con bot, sin costo de instalación ni permanencia. El abono se ajusta 10% el 1 de enero y el 1 de julio. Aparte, a cargo del local: lo que cobre Meta si pasás los 1.000 mensajes gratis del mes o mandás plantillas (recordatorios y promos), y la comisión de Mercado Pago si cobrás por ahí."
+        "Para la mayoría de los rubros, desde $ 45.000 por mes con el Plan Página y desde $ 125.000 con bot. Restaurantes y bares con mesas tienen la Gestión del salón incluida: desde $ 75.000 por mes, y desde $ 150.000 con bot. Sin costo de instalación ni permanencia, y el primer mes no se cobra. El abono se ajusta 10% el 1 de enero y el 1 de julio. Aparte, a cargo del local: lo que cobre Meta si pasás los 1.000 mensajes gratis del mes o mandás plantillas (recordatorios y promos), y la comisión de Mercado Pago si cobrás por ahí."
       ],
       [
         "Puedo dar de baja cuando quiera?",
@@ -1141,6 +1154,10 @@
         "Cargamos hasta 100 productos o 40 servicios y hasta 6 profesionales o canchas, conectamos 1 número, te damos una capacitación de 45 minutos y lo probás antes de salir. Si tu local necesita más, te lo cotizamos antes."
       ],
       [
+        "Primer mes sin cargo",
+        "El primer mes con Nodelico no lo pagás. Desde el segundo, el abono completo de tu plan, mes adelantado. Si en ese mes ves que no te sirve, lo apagamos y no debés nada."
+      ],
+      [
         "Cuándo queda lista",
         "Plan Página queda lista en el día. Con bot, en 2 días hábiles (Nivel 1) o 3 (Nivel 2 y 3): conectamos tu número a WhatsApp, cargamos tu catálogo y lo probamos con vos antes de salir."
       ],
@@ -1154,7 +1171,7 @@
       ],
       [
         "Sin permanencia",
-        "Pagás mes adelantado y te das de baja antes del próximo cobro. Te llevás tu planilla y tu base de clientes."
+        "Desde el segundo mes pagás mes adelantado y te das de baja antes del próximo cobro. Te llevás tu planilla y tu base de clientes."
       ],
       [
         "Soporte",
@@ -1509,7 +1526,7 @@
         ],
         [
           "Menos errores entre salón y cocina",
-          "Pedidos ordenados en el panel y pantalla de cocina, con el agregado Gestión del salón."
+          "Pedidos ordenados en el panel y pantalla de cocina, con la Gestión del salón incluida."
         ],
         [
           "Clientes que vuelven",
@@ -1517,7 +1534,7 @@
         ]
       ],
       "plan_t": "Nivel 1 · Recepcionista",
-      "plan_d": "Es el punto de partida para gastronomía: contesta, toma pedidos y reservas y te pasa el chat cuando hace falta. Con Gestión del salón sumás pedidos desde la mesa, cocina y caja.",
+      "plan_d": "Es el punto de partida para gastronomía con mesas: contesta, toma pedidos y reservas, y ya trae la Gestión del salón con pedidos desde la mesa, cocina y caja. $ 150.000 por mes.",
       "faq": [
         [
           "Sirve para bares, cafeterías y pizzerías?",
@@ -1533,7 +1550,7 @@
         ],
         [
           "Necesito la pantalla de cocina?",
-          "No es obligatoria. Viene con el agregado Gestión del salón, a $ 45.000 por mes."
+          "No es obligatoria, pero ya viene incluida: en restaurantes y bares con mesas todos los planes traen la Gestión del salón. Si sos rotisería o delivery sin mesas, tenés la lista sin salón, desde $ 45.000 por mes."
         ],
         [
           "Puedo cambiar la carta yo?",
@@ -1547,7 +1564,25 @@
         "conv": 40,
         "margen": 35,
         "plan": "n1"
-      }
+      },
+      "lista": "gastro",
+      "planes_calc": [
+        [
+          "n1",
+          "Nivel 1 con salón",
+          150000
+        ],
+        [
+          "n2",
+          "Nivel 2 con salón",
+          185000
+        ],
+        [
+          "n3",
+          "Nivel 3 con salón",
+          245000
+        ]
+      ]
     },
     {
       "slug": "lavaderos",
@@ -1673,7 +1708,7 @@
       "faq": [
         [
           "Cuánto cuesta?",
-          "Desde $ 45.000 por mes con el Plan Página, y desde $ 125.000 con bot, sin costo de instalación ni permanencia. El abono se ajusta 10% el 1 de enero y el 1 de julio. Aparte, a cargo del local: lo que cobre Meta si pasás los 1.000 mensajes gratis del mes o mandás plantillas (recordatorios y promos), y la comisión de Mercado Pago si cobrás por ahí."
+          "Desde $ 15.000 por mes si sos propietario (hasta 5 contratos) y desde $ 45.000 si administrás para terceros (hasta 40 contratos). Sin costo de instalación ni permanencia, y el primer mes no se cobra. El abono se ajusta 10% el 1 de enero y el 1 de julio. Aparte, a cargo tuyo: lo que cobre Meta si pasás los 1.000 mensajes gratis del mes o mandás plantillas, y la comisión de Mercado Pago si cobrás por ahí."
         ],
         [
           "Los inquilinos tienen que bajar una app?",
@@ -1820,7 +1855,7 @@
     },
     "planes": {
       "titulo": "Planes y precios · Nodelico",
-      "desc": "Planes desde $ 45.000 por mes, sin costo de instalación ni permanencia. Límites claros por plan, agregados y condiciones.",
+      "desc": "Planes desde $ 45.000 por mes, y desde $ 75.000 para restaurantes con la Gestión del salón incluida. Sin costo de instalación, primer mes sin cargo y sin permanencia.",
       "eyebrow": "Planes",
       "h1": "Un abono por mes, sin costo de instalación.",
       "bajada": "Cada plan incluye todo lo del anterior. Sin permanencia: te das de baja antes del próximo cobro."
@@ -1855,7 +1890,7 @@
   "comparar_planes": {
     "eyebrow": "Comparar",
     "titulo": "Los cuatro planes, lado a lado.",
-    "intro": "Todo lo que trae cada plan en una sola tabla. Cada nivel suma lo del anterior.",
+    "intro": "Todo lo que trae cada plan en una sola tabla. Cada nivel suma lo del anterior. Los precios cambian según el tipo de local que elijas arriba.",
     "col": "Qué incluye",
     "cortos": [
       "Página",
@@ -1923,6 +1958,47 @@
           ],
           [
             "Base de clientes en tu Google",
+            "si",
+            "si",
+            "si",
+            "si"
+          ]
+        ]
+      },
+      {
+        "t": "Gestión del salón (restaurantes y bares con mesas)",
+        "salon": true,
+        "filas": [
+          [
+            "Pedidos desde la mesa por QR",
+            "si",
+            "si",
+            "si",
+            "si"
+          ],
+          [
+            "Pantalla de cocina",
+            "si",
+            "si",
+            "si",
+            "si"
+          ],
+          [
+            "Plano de mesas, mozos y propinas",
+            "si",
+            "si",
+            "si",
+            "si"
+          ],
+          [
+            "Caja, costos por plato, compras y stock",
+            "si",
+            "si",
+            "si",
+            "si"
+          ],
+          [
+            "Llamar al mozo y pedir la cuenta por QR",
             "si",
             "si",
             "si",
@@ -2124,7 +2200,7 @@
     "fund_items": [
       [
         "Primer mes sin cargo",
-        "Lo instalamos con tu carta o tus servicios. El primer mes no pagás nada y el segundo, la mitad."
+        "Lo instalamos con tu carta o tus servicios. El primer mes no pagás nada y desde el segundo pagás el abono de tu plan."
       ],
       [
         "Precio fundador y sin permanencia",

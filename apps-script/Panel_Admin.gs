@@ -19,10 +19,7 @@ function adEsDemo_(r) { return String(r.Origen || '') === 'Demo' || /\(demo\)/i.
 
 // Abono mensual de un local según su plan (sin pagos únicos).
 function adAbono_(plan, servicios) {
-  var o = plOrden_(plan); if (o < 0) return 0;
-  var t = PL_PLANES[o].precio;
-  PL_SERVICIOS.forEach(function (s) { if (s.agregado && !s.unico && (servicios || []).indexOf(s.k) >= 0) t += s.precio; });
-  return t;
+  return plAbono_(plan, servicios); // Planes.gs: lista de gastronomía con salón o general
 }
 
 function adFila_(r, pub) {

@@ -171,11 +171,27 @@
       '<div class="bloque ancho"><h4>Notas y cobro</h4><div class="fila2"><label class="campo"><span>Notas internas <i>solo las ves vos</i></span><textarea data-notas maxlength="500" placeholder="Qué le prometiste, qué falta, cuándo hablar…">' + esc(l.notas) + '</textarea></label>' +
       '<label class="campo"><span>Próximo cobro <i>dd/mm/aaaa</i></span><input type="text" data-cobro maxlength="10" placeholder="10/01/2027" value="' + esc(l.cobro) + '"><small>Para acordarte cuándo le cobrás. No cobra solo.</small></label></div>' +
       '<div class="guardar"><button class="btn chico sec" type="button" data-gnotas>Guardar notas</button><span data-oknotas></span></div><p class="error" data-enotas hidden></p></div>' +
+      '<div class="bloque ancho"><h4>Informe mensual</h4><p class="nota">El día 1 le llega por mail el informe del mes anterior (con PDF). Miralo antes, copiá el resumen para WhatsApp o mandate una prueba.</p>' +
+      '<div class="guardar"><button class="btn chico sec" type="button" data-inf="ver">Ver informe</button><button class="btn chico sec" type="button" data-inf="wa">Copiar para WhatsApp</button><button class="btn chico sec" type="button" data-inf="probar">Mandarme una prueba</button><span data-okinf></span></div><p class="error" data-einf hidden></p></div>' +
       '<div class="bloque ancho zona"><h4>Eliminar</h4>' + (l.archivado
         ? '<p>Este cliente está eliminado: no se ve en la lista y su página, panel y bot están apagados. Su planilla y su carpeta siguen en tu Drive.</p><button class="btn chico" type="button" data-archivar="0">Recuperar cliente</button>'
         : '<p>Lo saca de tu lista y apaga su página, su panel y su bot. No borra su planilla ni su carpeta de Drive: lo podés recuperar cuando quieras desde el filtro Eliminados.</p><button class="btn chico peligro" type="button" data-archivar="1">Eliminar cliente</button>') + '</div>';
     li.appendChild(d);
     var q = function (s) { return d.querySelector(s); };
+
+    d.querySelectorAll('[data-inf]').forEach(function (bt) {
+      bt.onclick = function () {
+        var op = bt.getAttribute('data-inf'), e = q('[data-einf]'), w = op === 'ver' ? window.open('', '_blank') : null; e.hidden = true; bt.disabled = true;
+        api({ accion: 'ad_informe', slug: l.slug, op: op === 'probar' ? 'probar' : 'ver' }).then(function (o) {
+          bt.disabled = false;
+          if (!o.ok) { if (w) w.close(); e.textContent = o.error || 'No se pudo armar el informe.'; e.hidden = false; return; }
+          if (op === 'probar') aviso('Te lo mandé a ' + o.enviado);
+          else if (op === 'wa') copiar(o.whatsapp);
+          else if (w) { w.document.write('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Informe ' + esc(o.mes_txt) + ' · ' + esc(l.nombre || l.slug) + '</title><body style="margin:0">' + o.html + '</body>'); w.document.close(); }
+          q('[data-okinf]').textContent = o.modo === 'real' ? '' : 'Envío a clientes apagado (modo prueba).';
+        }).catch(function () { bt.disabled = false; if (w) w.close(); e.textContent = 'Se cortó la conexión.'; e.hidden = false; });
+      };
+    });
 
     var sel = P.selector(q('[data-sel]'), DATOS.catalogo, l.plan ? { plan: l.plan, servicios: l.servicios } : null, l.tipo || l.rubro);
     q('[data-gplan]').onclick = function () {

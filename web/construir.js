@@ -140,8 +140,8 @@ function tablaPlanesHtml(t, r) {
     if (v === 'no') return `<td${cls}><span class="cmp-no" aria-hidden="true"></span><span class="oculto">${esc(c.no)}</span></td>`;
     return `<td${cls}><span class="cmp-txt">${esc(v)}</span></td>`;
   };
-  const cab = ns.map((n, i) => `<th scope="col"${i === 2 ? ' class="cmp-reco"' : ''}><span class="cmp-plan">${esc(t.planes[n + '_t'])}</span><span class="cmp-corto" aria-hidden="true">${esc(c.cortos[i])}</span><b class="cmp-precio">${esc(t.planes[n + '_p'])}</b></th>`).join('');
-  const grupos = c.grupos.map(g => `<tbody><tr class="cmp-grupo"><th scope="colgroup" colspan="5">${esc(g.t)}</th></tr>${g.filas.map(f => `<tr><th scope="row">${esc(f[0])}</th>${f.length === 2 ? `<td colspan="4" class="cmp-todos"><span class="cmp-txt">${esc(f[1])}</span></td>` : f.slice(1).map(celda).join('')}</tr>`).join('')}</tbody>`).join('');
+  const cab = ns.map((n, i) => `<th scope="col"${i === 2 ? ' class="cmp-reco"' : ''}><span class="cmp-plan">${esc(t.planes[n + '_t'])}</span><span class="cmp-corto" aria-hidden="true">${esc(c.cortos[i])}</span><b class="cmp-precio solo-gastro">${esc(t.planes.lista[n + '_p'])}</b><b class="cmp-precio solo-otro">${esc(t.planes[n + '_p'])}</b></th>`).join('');
+  const grupos = c.grupos.map(g => `<tbody${g.salon ? ' class="solo-gastro"' : ''}><tr class="cmp-grupo"><th scope="colgroup" colspan="5">${esc(g.t)}</th></tr>${g.filas.map(f => `<tr><th scope="row">${esc(f[0])}</th>${f.length === 2 ? `<td colspan="4" class="cmp-todos"><span class="cmp-txt">${esc(f[1])}</span></td>` : f.slice(1).map(celda).join('')}</tr>`).join('')}</tbody>`).join('');
   const pie = `<tfoot><tr><th scope="row"><span class="cmp-pie-t">${esc(c.alta_t)} ${esc(c.alta)} · ${esc(t.planes.por_mes)}</span></th>${ns.map((n, i) => `<td${i === 2 ? ' class="cmp-reco"' : ''}><a class="btn btn-chico${i === 2 ? '' : ' btn-linea'}" href="${r}contacto/?plan=${encodeURIComponent(t.planes[n + '_nivel'])}" aria-label="${esc(t.planes.cta)}: ${esc(t.planes[n + '_t'])}">${esc(t.planes.cta)}</a></td>`).join('')}</tr></tfoot>`;
   return `<div class="cmp" id="comparar">
       <div class="cmp-cab"><p class="eyebrow">${esc(c.eyebrow)}</p><h2>${esc(c.titulo)}</h2><p class="texto">${esc(c.intro)}</p></div>
@@ -161,14 +161,16 @@ const ORG = { '@type': 'Organization', name: 'Nodelico', url: BASE };
 const precioNum = p => String(p).replace(/\D/g, '');
 function ldPlanes(t, url) {
   return ld({ '@type': 'Service', name: t.paginas.planes.titulo.split(' · ')[0] + ' · Nodelico', serviceType: 'Asistente de WhatsApp con IA para comercios', provider: ORG, areaServed: { '@type': 'Country', name: 'Argentina' }, url,
-    offers: ['n0', 'n1', 'n2', 'n3'].map(n => ({ '@type': 'Offer', name: n === 'n0' ? t.planes.n0_nivel : t.planes[n + '_nivel'] + ' · ' + t.planes[n + '_t'], description: t.planes[n + '_d'], price: precioNum(t.planes[n + '_p']), priceCurrency: 'ARS', url,
-      priceSpecification: { '@type': 'UnitPriceSpecification', price: precioNum(t.planes[n + '_p']), priceCurrency: 'ARS', unitCode: 'MON', referenceQuantity: { '@type': 'QuantitativeValue', value: 1, unitCode: 'MON' } } })) });
+    offers: [['', t.planes], [' · ' + t.planes.lista.gastro, t.planes.lista]].flatMap(([suf, pr]) => ['n0', 'n1', 'n2', 'n3'].map(n => ({ '@type': 'Offer', name: (n === 'n0' ? t.planes.n0_nivel : t.planes[n + '_nivel'] + ' · ' + t.planes[n + '_t']) + suf, description: t.planes[n + '_d'], price: precioNum(pr[n + '_p']), priceCurrency: 'ARS', url,
+      priceSpecification: { '@type': 'UnitPriceSpecification', price: precioNum(pr[n + '_p']), priceCurrency: 'ARS', unitCode: 'MON', referenceQuantity: { '@type': 'QuantitativeValue', value: 1, unitCode: 'MON' } } }))) });
 }
+// Lista de precios de un rubro: gastronomía con salón (x.lista = 'gastro') o la general
+const listaDe = (t, x) => x.lista === 'gastro' ? t.planes.lista : t.planes;
 function ldRubro(t, x, url) {
   return ld({ '@type': 'Service', name: x.titulo_meta.split(' · ')[0], description: x.desc_meta, serviceType: 'Asistente de WhatsApp con IA', provider: ORG, areaServed: { '@type': 'Country', name: 'Argentina' }, url,
     offers: x.planes_propios
       ? { '@type': 'AggregateOffer', lowPrice: precioNum(x.planes_propios.lista[0].p), highPrice: precioNum(x.planes_propios.lista.slice(-1)[0].p), priceCurrency: 'ARS', offerCount: x.planes_propios.lista.length, url: url + '#planes-rubro' }
-      : { '@type': 'AggregateOffer', lowPrice: precioNum(t.planes.n0_p), highPrice: precioNum(t.planes.n3_p), priceCurrency: 'ARS', offerCount: 4, url: BASE + t.ruta + 'planes/' } })
+      : { '@type': 'AggregateOffer', lowPrice: precioNum(listaDe(t, x).n0_p), highPrice: precioNum(listaDe(t, x).n3_p), priceCurrency: 'ARS', offerCount: 4, url: BASE + t.ruta + 'planes/?lista=' + (x.lista || 'otro') } })
     + ld({ '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Nodelico', item: BASE + t.ruta }, { '@type': 'ListItem', position: 2, name: x.tab, item: url }] });
 }
 
@@ -235,7 +237,7 @@ for (const t of idiomas) {
   pagina(t.ruta, frag('inicio'), t, r => Object.assign(demoEspeciales(t, t.demo.orden), {
     '@titulo': esc(t.meta.titulo), '@desc': esc(t.meta.descripcion), '@hreflang': hreflang,
     '@rubros_cards': rubros.map((x, i) => `<li><a class="rubro-card" href="${r}${x.slug}/"><span class="serv-n">${String(i + 1).padStart(2, '0')}</span><h3>${esc(x.tab)}</h3><p>${esc(x.card)}</p><span class="link-flecha">${esc(t.rubros_home.ver)} →</span></a></li>`).join(''),
-    '@planes_res': ['n0', 'n1', 'n2', 'n3'].map(n => `<li${n === 'n2' ? ' class="res-reco"' : ''}><a href="${r}planes/"><span class="res-nivel">${esc(t.planes[n + '_nivel'])}</span><h3>${esc(t.planes[n + '_t'])}</h3><p>${esc(t.planes[n + '_d'])}</p><b class="res-precio">${esc(t.planes[n + '_p'])}<small> ${esc(t.planes.por_mes)}</small></b></a></li>`).join(''),
+    '@planes_res': ['n0', 'n1', 'n2', 'n3'].map(n => `<li${n === 'n2' ? ' class="res-reco"' : ''}><a href="${r}planes/"><span class="res-nivel">${esc(t.planes[n + '_nivel'])}</span><h3>${esc(t.planes[n + '_t'])}</h3><p>${esc(t.planes[n + '_d'])}</p><b class="res-precio">${esc(t.planes[n + '_p'])}<small> ${esc(t.planes.por_mes)}</small></b><small class="res-gastro">${esc(t.planes.lista.desde_gastro)}: ${esc(t.planes.lista[n + '_p'])}</small></a></li>`).join(''),
   }));
   // Subpáginas
   for (const k of SECCIONES) {
@@ -274,9 +276,9 @@ for (const t of idiomas) {
     pagina(t.ruta + x.slug + '/', frag('rubro'), Object.assign({}, t, { p: x }), Object.assign(demoEspeciales(t, [x.chat]), {
       '@titulo': esc(x.titulo_meta), '@desc': esc(x.desc_meta),
       '@jsonld': ldRubro(t, x, BASE + t.ruta + x.slug + '/'),
-      '@calc': calcHtml(t, x.calc, '#contacto', 'h2', x.planes_propios && x.planes_propios.planes_calc),
+      '@calc': calcHtml(t, x.calc, '#contacto', 'h2', (x.planes_propios && x.planes_propios.planes_calc) || x.planes_calc),
       '@planes_rubro': planesRubroHtml(t, x.planes_propios),
-      '@plan_link': x.planes_propios ? '#planes-rubro' : '../'.repeat((t.ruta + x.slug + '/').split('/').filter(Boolean).length) + t.ruta + '#planes',
+      '@plan_link': x.planes_propios ? '#planes-rubro' : '../'.repeat((t.ruta + x.slug + '/').split('/').filter(Boolean).length) + t.ruta + 'planes/?lista=' + (x.lista || 'otro') + '#planes',
       '@demo_url': demoUrl,
       '@otras': x.otras.length ? `<p class="demo-otras">${esc(t.rubro_txt.demo_otras)} ${x.otras.map(o => `<a class="link-flecha" href="${LOCAL}?l=${o[0]}" target="_blank" rel="noopener">${esc(o[1])}</a>`).join(' ')}</p>` : '',
       '@rubro_opts': t.rubros_tira.lista.map(o => `<option${o === x.rubro_form ? ' selected' : ''}>${esc(o)}</option>`).join(''),
