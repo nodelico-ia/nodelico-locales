@@ -17,7 +17,7 @@
  * Instalar: pegar este archivo, correr mkConfigurar una vez (agrega columnas y reglas).
  */
 
-var MK_COLS = ['Secuencia', 'Mail_paso', 'Mail_proximo', 'Baja_Token'];
+var MK_COLS = ['Secuencia', 'Mail_paso', 'Mail_proximo', 'Baja_Token', 'Pais'];
 
 var MK_REGLAS = [
   ['secuencia_entrantes', 'Sí', 'Sí = a quien deja sus datos en la web o por Instagram le llega la secuencia de 4 mails. No = solo te aviso y le escribís vos.'],
@@ -33,8 +33,8 @@ var MK_REGLAS = [
   ['entrante_2', 'Hola {nombre}, ¿llegaste a ver el ejemplo? Para {plural} lo que más se usa es:\n{funciones}\n\nTodo se maneja desde el celular, sin instalar nada. Si querés, lo armo con los datos de {comercio} y lo ves funcionando antes de decidir nada.', 'Mail 2 (día 2).'],
   ['entrante_3', 'Hola {nombre}, una pregunta que me hacen mucho: "¿y si ya tengo a alguien que contesta los mensajes?".\n\nLa idea no es reemplazar a nadie. El asistente contesta lo que se repite todo el día (precios, horarios, turnos, pedidos) a cualquier hora, y le pasa a tu equipo o a vos lo que necesita una persona. Así no se pierden las consultas de la noche ni del fin de semana.\n\nEl primer mes no tiene costo y no hay permanencia: si no te sirve, lo das de baja y listo. Los planes están acá: {link_planes}', 'Mail 3 (día 5).'],
   ['entrante_4', 'Hola {nombre}, te escribo por última vez para no llenarte la bandeja. Si ahora no es el momento, no hay drama: cuando quieras, respondé este mail y lo retomamos.\n\nSi preferís verlo antes, la agenda sigue abierta: {agenda}', 'Mail 4 (día 10). Después queda como Perdido.'],
-  ['busqueda_auto', 'Estética: Palermo, Belgrano, Caballito, Villa Urquiza | Peluquería: Villa Crespo, Núñez, Flores | Inmobiliaria: Belgrano, Palermo, Caballito | Clínica dental: Recoleta, Almagro | Restaurante/Delivery: Palermo, Colegiales, San Telmo | Cancha: Villa Devoto, Saavedra | Taller mecánico: Villa Pueyrredón, Liniers', 'Rubros y zonas que el automático busca solo, uno por día hábil, rotando. No = no busca solo.'],
-  ['busquedas_auto_dia', '1', 'Cuántas búsquedas automáticas por día hábil (cada una trae hasta 20 comercios).'],
+  ['busqueda_auto', 'Estética: Palermo, Pocitos Montevideo, Polanco Ciudad de México, Belgrano, Chapinero Bogotá, Providencia Santiago de Chile | Peluquería: Villa Crespo, Cordón Montevideo, Condesa Ciudad de México, Núñez, El Poblado Medellín | Inmobiliaria: Belgrano, Punta Carretas Montevideo, Roma Norte Ciudad de México, Caballito, Las Condes Santiago de Chile | Clínica dental: Recoleta, Usaquén Bogotá, Del Valle Ciudad de México | Restaurante/Delivery: Palermo, Ciudad Vieja Montevideo, Laureles Medellín, San Telmo | Cancha: Villa Devoto, Malvín Montevideo, Saavedra | Taller mecánico: Villa Pueyrredón, Zapopan Guadalajara, Liniers', 'Rubros y zonas que el automático busca solo, uno por día hábil, rotando. No = no busca solo.'],
+  ['busquedas_auto_dia', '2', 'Cuántas búsquedas automáticas por día hábil (cada una trae hasta 20 comercios).'],
   ['remitente', 'contacto@nodelico.com', 'Desde qué dirección salen los mails (tiene que estar en Gmail → Enviar como). Si no está, salen desde la cuenta.'],
   ['remitente_nombre', 'Facu de Nodelico', 'Nombre que ve el comercio en la bandeja.'],
   ['resumen_semanal', 'Sí', 'Los lunes a las 9 te manda un resumen de la semana (mails, respuestas, demos, bajas).']
@@ -45,15 +45,18 @@ function mkConfigurar() {
   var ss = SpreadsheetApp.getActive(), p = ss.getSheetByName('Prospectos'), cab = pvCab_(p);
   var faltan = MK_COLS.filter(function (c) { return cab.indexOf(c) < 0; });
   if (faltan.length) p.getRange(1, cab.length + 1, 1, faltan.length).setValues([faltan]).setFontWeight('bold').setBackground('#E6EFEA');
+  // Formato fijo: si no, Sheets convierte "1" en fecha y "2026-12-19 10:00" en número.
+  cab = pvCab_(p);
+  MK_COLS.forEach(function (c) { var i = cab.indexOf(c); if (i >= 0) p.getRange(2, i + 1, Math.max(p.getMaxRows() - 1, 1), 1).setNumberFormat(c === 'Mail_paso' ? '0' : '@'); });
   var r = ss.getSheetByName('Reglas_Ventas');
   var ya = r.getLastRow() < 2 ? [] : r.getRange(2, 1, r.getLastRow() - 1, 1).getValues().map(function (x) { return String(x[0]); });
-  MK_REGLAS.filter(function (x) { return ya.indexOf(x[0]) < 0; }).forEach(function (x) { r.appendRow(x); });
+  MK_REGLAS.concat(MK_REGLAS_TU).filter(function (x) { return ya.indexOf(x[0]) < 0; }).forEach(function (x) { r.appendRow(x); });
   return 'Listo: ' + (faltan.length ? 'columnas ' + faltan.join(', ') + '. ' : '') + 'Reglas de mail marketing en Reglas_Ventas.';
 }
 
 /** Reglas de Ventas + las de mail marketing (con valores por defecto si faltan). */
 function mkReglas_(R) {
-  MK_REGLAS.forEach(function (d) { if (R[d[0]] === undefined || R[d[0]] === '') R[d[0]] = d[1]; });
+  MK_REGLAS.concat(typeof MK_REGLAS_TU !== 'undefined' ? MK_REGLAS_TU : []).forEach(function (d) { if (R[d[0]] === undefined || R[d[0]] === '') R[d[0]] = d[1]; });
   return R;
 }
 
@@ -74,8 +77,8 @@ function mkEntrantes_(ctx, R) {
     var paso = mkPasoEntrante(p, dias, ctx.ahora);
     if (!paso) return;
     if (paso.cortar) { p.Secuencia = paso.cortar; pvEscribir_('Prospectos', p); return; }
-    if (paso.n > 1 && !mkHorarioHumano(ctx.ahora)) return;
-    var texto = mkTextoEntrante(p, paso.n, R, ctx.of);
+    if (paso.n > 1 && !mkHorarioHumano(mkAhoraLocal(ctx.ahora, p))) return;
+    var texto = mkTextoEntrante(p, paso.n, mkReglasPara(R, p), ctx.of);
     if (!pvMandar_(ctx, p, texto, 'Mail auto (lead ' + paso.n + ')', paso.n === 1 ? pvRellenar(R.asunto_entrante, { comercio: p.Nombre_Comercio }) : '')) return;
     p.Mail_paso = paso.n;
     p.Secuencia = paso.n >= dias.length ? 'lead terminada' : 'lead';
@@ -154,7 +157,7 @@ function mkToken_(p) {
 
 /** Pie de cada mail automático. */
 function mkPie(p, R) {
-  R = mkReglas_(R);
+  R = mkReglasPara(mkReglas_(R), p);
   var link = pvRellenar(R.link_baja, { token: mkToken_(p) });
   return pvRellenar(R.pie_mail, { firma: R.firma, link_baja: link });
 }
@@ -228,4 +231,84 @@ function mkContar(movs) {
   return c;
 }
 
-if (typeof module !== 'undefined') module.exports = { mkEsEntrante: mkEsEntrante, mkPasoEntrante: mkPasoEntrante, mkRotacion: mkRotacion, mkHorarioHumano: mkHorarioHumano, mkNombre: mkNombre, mkYaPasaron: mkYaPasaron, mkContar: mkContar, MK_REGLAS: MK_REGLAS };
+if (typeof module !== 'undefined') module.exports = { mkPais: mkPais, mkReglasPara: mkReglasPara, mkAhoraLocal: mkAhoraLocal, mkHorariosLocales: mkHorariosLocales, mkPaisPermitido: mkPaisPermitido, mkEsEntrante: mkEsEntrante, mkPasoEntrante: mkPasoEntrante, mkRotacion: mkRotacion, mkHorarioHumano: mkHorarioHumano, mkNombre: mkNombre, mkYaPasaron: mkYaPasaron, mkContar: mkContar, MK_REGLAS: MK_REGLAS };
+
+/* ============================== 4. Otros países ============================== */
+// País por comercio (columna Pais o, si falta, la dirección de Google). Cada país usa su trato (vos/tú),
+// su horario local para mandar y muestra los horarios de demo en su hora. Los precios nunca van en el mail.
+
+var MK_PAISES = {
+  'Argentina': { tz: 'America/Argentina/Buenos_Aires', utc: -3, trato: 'vos', ciudad: 'Argentina' },
+  'Uruguay': { tz: 'America/Montevideo', utc: -3, trato: 'vos', ciudad: 'Uruguay' },
+  'México': { tz: 'America/Mexico_City', utc: -6, trato: 'tu', ciudad: 'Ciudad de México' },
+  'Colombia': { tz: 'America/Bogota', utc: -5, trato: 'tu', ciudad: 'Colombia' },
+  'Chile': { tz: 'America/Santiago', utc: -3, trato: 'tu', ciudad: 'Chile' },
+  'Perú': { tz: 'America/Lima', utc: -5, trato: 'tu', ciudad: 'Perú' }
+};
+
+/** Textos con "tú" para México, Colombia, Chile y Perú. Se cargan en Reglas_Ventas con sufijo _tu y se editan ahí. */
+var MK_REGLAS_TU = [
+  ['plantilla_contacto_tu', 'Hola, ¿qué tal? Soy {firma}, de Nodelico. Armamos asistentes automatizados para negocios: atienden por WhatsApp las 24 horas y se manejan desde el celular, sin instalar nada.\nEstuve viendo {comercio} y se me ocurren algunas cosas en las que te podemos ayudar:\n{mejoras}\n{demo_linea}\n¿Te muestro cómo quedaría en una videollamada de 15 minutos?', 'Primer mensaje con "tú" (México, Colombia, Chile, Perú).'],
+  ['linea_baja_tu', 'Si prefieres que no te escriba más, responde BAJA y listo.', 'Línea de baja con "tú".'],
+  ['plantilla_seguimiento_tu', 'Hola, te escribo de nuevo por lo de {producto_min} para {comercio}. Si ahora no es buen momento, avísame y no te molesto más. ¡Gracias!', 'Seguimiento con "tú".'],
+  ['plantilla_horarios_tu', '¡Excelente! Te propongo estos horarios para mostrártelo, son 15 minutos por videollamada:\n{opciones}\n¿Cuál te queda mejor? Si ninguno te sirve, dime día y hora.', 'Horarios con "tú".'],
+  ['plantilla_confirmar_tu', 'Listo, quedamos el {cuando}. Ese día te escribo un rato antes con el link. ¡Gracias!', 'Confirmación con "tú".'],
+  ['plantilla_recordatorio_tu', 'Hola, ¿cómo vas? Te recuerdo que hoy a las {hora} te muestro lo de {producto_min}. ¿Seguimos en pie?', 'Recordatorio con "tú".'],
+  ['plantilla_post_demo_tu', 'Hola, gracias por el rato de ayer. ¿Qué te pareció? Si quieres te paso la propuesta para {comercio} con los precios.', 'Después de la demo, con "tú".'],
+  ['pie_mail_tu', '{firma}\nNodelico · nodelico.com\n\nSi no quieres que te escriba más, responde BAJA o haz clic aquí: {link_baja}', 'Pie con "tú".'],
+  ['entrante_1_tu', 'Hola {nombre}, ¿cómo estás? Soy {firma}, de Nodelico. Vi que dejaste tus datos en la web por {comercio}, gracias por escribir.\n\n{demo_linea_entrante}Si te sirve, lo vemos juntos en una videollamada de 15 minutos y te muestro cómo quedaría con tus servicios y tus precios. Elige el horario que te quede cómodo aquí: {agenda}\n\nSi prefieres, respóndeme este mail con tus dudas y te contesto yo.\n\nUn dato: el primer mes es sin costo, empiezas a pagar recién desde el segundo.', 'Mail 1 a interesados con "tú".'],
+  ['demo_linea_entrante_tu', 'Te paso un ejemplo armado para {plural}, con datos inventados, para que veas cómo lo usaría un cliente tuyo: {demo}\n\n', 'Línea del ejemplo con "tú".'],
+  ['entrante_2_tu', 'Hola {nombre}, ¿alcanzaste a ver el ejemplo? Para {plural} lo que más se usa es:\n{funciones}\n\nTodo se maneja desde el celular, sin instalar nada. Si quieres, lo armo con los datos de {comercio} y lo ves funcionando antes de decidir nada.', 'Mail 2 con "tú".'],
+  ['entrante_3_tu', 'Hola {nombre}, una pregunta que me hacen mucho: "¿y si ya tengo a alguien que contesta los mensajes?".\n\nLa idea no es reemplazar a nadie. El asistente contesta lo que se repite todo el día (precios, horarios, citas, pedidos) a cualquier hora, y le pasa a tu equipo o a ti lo que necesita una persona. Así no se pierden las consultas de la noche ni del fin de semana.\n\nEl primer mes no tiene costo y no hay permanencia: si no te sirve, lo cancelas y listo. Los planes están aquí: {link_planes}', 'Mail 3 con "tú".'],
+  ['entrante_4_tu', 'Hola {nombre}, te escribo por última vez para no llenarte la bandeja. Si ahora no es el momento, no hay problema: cuando quieras, responde este mail y lo retomamos.\n\nSi prefieres verlo antes, la agenda sigue abierta: {agenda}', 'Mail 4 con "tú".'],
+  ['paises_frio', 'Argentina, Uruguay, México, Colombia, Chile', 'Países a los que el automático les escribe en frío. España no (su ley pide permiso previo para mails comerciales).']
+];
+
+function mkSinTilde_(s) { return pvNorm(s).replace(/[^a-z ]/g, ' ').trim(); }
+
+/** País del comercio: columna Pais, o el final de la dirección / zona. Sin pistas = Argentina. */
+function mkPais(p) {
+  var claro = String(p.Pais || '').trim();
+  var texto = ' ' + mkSinTilde_([claro, p.Direccion, p.Zona_Barrio].join(' ')) + ' ';
+  var hit = Object.keys(MK_PAISES).filter(function (k) { return texto.indexOf(' ' + mkSinTilde_(k) + ' ') >= 0; })[0];
+  if (hit) return hit;
+  if (/ (cdmx|guadalajara|monterrey|mexico) /.test(texto)) return 'México';
+  if (/ (montevideo|punta del este) /.test(texto)) return 'Uruguay';
+  if (/ (bogota|medellin|cali) /.test(texto)) return 'Colombia';
+  if (/ (santiago de chile|vina del mar|valparaiso) /.test(texto)) return 'Chile';
+  if (/ (espana|madrid|barcelona|brasil|brazil|sao paulo|estados unidos|usa|canada) /.test(texto)) return 'Otro';
+  return claro || 'Argentina';
+}
+
+/** ¿Se le puede escribir en frío a este país? (regla paises_frio) */
+function mkPaisPermitido(p, R) {
+  var lista = String((R && R.paises_frio) || 'Argentina').split(',').map(function (x) { return mkSinTilde_(x); });
+  return lista.indexOf(mkSinTilde_(mkPais(p))) >= 0;
+}
+
+/** Reglas con los textos del trato del país ("_tu"), sin tocar las originales. */
+function mkReglasPara(R, p) {
+  var info = MK_PAISES[mkPais(p)] || MK_PAISES['México'];
+  if (info.trato !== 'tu') return R;
+  var out = {}; Object.keys(R).forEach(function (k) { out[k] = R[k]; });
+  MK_REGLAS_TU.forEach(function (d) { var k = d[0], base = k.replace(/_tu$/, ''); if (base !== k) out[base] = R[k] !== undefined && R[k] !== '' ? R[k] : d[1]; });
+  return out;
+}
+
+/** Hora local del comercio ("yyyy-MM-dd HH:mm") a partir de la hora de Buenos Aires. */
+function mkAhoraLocal(ahoraBA, p) {
+  var info = MK_PAISES[mkPais(p)] || MK_PAISES['Argentina'];
+  var d = new Date(String(ahoraBA).replace(' ', 'T') + ':00Z');
+  d.setUTCHours(d.getUTCHours() + (info.utc + 3));
+  return d.toISOString().slice(0, 16).replace('T', ' ');
+}
+
+/** Horarios de demo (en hora de Buenos Aires) mostrados en la hora del comercio. */
+function mkHorariosLocales(opciones, p) {
+  var pais = mkPais(p), info = MK_PAISES[pais];
+  if (!info || info.utc === -3) return opciones;
+  return opciones.map(function (o) {
+    var loc = mkAhoraLocal(o.ini, p);
+    return { ini: o.ini, fin: o.fin, texto: pvCuando(loc) + ' (hora de ' + info.ciudad + ')' };
+  });
+}

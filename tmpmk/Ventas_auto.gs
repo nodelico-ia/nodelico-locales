@@ -92,7 +92,8 @@ function pvLeerRespuestas_(ctx) {
     if (l.tipo === 'elige') {
       var o = opciones[l.indice];
       pvCrearEvento_(p, o.ini, ctx.R);
-      var conf = pvRellenar(ctx.R.plantilla_confirmar, { cuando: pvCuando(o.ini) });
+      var oLoc = pvLocal_('horarios', [o], p)[0];
+      var conf = pvRellenar(pvR_(ctx, p).plantilla_confirmar, { cuando: oLoc.texto });
       if (pvMandar_(ctx, p, conf)) ctx.hechos.push(p.Nombre_Comercio + ': eligió ' + o.texto + '. Demo agendada en tu Calendar.');
       else ctx.avisos.push({ que: p.Nombre_Comercio + ' eligió ' + o.texto + '. La agendé, pero no pude confirmarle (tope de mails).', texto: '' });
     } else if (r.ofrecerHorarios) {
@@ -100,7 +101,7 @@ function pvLeerRespuestas_(ctx) {
       if (!h.length) { p.Auto_pausa = 'Sí'; ctx.avisos.push({ que: p.Nombre_Comercio + ' quiere ver la demo pero no encontré horarios libres.', texto: nuevo.texto }); }
       else {
         p.Opciones_demo = JSON.stringify(h);
-        if (pvMandar_(ctx, p, pvMensajeHorarios(h, ctx.R))) ctx.hechos.push(p.Nombre_Comercio + ': le interesa, le ofrecí ' + h.map(function (x) { return x.texto; }).join(', ') + '.');
+        if (pvMandar_(ctx, p, pvMensajeHorarios(pvLocal_('horarios', h, p), pvR_(ctx, p)))) ctx.hechos.push(p.Nombre_Comercio + ': le interesa, le ofrecí ' + h.map(function (x) { return x.texto; }).join(', ') + '.');
       }
     } else if (r.escalar) ctx.avisos.push({ que: p.Nombre_Comercio + ': ' + r.que, texto: nuevo.texto });
     else ctx.hechos.push(p.Nombre_Comercio + ': ' + r.que);
@@ -113,9 +114,9 @@ function pvMandarPendientes_(ctx) {
   pvLeer_('Prospectos').forEach(function (p) {
     if (!p.Hilo || !p.Email || p.Auto_pausa || ctx.enviados >= ctx.tope) return;
     if (pvEsEntrante_(p, ctx.R) && p.Estado === 'Contactado') return; // la secuencia de interesados se encarga
-    var paso = pvPaso(p, pvOfertaDe(p.Rubro, ctx.of), ctx.R, ctx.ahora);
+    var paso = pvPaso(p, pvOfertaDe(p.Rubro, ctx.of), pvR_(ctx, p), ctx.ahora);
     if (!paso || (paso.tipo !== 'seguimiento' && paso.tipo !== 'recordatorio')) return;
-    if (paso.tipo === 'seguimiento' && !pvEnHorario(ctx.ahora, ctx.R.horario_envio)) return;
+    if (paso.tipo === 'seguimiento' && !pvEnHorario(pvLocal_('ahora', ctx.ahora, p), ctx.R.horario_envio)) return;
     if (paso.tipo === 'recordatorio' && String(p.Notas || '').indexOf('auto:rec ' + ctx.hoy) >= 0) return;
     if (!pvMandar_(ctx, p, paso.mensaje)) return;
     if (paso.tipo === 'recordatorio') p.Notas = [p.Notas, 'auto:rec ' + ctx.hoy].filter(String).join(' · ');
@@ -134,15 +135,17 @@ function pvEnHorario(ahora, rango) {
 
 /** Primeros mails a comercios nuevos con mail. Pocos por vuelta para que salgan repartidos en el día. */
 function pvPrimerosContactos_(ctx) {
-  if (pvNorm(ctx.R.primer_contacto_automatico) !== 'si' || !pvEnHorario(ctx.ahora, ctx.R.horario_envio)) return;
+  if (pvNorm(ctx.R.primer_contacto_automatico) !== 'si') return;
   var hechos = pvLeer_('Movimientos_Ventas').filter(function (m) { return String(m.Fecha).slice(0, 10) === ctx.hoy && m.Canal === 'Mail auto (1er)'; }).length;
   var quedan = Math.min(Math.max(0, (ctx.R.tope_primeros_dia || 15) - hechos), 3);
   pvLeer_('Prospectos').forEach(function (p) {
     if (quedan <= 0 || ctx.enviados >= ctx.tope) return;
     if (p.Estado !== 'Nuevo' || p.Hilo || p.Baja_Solicitada === 'Sí' || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(p.Email))) return;
     if (pvEsEntrante_(p, ctx.R)) return; // nos escribió primero: no recibe el mail en frío
+    if (typeof mkPaisPermitido === 'function' && !mkPaisPermitido(p, mkReglas_(ctx.R))) return; // país sin permiso para frío
+    if (!pvEnHorario(pvLocal_('ahora', ctx.ahora, p), ctx.R.horario_envio)) return; // horario del comercio
     if (pvNorm(ctx.R.investigar || 'Sí') === 'si' && !p.Investigado) return; // primero se investiga
-    var paso = pvPaso(p, pvOfertaDe(p.Rubro, ctx.of), ctx.R, ctx.ahora);
+    var paso = pvPaso(p, pvOfertaDe(p.Rubro, ctx.of), pvR_(ctx, p), ctx.ahora);
     if (!paso || paso.tipo !== 'contacto') return;
     if (!pvMandar_(ctx, p, paso.mensaje, 'Mail auto (1er)')) return;
     pvAplicarEnvio(p, 'contacto', ctx.hoy, ctx.R);
@@ -159,7 +162,8 @@ function pvMandar_(ctx, p, texto, canal, asunto) {
   var pie = ctx.R.firma + ' · Nodelico';
   if (typeof mkPie === 'function') { // Mail_Marketing.gs: la baja va en el pie con link, no se repite arriba
     pie = mkPie(p, ctx.R);
-    if (ctx.R.linea_baja) texto = String(texto).replace('\n\n' + ctx.R.linea_baja, '');
+    var Rp = pvR_(ctx, p);
+    if (Rp.linea_baja) texto = String(texto).replace('\n\n' + Rp.linea_baja, '');
   }
   var cuerpo = texto + '\n\n' + pie;
   var h = pvEnviarMail_(p, cuerpo, ctx.prueba, ctx.yo, asunto);
@@ -176,6 +180,14 @@ function pvAvisar_(ctx) {
   if (ctx.hechos.length) cuerpo += '\n\nLo que hice solo:\n' + ctx.hechos.map(function (h) { return '• ' + h; }).join('\n');
   cuerpo += '\n\nLos chats pausados no se contestan solos hasta que los resuelvas en el panel.';
   GmailApp.sendEmail(para, 'Nodelico ventas: ' + (ctx.avisos.length === 1 ? ctx.avisos[0].que : ctx.avisos.length + ' cosas para ver'), cuerpo);
+}
+
+/** Reglas con el trato del país del comercio (Mail_Marketing.gs). Sin ese archivo, las de siempre. */
+function pvR_(ctx, p) { return typeof mkReglasPara === 'function' ? mkReglasPara(mkReglas_(ctx.R), p) : ctx.R; }
+/** Hora del comercio u horarios de demo en su hora (Mail_Marketing.gs). Sin ese archivo, Buenos Aires. */
+function pvLocal_(que, v, p) {
+  if (que === 'ahora') return typeof mkAhoraLocal === 'function' ? mkAhoraLocal(v, p) : v;
+  return typeof mkHorariosLocales === 'function' ? mkHorariosLocales(v, p) : v;
 }
 
 /** ¿Es un interesado que nos escribió primero? (Mail_Marketing.gs). Sin ese archivo, nadie lo es. */
