@@ -1,0 +1,2072 @@
+{
+  "lang": "es-UY",
+  "locale": "es_UY",
+  "ruta": "uy/",
+  "nombre_idioma": "Uruguay · USD",
+  "meta": {
+    "titulo": "Nodelico Uruguay · Tu negocio atiende WhatsApp a toda hora",
+    "descripcion": "Empleados digitales para comercios de Uruguay: responden WhatsApp, agendan reservas y toman pedidos. Precios en dólares, primer mes sin cargo y tus datos en tu Google."
+  },
+  "nav": {
+    "como": "Cómo funciona",
+    "planes": "Planes",
+    "rubros": "Rubros",
+    "preguntas": "Preguntas",
+    "cta": "Pedí una demo",
+    "menu": "Menú",
+    "servicios": "Servicios",
+    "calculadora": "Calculadora"
+  },
+  "hero": {
+    "eyebrow": "Atención por WhatsApp, llave en mano",
+    "titulo_1": "Tu negocio contesta",
+    "titulo_2": "aunque vos no estés.",
+    "bajada": "Nodelico instala en tu WhatsApp un empleado digital que responde consultas, da turnos y toma pedidos. Lo manejás desde un panel simple, y tus datos quedan en tu Google.",
+    "cta_1": "Probá una demo",
+    "cta_2": "Ver cómo funciona",
+    "nota": "Lo instalamos nosotros. Vos seguís usando tu WhatsApp y tu Google."
+  },
+  "rubros_tira": {
+    "titulo": "Hecho para comercios que viven de su WhatsApp",
+    "lista": [
+      "Peluquerías",
+      "Estética y uñas",
+      "Barberías",
+      "Clases y masajes",
+      "Clínicas dentales",
+      "Talleres",
+      "Restaurantes",
+      "Canchas",
+      "Lavaderos",
+      "Vinotecas",
+      "Inmobiliarias"
+    ]
+  },
+  "como": {
+    "eyebrow": "Cómo funciona",
+    "titulo": "De la primera charla a tu WhatsApp atendiendo, sin que toques nada técnico.",
+    "p1_t": "Charlamos 20 minutos",
+    "p1_d": "Nos contás cómo trabajás: qué vendés, cuánto sale, tus horarios y qué preguntan siempre.",
+    "p2_t": "Lo armamos con tu información",
+    "p2_d": "Cargamos precios, servicios, horarios y preguntas frecuentes en tu panel, y le enseñamos a hablar como tu local.",
+    "p3_t": "Lo probás antes de salir",
+    "p3_d": "Le escribís vos y tu equipo, lo ajustamos y recién ahí lo conectamos a tu número.",
+    "p4_t": "Atiende y te avisa",
+    "p4_d": "Contesta, agenda y anota. Si alguien se enoja o pide hablar con una persona, se frena y te avisa a vos."
+  },
+  "planes": {
+    "eyebrow": "Planes",
+    "titulo": "Un abono por mes, sin costo de instalación.",
+    "incluye_anterior": "Todo lo del plan anterior, más:",
+    "reco": "Recomendado",
+    "cta": "Quiero este",
+    "n1_nivel": "Nivel 1",
+    "n1_t": "Recepcionista",
+    "n1_d": "Contesta en menos de un minuto lo que siempre te preguntan, a cualquier hora.",
+    "n1_i": [
+      "Bot de WhatsApp e Instagram las 24 horas",
+      "Precios, horarios, ubicación y catálogo",
+      "Toma pedidos, reservas y turnos por chat",
+      "Te pasa el chat ante reclamos o casos raros"
+    ],
+    "n2_nivel": "Nivel 2",
+    "n2_t": "Agenda y clientes",
+    "n2_d": "Da turnos solo y te arma la base de clientes.",
+    "n2_i": [
+      "Turnos con los horarios libres reales de cada profesional",
+      "Recordatorio por WhatsApp un día antes",
+      "Aviso de pedido listo o en camino",
+      "Ficha de cada cliente: notas, alergias, cumpleaños"
+    ],
+    "n3_nivel": "Nivel 3",
+    "n3_t": "Reactivador",
+    "n3_d": "Le escribe a quien no cerró o no volvió, para recuperar ventas.",
+    "n3_i": [
+      "Seguimiento a quien pidió precio y no cerró (48 h)",
+      "Mensaje a clientes que hace 30 días no vuelven",
+      "Baja fácil para quien no quiere más mensajes",
+      "Resumen de cómo vienen tus números"
+    ],
+    "extras_t": "Dos listas de precios",
+    "extras_d": "Restaurantes, bares y cafeterías con mesas tienen la Gestión del salón incluida. Para el resto de los rubros, y para rotiserías o deliverys sin mesas, va la lista sin salón. En peluquería, estética, canchas y clases el plan trae turnos, ficha de cliente y galería.",
+    "por_mes": "por mes",
+    "sin_instalacion": "USD 0 de alta · primer mes sin cargo",
+    "n0_nivel": "Plan Página",
+    "n0_t": "Página",
+    "n0_d": "Tu local online, sin bot.",
+    "n0_p": "USD 19",
+    "n0_i": [
+      "Página propia con QR para mesa o mostrador",
+      "Carta o servicios con fotos y PDF",
+      "Reservas, turnos y pedidos online",
+      "Panel en el celular con tus pedidos y clientes"
+    ],
+    "n1_p": "USD 59",
+    "n2_p": "USD 79",
+    "n3_p": "USD 119",
+    "carta_titulo": "A la carta",
+    "agregados_t": "Agregados por mes",
+    "agregados": [
+      [
+        "Mantenimiento de la web a medida",
+        "USD 45",
+        "Hosting, dominio, correo con tu dominio y cambios chicos. Sin cargo con cualquier plan con bot."
+      ]
+    ],
+    "unicos_t": "Pagos únicos",
+    "unicos": [
+      [
+        "Web a medida con tu dominio",
+        "USD 400",
+        "Diseño con tu marca en tulocal.com.uy, conectada a tu panel y al bot."
+      ],
+      [
+        "Pasar tu web actual",
+        "USD 69",
+        "Desde Wix o WordPress, sin que se caiga el dominio. Sin cargo con cualquier plan con bot."
+      ],
+      [
+        "Página extra en la web",
+        "USD 69",
+        "Eventos, equipo, menú de pasos o preguntas frecuentes."
+      ],
+      [
+        "Meta Pixel y Google Analytics",
+        "USD 35",
+        "Para medir tus anuncios y tus visitas."
+      ],
+      [
+        "Ficha de Google",
+        "USD 30",
+        "Horarios, fotos, categorías y links en Google Maps."
+      ],
+      [
+        "Placa NFC y cartel QR",
+        "USD 19",
+        "Por unidad, lista para la caja o el mostrador."
+      ]
+    ],
+    "incluido_t": "Siempre incluido",
+    "incluido": [
+      "Instalación, carga inicial y prueba antes de salir",
+      "Capacitación y soporte por WhatsApp",
+      "Web en inglés o portugués",
+      "Cambios chicos de carta, horarios y textos"
+    ],
+    "nota": "Precios en dólares estadounidenses, para locales de Uruguay. El primer mes no se cobra; desde el segundo se paga mes adelantado. No hay ajuste por inflación. Una función a medida se presupuesta aparte.",
+    "n0_mas": "Para arrancar, incluye:",
+    "ver_todo": "Ver todo lo incluido",
+    "n0_x": [
+      "Retiro y delivery con envío calculado por km",
+      "Cobro y seña con link de Mercado Pago",
+      "Cambiar o cancelar turnos y lista de espera",
+      "Promos y tarjeta de puntos",
+      "Opiniones con link a tu ficha de Google",
+      "Base de clientes en tu Google"
+    ],
+    "n1_x": [
+      "Conexión de tu número a Meta incluida",
+      "Entiende audios y contesta en un solo mensaje",
+      "Habla con las palabras de tu local",
+      "Te avisa al instante cuando te pasa un chat",
+      "Pide la zona antes de tomar un delivery"
+    ],
+    "n2_x": [
+      "Cambiar o cancelar sin que tengas que llamar",
+      "Asistente del panel para cargar cambios rápido",
+      "Cumpleaños y notas de cada cliente a mano",
+      "Menos ausencias y menos mensajes a la noche"
+    ],
+    "n3_x": [
+      "Avisos de promociones a quien aceptó recibirlas",
+      "Solo a quien aceptó, con baja en un mensaje",
+      "Mensajes con el nombre del cliente y lo que pidió"
+    ],
+    "cond_t": "Límites del plan",
+    "n0_c": [
+      [
+        "Bot con IA",
+        "No incluye"
+      ],
+      [
+        "Sucursales",
+        "1"
+      ],
+      [
+        "Usuarios del panel",
+        "3, podés sumar más"
+      ],
+      [
+        "Cambios que hacemos por mes",
+        "2"
+      ],
+      [
+        "Soporte",
+        "Directo por WhatsApp, todos los días"
+      ],
+      [
+        "Lista en",
+        "En el día"
+      ]
+    ],
+    "n1_c": [
+      [
+        "Conversaciones con IA",
+        "1.000 por mes"
+      ],
+      [
+        "Mensajes de WhatsApp (Meta)",
+        "Gratis hasta 1.000 por mes; el resto lo paga el local"
+      ],
+      [
+        "Números",
+        "1 WhatsApp y 1 Instagram"
+      ],
+      [
+        "Sucursales",
+        "1"
+      ],
+      [
+        "Usuarios del panel",
+        "6, podés sumar más"
+      ],
+      [
+        "Cambios que hacemos por mes",
+        "2"
+      ],
+      [
+        "Soporte",
+        "Directo por WhatsApp, todos los días"
+      ],
+      [
+        "Lista en",
+        "2 días hábiles"
+      ]
+    ],
+    "n2_c": [
+      [
+        "Conversaciones con IA",
+        "2.000 por mes"
+      ],
+      [
+        "Mensajes de WhatsApp (Meta)",
+        "Gratis hasta 1.000 por mes; el resto lo paga el local"
+      ],
+      [
+        "Números",
+        "1 WhatsApp y 1 Instagram"
+      ],
+      [
+        "Sucursales",
+        "Varias, en un solo panel"
+      ],
+      [
+        "Usuarios del panel",
+        "10, podés sumar más"
+      ],
+      [
+        "Cambios que hacemos por mes",
+        "4"
+      ],
+      [
+        "Soporte",
+        "Directo por WhatsApp, todos los días"
+      ],
+      [
+        "Lista en",
+        "3 días hábiles"
+      ]
+    ],
+    "n3_c": [
+      [
+        "Conversaciones con IA",
+        "3.000 por mes"
+      ],
+      [
+        "Mensajes de WhatsApp (Meta)",
+        "Gratis hasta 1.000 por mes; el resto lo paga el local"
+      ],
+      [
+        "Números",
+        "1 WhatsApp y 1 Instagram"
+      ],
+      [
+        "Sucursales",
+        "Varias, en un solo panel"
+      ],
+      [
+        "Usuarios del panel",
+        "15, podés sumar más"
+      ],
+      [
+        "Cambios que hacemos por mes",
+        "6"
+      ],
+      [
+        "Soporte",
+        "Directo por WhatsApp, todos los días"
+      ],
+      [
+        "Lista en",
+        "3 días hábiles"
+      ]
+    ],
+    "alq_t": "¿Administrás alquileres?",
+    "alq_d": "Hoy la administración de alquileres está disponible solo en Argentina.",
+    "alq_ver": "Ver la versión argentina",
+    "lista": {
+      "titulo": "¿Qué tipo de local tenés?",
+      "gastro": "Restaurante o bar con mesas",
+      "gastro_d": "Incluye Gestión del salón",
+      "otro": "Otro rubro",
+      "otro_d": "O gastronomía sin mesas: rotisería, delivery",
+      "salon_t": "Gestión del salón incluida",
+      "salon_i": [
+        "Pedidos desde la mesa por QR y pantalla de cocina",
+        "Plano de mesas, mozos y propinas",
+        "Caja, costos por plato, compras y stock"
+      ],
+      "desde_gastro": "Restaurantes con salón",
+      "n0_p": "USD 35",
+      "n1_p": "USD 79",
+      "n2_p": "USD 99",
+      "n3_p": "USD 139"
+    }
+  },
+  "planilla": {
+    "eyebrow": "Tus datos, en tu Google",
+    "titulo": "Lo manejás desde un panel, y tus datos quedan en tu Google.",
+    "texto": "No te pedimos que aprendas un sistema complicado. Turnos, precios, horarios y clientes se manejan desde un panel en tu celular o tu compu. Todo queda guardado en una planilla de Google a tu nombre, que es tu respaldo. Si cambiás un precio, la página y el bot lo toman en el momento. Y tus turnos y reservas aparecen solos en tu Google Calendar.",
+    "b1_t": "Es tuyo",
+    "b1_d": "Tus datos quedan en tu cuenta de Google. Si un día te vas, te los llevás.",
+    "b2_t": "Cambiás todo vos",
+    "b2_d": "Precios, horarios, servicios y feriados se cambian desde el panel, sin tocar fórmulas ni celdas.",
+    "b3_t": "Panel en el celular",
+    "b3_d": "Ves lo que entra en el día, confirmás y mirás tus números. Los turnos también en tu Google Calendar.",
+    "seguridad": [
+      [
+        "WhatsApp oficial",
+        "Usamos la API oficial de Meta, no aplicaciones no oficiales que pueden bloquear tu número."
+      ],
+      [
+        "Una persona cuando hace falta",
+        "Ante enojo, reclamos o algo fuera de lo común, se frena y te avisa."
+      ],
+      [
+        "Datos cuidados",
+        "Lo mínimo, con consentimiento y baja, según la Ley 25.326."
+      ]
+    ]
+  },
+  "rubros": {
+    "eyebrow": "Rubros",
+    "titulo": "Cada rubro tiene su versión, con su forma de trabajar.",
+    "ver": "Ver demo",
+    "r_pelu_t": "Peluquerías y estética",
+    "r_pelu_d": "Turnos por servicio y profesional, fichas técnicas y lista de espera.",
+    "r_resto_t": "Restaurantes y delivery",
+    "r_resto_d": "Carta con QR, pedidos para retirar o enviar, reservas y opiniones.",
+    "r_cancha_t": "Canchas y complejos",
+    "r_cancha_d": "Reservas por hora y por cancha, sin llamadas ni planillas en papel.",
+    "r_barber_t": "Barberías",
+    "r_barber_d": "Turnos en tres toques, fotos de cortes y clientes que vuelven.",
+    "r_vino_t": "Vinotecas y tiendas",
+    "r_vino_d": "Catálogo por WhatsApp, recomendaciones y pedidos con envío.",
+    "r_servicios_t": "Clínicas, talleres e inmobiliarias",
+    "r_servicios_d": "Consultas, presupuestos y seguimiento. Lo armamos a medida.",
+    "a_medida": "A medida"
+  },
+  "faq": {
+    "eyebrow": "Preguntas",
+    "titulo": "Lo que nos preguntan antes de empezar",
+    "q": [
+      [
+        "Tengo que cambiar mi número de WhatsApp?",
+        "No hace falta cambiar de número. Te ayudamos a conectar el que ya usás o uno nuevo, según lo que te convenga. Te lo explicamos en la primera charla."
+      ],
+      [
+        "Y si el bot no sabe qué contestar?",
+        "Contesta con los precios y datos de tu planilla. Si algo no está cargado, no lo supone: lo dice y te pasa el chat."
+      ],
+      [
+        "Puedo cambiar precios y horarios yo?",
+        "Sí, desde el panel. Lo cambiás ahí y el bot lo usa al instante."
+      ],
+      [
+        "Mis clientes se dan cuenta de que es un bot?",
+        "Habla como tu local y con tus palabras. Igual, si alguien pide hablar con una persona, te lo pasa enseguida."
+      ],
+      [
+        "Cuánto cuesta?",
+        "Para la mayoría de los rubros, desde USD 19 por mes con el Plan Página y desde USD 59 con bot. Restaurantes y bares con mesas tienen la Gestión del salón incluida: desde USD 35 por mes, y desde USD 79 con bot. Sin costo de instalación ni permanencia, y el primer mes no se cobra. Aparte, a cargo del local: lo que cobre Meta por los mensajes de WhatsApp (en Uruguay, unos USD 0,011 por mensaje cuando corresponde) y la comisión de Mercado Pago si cobrás por ahí."
+      ],
+      [
+        "Puedo dar de baja cuando quiera?",
+        "Sí. No hay permanencia: pagás mes adelantado y avisás antes del próximo cobro. Tus datos y tus clientes quedan en tu cuenta de Google."
+      ],
+      [
+        "Trabajan en Uruguay?",
+        "Sí. Te mostramos todo y lo dejamos andando por videollamada, con tu WhatsApp, tu Mercado Pago y tu Google. El precio está en dólares y el soporte es el mismo que en Argentina, con la misma hora."
+      ]
+    ]
+  },
+  "cierre": {
+    "titulo": "Vení a ver cómo atendería tu local.",
+    "texto": "Te mostramos una demo con tu rubro en 20 minutos. Sin compromiso.",
+    "cta_1": "Pedí una demo",
+    "cta_2": "Probar una demo ahora",
+    "mail": "¿Preferís por mail? Escribinos a"
+  },
+  "form": {
+    "titulo": "Dejanos tus datos y te escribimos",
+    "nombre": "Tu nombre",
+    "negocio": "Nombre del negocio",
+    "rubro": "Rubro",
+    "rubro_elegir": "Elegí uno",
+    "contacto": "WhatsApp o email",
+    "pais": "País",
+    "pais_def": "Uruguay",
+    "consentimiento": "Acepto que Nodelico me contacte por este medio. Puedo pedir la baja cuando quiera.",
+    "enviar": "Enviar",
+    "enviando": "Enviando…",
+    "ok": "Gracias! Te vamos a escribir a la brevedad.",
+    "error": "No se pudo enviar. Probá de nuevo en un rato.",
+    "falta": "Completá nombre, negocio y un contacto."
+  },
+  "pie": {
+    "frase": "Empleados digitales para comercios de barrio y PyMEs de servicios.",
+    "producto": "Producto",
+    "empresa": "Nodelico",
+    "demos": "Demos",
+    "alta": "Alta de clientes",
+    "privacidad": "Privacidad",
+    "ciudad": "Hecho en Buenos Aires",
+    "idioma": "País",
+    "pronto": "pronto",
+    "casos": "Casos de clientes"
+  },
+  "demo": {
+    "elegir": "Elegí tu rubro",
+    "estado": "en línea",
+    "escribiendo": "escribiendo…",
+    "audio": "Audio",
+    "escuchado": "Transcripción",
+    "probar": "Preguntale algo",
+    "pie": "Ejemplo con datos inventados.",
+    "pausa": "En tu WhatsApp contesta con una pausa breve, como una persona, y en menos de un minuto.",
+    "orden": [
+      "pelu",
+      "estetica",
+      "resto",
+      "cancha"
+    ],
+    "pelu": {
+      "tab": "Peluquería",
+      "contacto": "Tijera Zurda",
+      "inicial": "T",
+      "hora": "23:47",
+      "msjs": [
+        [
+          "in",
+          "hola! tenés turno para corte y color el sábado?"
+        ],
+        [
+          "out",
+          "Hola! Sí, el sábado me queda 10:30 o 15:00 con Caro"
+        ],
+        [
+          "out",
+          "Corte y color son unas 2 hs y sale $1.900"
+        ],
+        [
+          "in",
+          "10:30 dale. soy Lucía"
+        ],
+        [
+          "out",
+          "Listo Lucía, te anoto sábado 10:30 😊"
+        ],
+        [
+          "out",
+          "El viernes te mando un mensajito para recordarte"
+        ]
+      ],
+      "hoja": "Turnos",
+      "cols": [
+        "Fecha",
+        "Hora",
+        "Cliente",
+        "Servicio",
+        "Estado"
+      ],
+      "fila": [
+        "Sábado",
+        "09:00",
+        "Martina G.",
+        "Brushing",
+        "Confirmado"
+      ],
+      "nueva": [
+        "Sábado",
+        "10:30",
+        "Lucía",
+        "Corte y color",
+        "Confirmado"
+      ],
+      "chips": [
+        [
+          "Cuánto sale el brushing?",
+          [
+            "El brushing sale $600",
+            "Si querés te lo sumo al turno del sábado"
+          ]
+        ],
+        [
+          "Puedo cambiar el turno?",
+          [
+            "Sí, obvio. Qué día te queda mejor?",
+            "El link para cambiarlo también te llega en el recordatorio"
+          ]
+        ],
+        [
+          "Quiero hablar con alguien",
+          [
+            "Dale, le aviso a Caro y te escribe ella en un ratito"
+          ]
+        ]
+      ]
+    },
+    "taller": {
+      "tab": "Taller",
+      "contacto": "Taller Benedetti",
+      "inicial": "B",
+      "hora": "07:52",
+      "msjs": [
+        [
+          "in",
+          "buen día, les mando un audio"
+        ],
+        [
+          "audio",
+          "0:21",
+          "Tengo un Gol 2015 y cuando doblo hace un ruido como un golpecito adelante, me lo pueden ver esta semana?"
+        ],
+        [
+          "out",
+          "Buen día! Ya te escuché"
+        ],
+        [
+          "out",
+          "Ese golpecito al doblar lo tiene que ver Hugo, puede ser algo del tren delantero"
+        ],
+        [
+          "out",
+          "Te puedo dar jueves 9:00 o viernes 14:00 para revisarlo. Cuál te sirve?"
+        ],
+        [
+          "in",
+          "jueves 9 perfecto, soy Martín"
+        ],
+        [
+          "out",
+          "Listo Martín, jueves 9:00. Traé el auto un ratito antes si podés"
+        ]
+      ],
+      "hoja": "Turnos taller",
+      "cols": [
+        "Fecha",
+        "Hora",
+        "Cliente",
+        "Vehículo",
+        "Estado"
+      ],
+      "fila": [
+        "Jueves",
+        "08:00",
+        "Raúl P.",
+        "Fiat Cronos",
+        "Confirmado"
+      ],
+      "nueva": [
+        "Jueves",
+        "09:00",
+        "Martín",
+        "Gol 2015",
+        "Confirmado"
+      ],
+      "chips": [
+        [
+          "Cuánto sale el service?",
+          [
+            "El service de 10.000 km arranca en $4.500 con aceite y filtros",
+            "Depende del auto, si me decís cuál te paso el número exacto"
+          ]
+        ],
+        [
+          "Me pasan un presupuesto?",
+          [
+            "Sí. Mandame fotos o un audio contando qué le pasa",
+            "Hugo lo mira y te pasamos el presupuesto por acá"
+          ]
+        ],
+        [
+          "Quiero hablar con alguien",
+          [
+            "Dale, le aviso a Hugo y te llama apenas se libere"
+          ]
+        ]
+      ]
+    },
+    "resto": {
+      "tab": "Restaurante",
+      "contacto": "Cantina Pirovano",
+      "inicial": "P",
+      "hora": "21:14",
+      "msjs": [
+        [
+          "in",
+          "hola hacen envíos a Pocitos?"
+        ],
+        [
+          "out",
+          "Hola! Sí, hasta las 23:30. El envío a Pocitos sale $90"
+        ],
+        [
+          "in",
+          "2 milanesas napolitanas con fritas"
+        ],
+        [
+          "out",
+          "Genial, son $1.100 más el envío"
+        ],
+        [
+          "out",
+          "Pagás en efectivo o transferencia?"
+        ],
+        [
+          "in",
+          "transferencia"
+        ],
+        [
+          "out",
+          "Perfecto. Te paso los datos para transferir y en unos 40 min está en tu casa"
+        ]
+      ],
+      "hoja": "Pedidos",
+      "cols": [
+        "Hora",
+        "Cliente",
+        "Pedido",
+        "Entrega",
+        "Estado"
+      ],
+      "fila": [
+        "20:58",
+        "Sofía R.",
+        "Ravioles x2",
+        "Retira",
+        "Listo"
+      ],
+      "nueva": [
+        "21:15",
+        "Pocitos",
+        "Milanesa napo x2",
+        "Envío",
+        "Recibido"
+      ],
+      "chips": [
+        [
+          "Tienen opciones sin TACC?",
+          [
+            "Sí, tenemos tres platos sin TACC",
+            "Te paso la carta con eso marcado"
+          ]
+        ],
+        [
+          "Puedo reservar para el sábado?",
+          [
+            "Sí. Para cuántos sería y a qué hora?"
+          ]
+        ],
+        [
+          "Quiero hablar con alguien",
+          [
+            "Dale, le aviso al encargado y te escribe enseguida"
+          ]
+        ]
+      ]
+    },
+    "cancha": {
+      "tab": "Canchas",
+      "contacto": "Canchas Lo de Pato",
+      "inicial": "P",
+      "hora": "18:03",
+      "msjs": [
+        [
+          "in",
+          "hay cancha de 5 hoy a las 21?"
+        ],
+        [
+          "out",
+          "A las 21 no me quedó nada"
+        ],
+        [
+          "out",
+          "Tengo 20:00 o 22:00. Te sirve alguna?"
+        ],
+        [
+          "in",
+          "22 dale"
+        ],
+        [
+          "out",
+          "Listo, cancha 2 a las 22:00. Sale $1.600"
+        ],
+        [
+          "out",
+          "Para dejarla fija es una seña de $500 por transferencia"
+        ]
+      ],
+      "hoja": "Reservas",
+      "cols": [
+        "Hora",
+        "Cancha",
+        "Cliente",
+        "Tipo",
+        "Estado"
+      ],
+      "fila": [
+        "20:00",
+        "Cancha 1",
+        "Nico F.",
+        "Fútbol 5",
+        "Pagada"
+      ],
+      "nueva": [
+        "22:00",
+        "Cancha 2",
+        "Martín",
+        "Fútbol 5",
+        "Seña"
+      ],
+      "chips": [
+        [
+          "Tienen pádel?",
+          [
+            "Sí, dos canchas de pádel. La hora sale $1.000"
+          ]
+        ],
+        [
+          "Puedo dejarla fija todos los martes?",
+          [
+            "Sí, se puede. Te la dejo a nombre tuyo y te aviso cada lunes"
+          ]
+        ],
+        [
+          "Quiero hablar con alguien",
+          [
+            "Dale, le aviso a Juan y te escribe en un rato"
+          ]
+        ]
+      ]
+    },
+    "estetica": {
+      "tab": "Estética",
+      "contacto": "Ofelia Estética",
+      "inicial": "O",
+      "hora": "22:31",
+      "msjs": [
+        [
+          "in",
+          "hola! quería saber precio de lifting de pestañas y si hay turno esta semana"
+        ],
+        [
+          "out",
+          "Hola! El lifting de pestañas sale $1.200 y dura una hora. Esta semana lo hace Vale el jueves 11:00 o el viernes 17:30. Cuál te queda mejor?"
+        ],
+        [
+          "in",
+          "viernes 17:30. soy Paula"
+        ],
+        [
+          "out",
+          "Listo Paula, te anoto el viernes 17:30 con Vale 😊 Te paso los cuidados: venir sin máscara y sin lentes de contacto. El jueves te mando un recordatorio"
+        ]
+      ],
+      "hoja": "Turnos",
+      "cols": [
+        "Fecha",
+        "Hora",
+        "Clienta",
+        "Servicio",
+        "Estado"
+      ],
+      "fila": [
+        "Viernes",
+        "16:00",
+        "Romina T.",
+        "Manicura",
+        "Confirmado"
+      ],
+      "nueva": [
+        "Viernes",
+        "17:30",
+        "Paula",
+        "Lifting",
+        "Confirmado"
+      ],
+      "chips": [
+        [
+          "Hacen depilación definitiva?",
+          [
+            "Sí, con Sofi. Te paso los precios por zona y los días que atiende"
+          ]
+        ],
+        [
+          "Puedo pagar con tarjeta?",
+          [
+            "Sí, en el local con débito, crédito o Mercado Pago"
+          ]
+        ],
+        [
+          "Quiero hablar con alguien",
+          [
+            "Dale, le aviso a Caro y te escribe en un ratito"
+          ]
+        ]
+      ]
+    },
+    "lavadero": {
+      "tab": "Lavadero",
+      "contacto": "Brillo Gutiérrez Detailing",
+      "inicial": "B",
+      "hora": "08:41",
+      "msjs": [
+        [
+          "in",
+          "hola, cuánto sale lavado completo?"
+        ],
+        [
+          "out",
+          "Hola! Qué vehículo es? Auto, SUV o camioneta grande?"
+        ],
+        [
+          "in",
+          "una ecosport"
+        ],
+        [
+          "out",
+          "Para SUV el lavado completo sale $850 y tarda una hora"
+        ],
+        [
+          "in",
+          "tenés hoy a la tarde? patente AE456FG"
+        ],
+        [
+          "out",
+          "Te anoto hoy 16:30. Te escribimos apenas esté lista para retirar"
+        ]
+      ],
+      "hoja": "Turnos",
+      "cols": [
+        "Hora",
+        "Box",
+        "Patente",
+        "Servicio",
+        "Estado"
+      ],
+      "fila": [
+        "16:00",
+        "Box 1",
+        "AF654MN",
+        "Lavado completo",
+        "Lavando"
+      ],
+      "nueva": [
+        "16:30",
+        "Box 2",
+        "AE456FG",
+        "Lavado completo",
+        "Por llegar"
+      ],
+      "chips": [
+        [
+          "Lavan motos?",
+          [
+            "Sí, el lavado exterior de moto sale $300"
+          ]
+        ],
+        [
+          "Hacen tratamiento cerámico?",
+          [
+            "Sí, en el box de detailing. Para auto arranca en $8.000 y lleva el día",
+            "Te paso un turno?"
+          ]
+        ],
+        [
+          "Quiero hablar con alguien",
+          [
+            "Dale, le aviso a Gaby y te escribe en un rato"
+          ]
+        ]
+      ]
+    },
+    "alquiler": {
+      "tab": "Alquileres",
+      "contacto": "Administración Arrieta & Hijos",
+      "inicial": "A",
+      "hora": "09:12",
+      "msjs": [
+        [
+          "in",
+          "hola, sigue disponible el apartamento de 2 dormitorios de Pocitos?"
+        ],
+        [
+          "out",
+          "Hola! Sí, sigue disponible. Sale $28.000 por mes más $4.500 de gastos comunes"
+        ],
+        [
+          "in",
+          "puedo verlo el jueves a la tarde?"
+        ],
+        [
+          "out",
+          "Te anoto el jueves 17:30 con Clara. Te pido nombre y te confirmo por acá"
+        ],
+        [
+          "in",
+          "soy inquilina del de Cordón, se rompió el calefón"
+        ],
+        [
+          "out",
+          "Uh, qué macana. Cargalo en tu portal así le avisamos al dueño y al técnico: te paso el link"
+        ]
+      ],
+      "hoja": "Reclamos",
+      "cols": [
+        "Fecha",
+        "Propiedad",
+        "Tema",
+        "Urgencia",
+        "Estado"
+      ],
+      "fila": [
+        "05/12",
+        "Bulevar España 2140 3° B",
+        "Plomería",
+        "Urgente",
+        "En curso"
+      ],
+      "nueva": [
+        "08/12",
+        "Calle Demo 456 PB",
+        "Calefón",
+        "Urgente",
+        "Nuevo"
+      ],
+      "chips": [
+        [
+          "Cuánto pago este mes?",
+          [
+            "Lo ves en tu portal con tu WhatsApp y el código del contrato",
+            "Ahí también avisás que pagaste y te queda el recibo"
+          ]
+        ],
+        [
+          "Cuándo me aumenta?",
+          [
+            "Según tu contrato el próximo ajuste es por IPC. La fecha y el monto los ves en tu portal"
+          ]
+        ],
+        [
+          "Quiero hablar con alguien",
+          [
+            "Dale, le aviso a Clara y te escribe en un rato"
+          ]
+        ]
+      ]
+    }
+  },
+  "facu": {
+    "eyebrow": "Quién está detrás",
+    "titulo": "Hola, soy Facu.",
+    "texto": "Armo cada Nodelico yo, desde Buenos Aires, en la misma hora que Montevideo. Hacemos una videollamada, aprendo cómo atendés y lo dejo hablando como tu local. Si algo no te cierra, me escribís a mí.",
+    "firma": "Facundo Luna · Fundador"
+  },
+  "servicios": {
+    "eyebrow": "Servicios",
+    "titulo": "Todo lo que Nodelico puede hacer por tu negocio.",
+    "intro": "Elegís lo que te sirve hoy y sumás el resto cuando quieras. Todo se arma a la medida de tu local y lo instalamos nosotros.",
+    "muestra": "Ver una web de muestra",
+    "grupos": [
+      {
+        "t": "Atención por WhatsApp e Instagram",
+        "v": "Ningún mensaje queda sin respuesta, ni a la noche ni un domingo.",
+        "items": [
+          [
+            "Empleado digital en tu WhatsApp",
+            "Contesta precios, horarios, ubicación y catálogo con las palabras de tu local."
+          ],
+          [
+            "Entiende audios",
+            "Tus clientes mandan audio como siempre y les responde por escrito."
+          ],
+          [
+            "Habla como una persona",
+            "Mensajes cortos y una pausa breve antes de contestar, como alguien que está atendiendo. Siempre en menos de un minuto."
+          ],
+          [
+            "Mensajes de Instagram",
+            "El mismo asistente contesta los mensajes directos de tu cuenta."
+          ],
+          [
+            "Te pasa el chat cuando hace falta",
+            "Ante un reclamo, un enojo o algo fuera de lo común, frena y te avisa."
+          ]
+        ]
+      },
+      {
+        "t": "Turnos y reservas",
+        "v": "Tomás turnos a cualquier hora y se pierden menos.",
+        "items": [
+          [
+            "Turnos online",
+            "Da turnos con los horarios libres reales, por profesional y por servicio."
+          ],
+          [
+            "Recordatorio un día antes",
+            "Le escribe al cliente para que no se olvide y confirme."
+          ],
+          [
+            "Cambiar o cancelar solo",
+            "El cliente reprograma desde el chat y el lugar queda libre para otro."
+          ],
+          [
+            "Clases, packs y masajes",
+            "Grilla semanal con cupos, packs de clases, lista de espera y turnos de masaje. El alumno entra con su WhatsApp y un PIN."
+          ],
+          [
+            "Reservas de mesa y de cancha",
+            "Con seña cuando la pedís, y la mesa la asignás vos."
+          ]
+        ]
+      },
+      {
+        "t": "Pedidos y gastronomía",
+        "v": "Más pedidos con menos teléfono y menos errores en la cocina.",
+        "items": [
+          [
+            "Carta digital con QR o NFC",
+            "En la mesa o el mostrador, con fotos, precios y categorías."
+          ],
+          [
+            "Pedidos de mesa, retiro y delivery",
+            "Llegan ordenados al panel y al cliente le avisa cuando está listo o en camino."
+          ],
+          [
+            "Pantalla de cocina",
+            "La cocina ve cada pedido apenas entra, sin papelitos."
+          ],
+          [
+            "Promociones y stock",
+            "Prendés una promo o marcás algo sin stock en un toque y se actualiza en la carta."
+          ]
+        ]
+      },
+      {
+        "t": "Clientes y ventas",
+        "v": "Volvés a escribirle a quien no cerró o no volvió.",
+        "items": [
+          [
+            "Base de clientes en tu Google",
+            "Cada persona que escribe queda anotada con lo que pidió y cuándo."
+          ],
+          [
+            "Clientes que vuelven",
+            "Les escribe a quienes hace un mes que no vienen, solo si aceptaron recibir mensajes."
+          ],
+          [
+            "Seguimiento de presupuestos",
+            "A las 48 horas pregunta por el presupuesto que quedó sin respuesta."
+          ],
+          [
+            "Puntos y fidelización",
+            "Tus clientes suman puntos con cada compra y los canjean en el local."
+          ],
+          [
+            "Opiniones de clientes",
+            "Pide la opinión después de cada visita y te avisa enseguida si algo salió mal."
+          ]
+        ]
+      },
+      {
+        "t": "Gestión del local",
+        "v": "Ves todo desde el celular, estés o no en el local.",
+        "items": [
+          [
+            "Panel en el celular",
+            "Pedidos, reservas, opiniones y stock en una app que se instala sin tienda."
+          ],
+          [
+            "Equipo con permisos",
+            "Mozo, cocina, encargado y dueño, cada uno ve solo lo suyo."
+          ],
+          [
+            "Caja y costos",
+            "Ventas por medio de pago y cuánto te cuesta cada plato."
+          ],
+          [
+            "Historial de cambios",
+            "Sabés quién cambió qué y cuándo, en el panel o en la planilla."
+          ],
+          [
+            "Resumen de tus números",
+            "Cómo vienen las consultas, los turnos y las ventas, sin armar nada."
+          ]
+        ]
+      },
+      {
+        "t": "Tu web",
+        "v": "Te encuentran en Google y tus clientes llegan a vos sin intermediarios.",
+        "items": [
+          [
+            "Página de tu local incluida",
+            "tunegocio.nodelico.com, con carta, turnos o reservas y botón de WhatsApp."
+          ],
+          [
+            "Web a medida con dominio propio",
+            "Diseño propio con tu marca en tu dominio (tunegocio.com.uy). Se paga una sola vez, con el dominio incluido."
+          ],
+          [
+            "Mantenimiento sin cargo con el asistente",
+            "El mantenimiento de la web a medida es mensual. Si tenés el asistente de WhatsApp, no lo pagás."
+          ]
+        ]
+      }
+    ]
+  },
+  "condiciones": {
+    "eyebrow": "Condiciones",
+    "titulo": "Lo que incluye cada plan, sin letra chica.",
+    "items": [
+      [
+        "Instalación sin costo",
+        "Cargamos hasta 100 productos o 40 servicios y hasta 6 profesionales o canchas, conectamos 1 número, te damos una capacitación de 45 minutos y lo probás antes de salir. Si tu local necesita más, te lo cotizamos antes."
+      ],
+      [
+        "Primer mes sin cargo",
+        "El primer mes con Nodelico no lo pagás. Desde el segundo, el abono completo de tu plan, mes adelantado. Si en ese mes ves que no te sirve, lo apagamos y no debés nada."
+      ],
+      [
+        "Cuándo queda lista",
+        "Plan Página queda lista en el día. Con bot, en 2 días hábiles (Nivel 1) o 3 (Nivel 2 y 3): conectamos tu número a WhatsApp, cargamos tu catálogo y lo probamos con vos antes de salir."
+      ],
+      [
+        "Qué es una conversación",
+        "La charla con un cliente en el mismo día, tenga 2 mensajes o 20. Un local que recibe 30 consultas por día usa unas 900 por mes."
+      ],
+      [
+        "Si te pasás del límite",
+        "Te avisamos y te sugerimos el plan que te conviene. El bot no se corta y no hay cargos sorpresa."
+      ],
+      [
+        "Sin permanencia",
+        "Desde el segundo mes pagás mes adelantado y te das de baja antes del próximo cobro. Te llevás tu planilla y tu base de clientes."
+      ],
+      [
+        "Soporte",
+        "Directo con nosotros por WhatsApp, todos los días y en todos los planes. Te respondemos en el día, también si el bot se cae."
+      ],
+      [
+        "Sucursales y usuarios",
+        "Plan Página y Nivel 1 son para 1 sucursal. En Nivel 2 y 3 sumás sucursales y las ves todas desde el mismo panel; la instalación de cada sucursal nueva te la cotizamos antes. En todos los planes podés sumar más usuarios del panel."
+      ],
+      [
+        "Mensajes de WhatsApp: lo que cobra Meta lo paga el local",
+        "Meta, la dueña de WhatsApp, regala los primeros 1.000 mensajes de respuesta por mes en cada número. Ojo: cuenta mensajes, no conversaciones, así que rinden unas 200 a 300 charlas. Si tu local pasa ese límite, Meta cobra cada mensaje extra (hoy unos USD 0,011 en Uruguay), y los mensajes de plantilla, como recordatorios y promociones, se cobran siempre. Ese costo no está incluido en el abono y lo paga el local: se carga a tu medio de pago en tu cuenta de Meta o, si tu número está en nuestra cuenta, te lo pasamos tal cual, sin recargo, en el próximo cobro."
+      ],
+      [
+        "Mercado Pago",
+        "Si cobrás con Mercado Pago, su comisión va a cargo del local, igual que con cualquier cobro tuyo."
+      ],
+      [
+        "Precio en dólares, sin ajuste por inflación",
+        "El abono está en dólares estadounidenses y no se ajusta por inflación. Si algún día cambia la lista, te avisamos con 60 días de anticipación. Y no hay permanencia: si no te conviene, te das de baja antes del próximo cobro."
+      ]
+    ]
+  },
+  "calc": {
+    "eyebrow": "Calculadora",
+    "titulo": "Cuánto podría recuperar tu negocio.",
+    "intro": "Mové los valores con los números de tu local. Es una cuenta simple para ver si Nodelico te conviene, no una promesa.",
+    "consultas": "Consultas por mes en WhatsApp e Instagram",
+    "perdidas": "Consultas que hoy se pierden o se contestan tarde",
+    "ticket": "Ticket promedio por venta",
+    "conv": "De las recuperadas, cuántas terminan en venta",
+    "margen": "Margen que te queda de cada venta",
+    "plan": "Plan",
+    "planes": [
+      [
+        "n1",
+        "Nivel 1",
+        59
+      ],
+      [
+        "n2",
+        "Nivel 2",
+        79
+      ],
+      [
+        "n3",
+        "Nivel 3",
+        119
+      ]
+    ],
+    "r_ventas": "Ventas adicionales por mes",
+    "r_fact": "Facturación adicional",
+    "r_margen": "Ganancia de esas ventas",
+    "r_abono": "Abono del plan",
+    "r_neto": "Te queda por mes, después del abono",
+    "ok": "Con estos números, el plan se pagaría solo.",
+    "bajo": "Con estos números el abono pesa más que lo que recuperarías. Te conviene empezar por el Plan Página o charlarlo con nosotros.",
+    "nota": "Simulación con los valores que elegiste. No garantiza ventas y no incluye impuestos, los mensajes de WhatsApp que cobra Meta (a cargo del local) ni otros costos.",
+    "cta": "Hablemos con tus números",
+    "def": {
+      "consultas": 400,
+      "perdidas": 15,
+      "ticket": 25,
+      "conv": 30,
+      "margen": 60,
+      "plan": "n2"
+    }
+  },
+  "rubros_home": {
+    "eyebrow": "Por rubro",
+    "titulo": "Elegí tu rubro y mirá cómo trabajaría en tu local.",
+    "ver": "Ver cómo funciona",
+    "otros": "Clínicas, talleres, inmobiliarias y otros rubros: lo armamos a medida.",
+    "otros_cta": "Consultanos"
+  },
+  "rubro_pags": [
+    {
+      "slug": "estetica",
+      "tab": "Estética",
+      "card": "Turnos por profesional, seña y fichas de cada clienta.",
+      "rubro_form": "Estética y uñas",
+      "titulo_meta": "Nodelico para centros de estética · Turnos y WhatsApp atendidos",
+      "desc_meta": "Asistente de WhatsApp para centros de estética, uñas y spa: responde, da turnos por profesional, pide seña y recuerda cada turno.",
+      "eyebrow": "Para centros de estética, uñas y spa",
+      "h1_1": "Tu agenda atendida",
+      "h1_2": "mientras estás con una clienta.",
+      "bajada": "Nodelico contesta los mensajes de tu centro, da turnos con la profesional que corresponde y le recuerda a cada clienta su turno. Vos seguís con lo tuyo.",
+      "chat": "estetica",
+      "demo_l": "ofelia-estetica",
+      "demo_n": "Ofelia Estética",
+      "demo_plan": "n3",
+      "otras": [],
+      "ben_t": "Lo que cambia en tu centro",
+      "ben": [
+        [
+          "No pierdas clientas por contestar tarde",
+          "Responde precios, duración y horarios en menos de un minuto, también a la noche y los domingos."
+        ],
+        [
+          "Menos ausencias",
+          "Recordatorio por WhatsApp un día antes, con un link para cambiar o cancelar que libera el lugar para otra clienta."
+        ],
+        [
+          "Cada servicio con su profesional",
+          "Uñas, pestañas o faciales: el turno se da con quien hace ese servicio y con la duración real."
+        ],
+        [
+          "Seña cuando la necesitás",
+          "En los servicios largos pedís seña con tus datos de transferencia o el link de Mercado Pago. Si no se paga, el turno se libera."
+        ],
+        [
+          "Fichas y cuidados a mano",
+          "Alergias, fotos y notas de cada clienta en su ficha. Las indicaciones de antes y después le llegan con el turno."
+        ],
+        [
+          "Clientas que vuelven",
+          "Packs, gift cards y un mensaje a quien hace tiempo que no viene, solo si aceptó recibirlo."
+        ]
+      ],
+      "plan_t": "Nivel 2 · Agenda y clientes",
+      "plan_d": "Es el que más usan los centros de estética: turnos con disponibilidad real, recordatorios y ficha de cada clienta. Si querés que también les escriba a las que no vuelven, el Nivel 3.",
+      "faq": [
+        [
+          "Puede dar consejos sobre tratamientos?",
+          "No. Informa los servicios, precios y cuidados que cargás vos. Ante una consulta de salud, como un embarazo o una alergia, te pasa el chat a vos o a la profesional."
+        ],
+        [
+          "Cada profesional ve su agenda?",
+          "Sí. Cada una entra al panel con su acceso y ve sus turnos y su comisión."
+        ],
+        [
+          "Puedo cobrar seña?",
+          "Sí, por servicio. El asistente le pasa tus datos de transferencia o el link de Mercado Pago y, si no se paga a tiempo, el turno se cancela solo."
+        ],
+        [
+          "Qué pasa con las clientas que ya tengo?",
+          "Si las tenés en una lista o planilla, las sumamos en la instalación."
+        ],
+        [
+          "Mis clientas se dan cuenta de que es un asistente?",
+          "Escribe con el tono de tu centro. Si alguien lo pregunta, dice que es el asistente virtual, y si pide hablar con una persona te pasa el chat."
+        ]
+      ],
+      "calc": {
+        "consultas": 300,
+        "perdidas": 15,
+        "ticket": 25,
+        "conv": 30,
+        "margen": 60,
+        "plan": "n2"
+      }
+    },
+    {
+      "slug": "peluquerias",
+      "tab": "Peluquerías y barberías",
+      "card": "Turnos por profesional, ficha técnica y comisiones.",
+      "rubro_form": "Peluquerías",
+      "titulo_meta": "Nodelico para peluquerías y barberías · Turnos por WhatsApp",
+      "desc_meta": "Asistente de WhatsApp para peluquerías y barberías: responde, da turnos por profesional, recuerda cada turno y lleva la ficha técnica de cada cliente.",
+      "eyebrow": "Para peluquerías y barberías",
+      "h1_1": "Tus sillas ocupadas,",
+      "h1_2": "sin vivir pegado al celular.",
+      "bajada": "Nodelico contesta tu WhatsApp, da turnos por profesional y servicio y le recuerda el turno a cada cliente. Vos cortás tranquilo.",
+      "chat": "pelu",
+      "demo_l": "tijera-zurda",
+      "demo_n": "Tijera Zurda",
+      "demo_plan": "pagina",
+      "otras": [
+        [
+          "gualtieri-barber",
+          "Gualtieri Barber Club"
+        ]
+      ],
+      "ben_t": "Lo que cambia en tu peluquería",
+      "ben": [
+        [
+          "Contestá aunque estés cortando",
+          "Responde precios, horarios y turnos libres en menos de un minuto, sin que sueltes la tijera."
+        ],
+        [
+          "Menos sillas vacías",
+          "Recordatorio un día antes con link para cambiar o cancelar, y lista de espera que avisa cuando se libera un lugar."
+        ],
+        [
+          "Turnos que respetan a cada uno",
+          "Por profesional, con sus días, sus horarios y la duración real de cada servicio."
+        ],
+        [
+          "La fórmula de cada cliente guardada",
+          "Ficha técnica con color, corte, test de alergia y fotos con permiso del cliente."
+        ],
+        [
+          "Caja y comisiones sin cuentas a mano",
+          "Lo facturado por profesional y la comisión de cada uno, en el panel del celular."
+        ],
+        [
+          "Clientes que vuelven a tiempo",
+          "Cada servicio tiene su \"volver cada tantos días\" y el panel te avisa a quién escribirle. En el Nivel 3 le escribe el asistente."
+        ]
+      ],
+      "plan_t": "Nivel 2 · Agenda y clientes",
+      "plan_d": "Turnos con disponibilidad real, recordatorio por WhatsApp y ficha de cada cliente. Si recién empezás, el Plan Página ya te da turnos online sin bot.",
+      "faq": [
+        [
+          "Sirve para barberías?",
+          "Sí. Tiene diseño propio para barberías y el turno se saca en tres toques. Mirá la demo de Gualtieri Barber Club."
+        ],
+        [
+          "Mis peluqueros pueden ver su agenda?",
+          "Sí. Cada uno entra al panel con su acceso y ve sus turnos y su comisión."
+        ],
+        [
+          "Tengo que dejar de dar turnos por teléfono?",
+          "No. Los que das vos los cargás en el panel en dos toques y quedan en la misma agenda."
+        ],
+        [
+          "Puedo cambiar precios yo?",
+          "Sí, desde el panel, en la pestaña Servicios. El cambio se usa enseguida."
+        ],
+        [
+          "Y si un cliente quiere hablar conmigo?",
+          "Te pasa el chat y te avisa. Lo mismo ante un reclamo o algo fuera de lo común."
+        ]
+      ],
+      "calc": {
+        "consultas": 250,
+        "perdidas": 15,
+        "ticket": 15,
+        "conv": 30,
+        "margen": 60,
+        "plan": "n2"
+      }
+    },
+    {
+      "slug": "canchas",
+      "tab": "Canchas",
+      "card": "Reservas por deporte y cancha, seña y turnos fijos.",
+      "rubro_form": "Canchas",
+      "titulo_meta": "Nodelico para canchas · Reservas por WhatsApp",
+      "desc_meta": "Asistente de WhatsApp para canchas de fútbol, pádel y tenis: muestra horarios libres, toma reservas con seña, maneja turnos fijos y la caja del complejo.",
+      "eyebrow": "Para canchas y complejos deportivos",
+      "h1_1": "Las canchas reservadas,",
+      "h1_2": "sin atender el teléfono a las 23.",
+      "bajada": "Nodelico contesta las consultas, muestra los horarios libres de cada cancha y toma la reserva con seña. Vos te ocupás del complejo.",
+      "chat": "cancha",
+      "demo_l": "lo-de-pato",
+      "demo_n": "Canchas Lo de Pato",
+      "demo_plan": "n2",
+      "otras": [],
+      "ben_t": "Lo que cambia en tu complejo",
+      "ben": [
+        [
+          "Reservas a cualquier hora",
+          "Muestra los horarios libres por deporte y por cancha, también a la noche, cuando más se arma el partido."
+        ],
+        [
+          "Menos canchas vacías por faltazos",
+          "Pide seña con tus datos de transferencia o el link de Mercado Pago y recuerda el partido antes de jugar."
+        ],
+        [
+          "Turnos fijos sin planilla en papel",
+          "El grupo de los martes queda fijo y se arma solo cada semana."
+        ],
+        [
+          "Precio según el horario",
+          "Tarifa distinta para la noche y el fin de semana, sin tener que acordarte."
+        ],
+        [
+          "La caja del día en un toque",
+          "Canchas y buffet en la misma caja, con un resumen listo para mandar por WhatsApp."
+        ],
+        [
+          "Fútbol, pádel y tenis juntos",
+          "El cliente elige el deporte y ve solo esas canchas."
+        ]
+      ],
+      "plan_t": "Nivel 2 · Agenda y clientes",
+      "plan_d": "Reservas con disponibilidad real, seña y recordatorio antes de jugar. Con el Plan Página tenés reservas online sin bot.",
+      "faq": [
+        [
+          "Se puede pedir seña?",
+          "Sí. El asistente pasa tus datos de transferencia o el link de Mercado Pago y la reserva queda en seña hasta que pagan."
+        ],
+        [
+          "Sirve si tengo fútbol y pádel?",
+          "Sí. Cada cancha tiene su deporte y el cliente elige primero qué quiere jugar."
+        ],
+        [
+          "Cómo se manejan los turnos fijos?",
+          "Los cargás una vez en el panel y se pasan solos a la agenda de cada semana."
+        ],
+        [
+          "Puedo bloquear una cancha por un torneo?",
+          "Sí. Desde el panel bloqueás la cancha y el horario, y deja de ofrecerse."
+        ],
+        [
+          "Tienen caja para el buffet?",
+          "Sí. La caja del complejo suma canchas y buffet, y al cerrar te arma el resumen del día."
+        ]
+      ],
+      "calc": {
+        "consultas": 600,
+        "perdidas": 10,
+        "ticket": 40,
+        "conv": 40,
+        "margen": 70,
+        "plan": "n2"
+      }
+    },
+    {
+      "slug": "restaurantes",
+      "tab": "Gastronomía",
+      "card": "Pedidos, reservas y carta con QR para restaurantes, bares y cafeterías.",
+      "rubro_form": "Restaurantes",
+      "titulo_meta": "Nodelico para gastronomía · Restaurantes, bares y cafeterías",
+      "desc_meta": "Asistente de WhatsApp e Instagram para restaurantes, bares y cafeterías: toma pedidos y reservas, con carta QR que actualizás desde el panel.",
+      "eyebrow": "Para restaurantes, bares y cafeterías",
+      "h1_1": "Más pedidos y reservas,",
+      "h1_2": "aunque el salón esté lleno.",
+      "bajada": "Nodelico contesta tu WhatsApp e Instagram, toma pedidos para retirar o delivery y reserva mesas. Tu carta online se actualiza desde el panel, sin imprimir nada.",
+      "chat": "resto",
+      "demo_l": "cantina-pirovano",
+      "demo_n": "Cantina Pirovano",
+      "demo_plan": "salon",
+      "otras": [
+        [
+          "cafe-mansilla",
+          "Café Mansilla"
+        ],
+        [
+          "pizzeria-atilio",
+          "Pizzería Atilio"
+        ]
+      ],
+      "ben_t": "Lo que cambia en tu local",
+      "ben": [
+        [
+          "Seguí tomando pedidos en hora pico",
+          "Toma el pedido, pide la dirección y confirma el total en menos de un minuto, mientras tu equipo cocina."
+        ],
+        [
+          "Actualizá precios sin imprimir cartas",
+          "Carta online con QR: cambiás un precio en el panel y ya se ve."
+        ],
+        [
+          "El cliente sabe dónde está su pedido",
+          "Le avisa por WhatsApp cuando está listo o en camino, y te ahorrás el \"¿falta mucho?\"."
+        ],
+        [
+          "Reservas sin cuaderno",
+          "Toma la reserva con nombre y cantidad de personas, y la mesa la asignás vos."
+        ],
+        [
+          "Menos errores entre salón y cocina",
+          "Pedidos ordenados en el panel y pantalla de cocina, con la Gestión del salón incluida."
+        ],
+        [
+          "Clientes que vuelven",
+          "Promos y tarjeta de puntos. Los mensajes van solo a quien aceptó recibirlos."
+        ]
+      ],
+      "plan_t": "Nivel 1 · Recepcionista",
+      "plan_d": "Es el punto de partida para gastronomía con mesas: contesta, toma pedidos y reservas, y ya trae la Gestión del salón con pedidos desde la mesa, cocina y caja. USD 79 por mes.",
+      "faq": [
+        [
+          "Sirve para bares, cafeterías y pizzerías?",
+          "Sí. Cada tipo tiene su diseño, y el asistente sabe, por ejemplo, tomar pizzas mitad y mitad o gustos de helado."
+        ],
+        [
+          "Cobran comisión por pedido?",
+          "No. Pagás el abono del plan. Si cobrás con Mercado Pago, la comisión es la de Mercado Pago."
+        ],
+        [
+          "Y si preguntan por sin TACC o alérgenos?",
+          "Contesta solo con lo que marcaste en tu carta. Si no está claro, no lo supone y te pasa el chat."
+        ],
+        [
+          "Necesito la pantalla de cocina?",
+          "No es obligatoria, pero ya viene incluida: en restaurantes y bares con mesas todos los planes traen la Gestión del salón. Si sos rotisería o delivery sin mesas, tenés la lista sin salón, desde USD 19 por mes."
+        ],
+        [
+          "Puedo cambiar la carta yo?",
+          "Sí. Precios, platos, fotos y lo que no hay hoy se cambian desde el panel."
+        ]
+      ],
+      "calc": {
+        "consultas": 800,
+        "perdidas": 10,
+        "ticket": 12,
+        "conv": 40,
+        "margen": 35,
+        "plan": "n1"
+      },
+      "lista": "gastro",
+      "planes_calc": [
+        [
+          "n1",
+          "Nivel 1 con salón",
+          79
+        ],
+        [
+          "n2",
+          "Nivel 2 con salón",
+          99
+        ],
+        [
+          "n3",
+          "Nivel 3 con salón",
+          139
+        ]
+      ]
+    },
+    {
+      "slug": "lavaderos",
+      "tab": "Lavaderos",
+      "card": "Turnos por box, precio según el vehículo y aviso de auto listo.",
+      "rubro_form": "Lavaderos",
+      "titulo_meta": "Nodelico para lavaderos de autos · Turnos y avisos por WhatsApp",
+      "desc_meta": "Asistente de WhatsApp para lavaderos de autos y detailing: da precios según el vehículo, toma turnos por box, anota la patente y avisa cuando el auto está listo.",
+      "eyebrow": "Para lavaderos de autos y detailing",
+      "h1_1": "Los autos entran con turno,",
+      "h1_2": "y salen con aviso por WhatsApp.",
+      "bajada": "Nodelico contesta cuánto sale según el vehículo, da turno en el box libre y anota la patente. Cuando el auto está listo, le avisás al cliente con un toque.",
+      "chat": "lavadero",
+      "demo_l": "brillo-gutierrez",
+      "demo_n": "Brillo Gutiérrez Detailing",
+      "demo_plan": "n2",
+      "otras": [],
+      "ben_t": "Lo que cambia en tu lavadero",
+      "ben": [
+        [
+          "Precio según el vehículo",
+          "Auto, SUV, camioneta grande o moto: cada cliente ve su precio, sin preguntar dos veces."
+        ],
+        [
+          "Turnos por box, sin choques",
+          "El sistema da el primer box libre y no deja pisar un lavado con otro."
+        ],
+        [
+          "La patente en cada turno",
+          "Buscás una patente y ves quién es, qué se hizo y cuántas veces vino."
+        ],
+        [
+          "Tablero del día",
+          "Por llegar, lavando, listo y entregado, en el celular o en la compu del mostrador."
+        ],
+        [
+          "Aviso de \"tu auto está listo\"",
+          "Un toque y le llega el WhatsApp con el total, sin escribirlo a mano."
+        ],
+        [
+          "Que vuelvan cada 15 días",
+          "El panel te muestra a quién le toca volver según el lavado que se hizo."
+        ]
+      ],
+      "plan_t": "Nivel 2 · Agenda y clientes",
+      "plan_d": "Turnos con disponibilidad real por box, recordatorio antes del turno y clientes con su patente. Con el Plan Página tenés turnos online sin bot.",
+      "faq": [
+        [
+          "Sirve si atiendo también sin turno?",
+          "Sí. Desde el panel cargás el auto que llega en segundos: ponés la patente y, si ya vino, se completa solo."
+        ],
+        [
+          "Puedo cobrar distinto a una camioneta?",
+          "Sí. Cada servicio tiene precio de auto, SUV o pick-up, camioneta grande y moto. Si un servicio no se hace para motos, no se ofrece."
+        ],
+        [
+          "Cómo le aviso que el auto está listo?",
+          "En el tablero tocás \"Está listo\" y después \"Avisar por WhatsApp\": el mensaje ya va armado con el total."
+        ],
+        [
+          "Hacen detailing o tratamiento cerámico?",
+          "Sí. Podés tener un box solo para detailing, con trabajos largos de varias horas."
+        ],
+        [
+          "Necesito una app nueva?",
+          "No. Tus clientes reservan desde un link o por WhatsApp, y vos manejás todo desde el panel o la planilla de Google."
+        ]
+      ],
+      "calc": {
+        "consultas": 500,
+        "perdidas": 12,
+        "ticket": 20,
+        "conv": 45,
+        "margen": 65,
+        "plan": "n2"
+      }
+    }
+  ],
+  "rubro_txt": {
+    "demo_eyebrow": "Demo",
+    "demo_t": "Probalo como si fueras cliente.",
+    "demo_d": "Es una página de demostración con datos ficticios. Podés sacar un turno o hacer un pedido de prueba: no le llega a nadie.",
+    "demo_abrir": "Abrir la demo completa",
+    "demo_otras": "Otras demos:",
+    "chat_t": "Así contesta por WhatsApp",
+    "plan_eyebrow": "Plan sugerido",
+    "ver_planes": "Ver todos los planes y condiciones",
+    "faq_t": "Preguntas de tu rubro",
+    "cierre_t": "Te mostramos cómo atendería tu local.",
+    "cierre_d": "Una demo con tu rubro en 20 minutos, sin compromiso.",
+    "volver": "Todos los rubros"
+  },
+  "inicio": {
+    "cta_calc": "Calculá cuánto podrías recuperar",
+    "ver_planes": "Ver planes y condiciones"
+  },
+  "paginas": {
+    "servicios": {
+      "titulo": "Servicios · Nodelico",
+      "desc": "Atención por WhatsApp e Instagram, turnos, pedidos, clientes, gestión del local y tu web: todo lo que Nodelico puede hacer por tu negocio.",
+      "eyebrow": "Servicios",
+      "h1": "Todo lo que Nodelico puede hacer por tu negocio.",
+      "bajada": "Elegís lo que te sirve hoy y sumás el resto cuando quieras. Todo se arma a la medida de tu local y lo instalamos nosotros."
+    },
+    "planes": {
+      "titulo": "Planes y precios · Nodelico",
+      "desc": "Planes desde USD 19 por mes, y desde USD 35 para restaurantes con la Gestión del salón incluida. Sin costo de instalación, primer mes sin cargo y sin permanencia.",
+      "eyebrow": "Planes",
+      "h1": "Un abono por mes, sin costo de instalación.",
+      "bajada": "Cada plan incluye todo lo del anterior. Sin permanencia: te das de baja antes del próximo cobro."
+    },
+    "calculadora": {
+      "titulo": "Calculadora de rentabilidad · Nodelico",
+      "desc": "Calculá cuánto podría recuperar tu negocio con Nodelico según tus consultas, tu ticket y tu margen. Simulación sin compromiso."
+    },
+    "contacto": {
+      "titulo": "Pedí una demo · Nodelico",
+      "desc": "Dejanos tus datos y te mostramos en 20 minutos cómo atendería tu local. Sin compromiso."
+    },
+    "casos": {
+      "titulo": "Casos de clientes · Nodelico",
+      "desc": "Comercios que atienden con Nodelico: cómo atendían antes, qué armamos y qué cambió, con números medidos por cada local."
+    }
+  },
+  "vias": {
+    "titulo": "Elegí cómo seguir",
+    "agenda_t": "Agendá una demo por videollamada",
+    "agenda_d": "30 minutos, el día y la hora que elijas. Te llega la invitación con el link.",
+    "wa_t": "Escribinos por WhatsApp",
+    "wa_d": "Contanos qué tenés y te respondemos por ahí.",
+    "wa_msj": "Hola, vengo de nodelico.com y quiero ver una demo para mi negocio.",
+    "form_o": "O dejanos tus datos y te escribimos nosotros."
+  },
+  "flotante": {
+    "texto": "Escribinos",
+    "aria": "Escribinos por WhatsApp",
+    "msj": "Hola, estaba viendo nodelico.com y tengo una consulta."
+  },
+  "comparar_planes": {
+    "eyebrow": "Comparar",
+    "titulo": "Los cuatro planes, lado a lado.",
+    "intro": "Todo lo que trae cada plan en una sola tabla. Cada nivel suma lo del anterior. Los precios cambian según el tipo de local que elijas arriba.",
+    "col": "Qué incluye",
+    "cortos": [
+      "Página",
+      "Nivel 1",
+      "Nivel 2",
+      "Nivel 3"
+    ],
+    "si": "Incluido",
+    "no": "No incluido",
+    "precio_t": "Abono por mes",
+    "alta_t": "Alta",
+    "alta": "USD 0",
+    "grupos": [
+      {
+        "t": "Tu página y tu panel",
+        "filas": [
+          [
+            "Página propia con QR para mesa o mostrador",
+            "si",
+            "si",
+            "si",
+            "si"
+          ],
+          [
+            "Carta o servicios con fotos y PDF",
+            "si",
+            "si",
+            "si",
+            "si"
+          ],
+          [
+            "Reservas, turnos y pedidos online",
+            "si",
+            "si",
+            "si",
+            "si"
+          ],
+          [
+            "Turnos y reservas en tu Google Calendar",
+            "si",
+            "si",
+            "si",
+            "si"
+          ],
+          [
+            "Cobro y seña con link de Mercado Pago",
+            "si",
+            "si",
+            "si",
+            "si"
+          ],
+          [
+            "Panel en el celular con pedidos y clientes",
+            "si",
+            "si",
+            "si",
+            "si"
+          ],
+          [
+            "Promos, tarjeta de puntos y opiniones",
+            "si",
+            "si",
+            "si",
+            "si"
+          ],
+          [
+            "Base de clientes en tu Google",
+            "si",
+            "si",
+            "si",
+            "si"
+          ]
+        ]
+      },
+      {
+        "t": "Gestión del salón (restaurantes y bares con mesas)",
+        "salon": true,
+        "filas": [
+          [
+            "Pedidos desde la mesa por QR",
+            "si",
+            "si",
+            "si",
+            "si"
+          ],
+          [
+            "Pantalla de cocina",
+            "si",
+            "si",
+            "si",
+            "si"
+          ],
+          [
+            "Plano de mesas, mozos y propinas",
+            "si",
+            "si",
+            "si",
+            "si"
+          ],
+          [
+            "Caja, costos por plato, compras y stock",
+            "si",
+            "si",
+            "si",
+            "si"
+          ],
+          [
+            "Llamar al mozo y pedir la cuenta por QR",
+            "si",
+            "si",
+            "si",
+            "si"
+          ]
+        ]
+      },
+      {
+        "t": "Atención por WhatsApp e Instagram",
+        "filas": [
+          [
+            "Bot con IA las 24 horas",
+            "no",
+            "si",
+            "si",
+            "si"
+          ],
+          [
+            "Toma pedidos, reservas y turnos por chat",
+            "no",
+            "si",
+            "si",
+            "si"
+          ],
+          [
+            "Entiende audios y contesta en un solo mensaje",
+            "no",
+            "si",
+            "si",
+            "si"
+          ],
+          [
+            "Te pasa el chat ante reclamos o casos raros",
+            "no",
+            "si",
+            "si",
+            "si"
+          ],
+          [
+            "Conexión de tu número a Meta",
+            "no",
+            "si",
+            "si",
+            "si"
+          ],
+          [
+            "Conversaciones con IA por mes",
+            "no",
+            "1.000",
+            "2.000",
+            "3.000"
+          ],
+          [
+            "Números conectados",
+            "no",
+            "1 WhatsApp y 1 Instagram",
+            "1 WhatsApp y 1 Instagram",
+            "1 WhatsApp y 1 Instagram"
+          ]
+        ]
+      },
+      {
+        "t": "Agenda y clientes",
+        "filas": [
+          [
+            "Turnos con los horarios libres reales de cada profesional",
+            "no",
+            "no",
+            "si",
+            "si"
+          ],
+          [
+            "Recordatorio por WhatsApp un día antes",
+            "no",
+            "no",
+            "si",
+            "si"
+          ],
+          [
+            "Aviso de pedido listo o en camino",
+            "no",
+            "no",
+            "si",
+            "si"
+          ],
+          [
+            "Ficha de cliente: notas, alergias y cumpleaños",
+            "no",
+            "no",
+            "si",
+            "si"
+          ],
+          [
+            "Asistente del panel para cargar cambios rápido",
+            "no",
+            "no",
+            "si",
+            "si"
+          ]
+        ]
+      },
+      {
+        "t": "Recuperar ventas",
+        "filas": [
+          [
+            "Seguimiento a quien pidió precio y no cerró (48 h)",
+            "no",
+            "no",
+            "no",
+            "si"
+          ],
+          [
+            "Mensaje a clientes que hace 30 días no vuelven",
+            "no",
+            "no",
+            "no",
+            "si"
+          ],
+          [
+            "Avisos de promociones a quien aceptó recibirlas",
+            "no",
+            "no",
+            "no",
+            "si"
+          ],
+          [
+            "Resumen de cómo vienen tus números",
+            "no",
+            "no",
+            "no",
+            "si"
+          ]
+        ]
+      },
+      {
+        "t": "Límites y soporte",
+        "filas": [
+          [
+            "Usuarios del panel",
+            "3, podés sumar más",
+            "6, podés sumar más",
+            "10, podés sumar más",
+            "15, podés sumar más"
+          ],
+          [
+            "Cambios que hacemos por mes",
+            "2",
+            "2",
+            "4",
+            "6"
+          ],
+          [
+            "Soporte por WhatsApp",
+            "Directo con nosotros, todos los días y en todos los planes. Te respondemos en el día."
+          ],
+          [
+            "Lista en",
+            "En el día",
+            "2 días hábiles",
+            "3 días hábiles",
+            "3 días hábiles"
+          ],
+          [
+            "Sucursales",
+            "1",
+            "1",
+            "Varias",
+            "Varias"
+          ],
+          [
+            "Permanencia",
+            "Sin permanencia",
+            "Sin permanencia",
+            "Sin permanencia",
+            "Sin permanencia"
+          ],
+          [
+            "Ajuste de precio",
+            "Precio en dólares, sin ajuste por inflación."
+          ],
+          [
+            "Mensajes de WhatsApp que cobra Meta",
+            "Planes con bot: los primeros 1.000 por mes son gratis. Lo que pase, y las plantillas, lo paga el local, al costo de Meta."
+          ]
+        ]
+      }
+    ]
+  },
+  "casos": {
+    "eyebrow": "Casos",
+    "h1": "Comercios que ya atienden con Nodelico.",
+    "bajada": "Cómo atendía cada local antes, qué armamos y qué cambió, con números que midió el propio comercio.",
+    "h1_vacio": "Los primeros casos se escriben ahora.",
+    "bajada_vacio": "Estamos sumando cinco comercios fundadores. Usan Nodelico durante un piloto, medimos juntos cómo cambia la atención y sus resultados van a estar en esta página.",
+    "ver": "Leer el caso",
+    "fund_eyebrow": "Programa de comercios fundadores",
+    "fund_t": "Sumá tu local como comercio fundador.",
+    "fund_d": "Cinco lugares, repartidos entre restaurantes, estética, peluquerías y barberías, y canchas.",
+    "fund_items": [
+      [
+        "Primer mes sin cargo",
+        "Lo instalamos con tu carta o tus servicios. El primer mes no pagás nada y desde el segundo pagás el abono de tu plan."
+      ],
+      [
+        "Precio fundador y sin permanencia",
+        "Si seguís, los 6 meses siguientes tenés 20% menos. Si no te sirvió, lo apagamos y listo."
+      ],
+      [
+        "Medimos juntos",
+        "Tomamos tus números antes de empezar y al final, para saber si de verdad cambió algo."
+      ],
+      [
+        "Tu nombre, solo si querés",
+        "Si quedás conforme, contamos tu caso. Nada se publica sin que lo apruebes."
+      ]
+    ],
+    "fund_cta": "Quiero ser fundador",
+    "fund_plan": "Piloto fundador",
+    "volver": "Casos",
+    "rubro": "Rubro",
+    "plan": "Plan",
+    "desde": "Con Nodelico desde",
+    "periodo": "Período medido",
+    "visitar": "Ver su local",
+    "partida": "El punto de partida",
+    "armamos": "Qué armamos",
+    "cambio": "Lo que cambió",
+    "nota_t": "Cómo se midió",
+    "nota": "Números medidos por el propio comercio, comparando las semanas anteriores con el período con Nodelico. Cada negocio es distinto y los resultados pueden variar.",
+    "vista_previa": "Vista previa · datos ficticios · no publicado",
+    "otros": "Otros casos"
+  },
+  "moneda": {
+    "simbolo": "USD",
+    "codigo": "USD"
+  }
+}

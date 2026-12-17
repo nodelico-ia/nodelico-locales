@@ -121,7 +121,7 @@
   (function () {
     var f = document.getElementById('calc'); if (!f) return;
     var $ = function (id) { return document.getElementById(id); };
-    var pesos = function (n) { return '$ ' + Math.round(n).toLocaleString('es-AR'); };
+    var mon = f.dataset.moneda || '$', pesos = function (n) { return mon + ' ' + Math.round(n).toLocaleString('es-AR'); };
     var num = function (id) { return +String($(id).value).replace(/\D/g, '') || 0; };
     function cuenta() {
       ['c-consultas', 'c-perdidas', 'c-conv', 'c-margen'].forEach(function (id) { var i = $(id); $(id + '-v').textContent = (+i.value).toLocaleString('es-AR') + i.dataset.suf; });
@@ -139,7 +139,7 @@
     // Al pedir contacto desde la calculadora, va el resumen de sus números
     var cta = document.getElementById('calc-cta');
     if (cta) cta.addEventListener('click', function () {
-      var txt = 'Calculadora: ' + num('c-consultas') + ' consultas/mes, ' + num('c-perdidas') + '% perdidas, ticket $' + num('c-ticket') + ', ' + $('c-plan').selectedOptions[0].textContent;
+      var txt = 'Calculadora: ' + num('c-consultas') + ' consultas/mes, ' + num('c-perdidas') + '% perdidas, ticket ' + mon + ' ' + num('c-ticket') + ', ' + $('c-plan').selectedOptions[0].textContent;
       var h = document.getElementById('f-plan');
       if (cta.getAttribute('href').charAt(0) === '#') { if (h) h.value = txt; }
       else cta.href = cta.getAttribute('href').split('?')[0] + '?plan=' + encodeURIComponent(txt);
