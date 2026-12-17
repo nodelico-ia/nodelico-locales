@@ -209,7 +209,7 @@
   var pill = null;
   function quitarPill() { if (pill) { pill.remove(); pill = null; } }
   function armar() {
-    if (standalone() || pill || !modo()) return;
+    if (standalone() || pill || d.getElementById('nl-in-pill') || !modo()) return;
     // Ya la instaló desde este equipo: el botón vuelve solo si el navegador avisa que se puede instalar de nuevo (la desinstaló).
     if (leer('nl_inst_ok') && !promesa) return;
     if (!celu && modo() !== 'prompt' && modo() !== 'mac') return;
