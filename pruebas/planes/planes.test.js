@@ -57,7 +57,7 @@ t('guardar con salón y web', () => {
   X('pl_guardar', { k: 'ADMIN', slug: 'la-esquina', plan: 'n3', servicios: 'bot,reactivador,salon,web' });
   assert.strictEqual(CFG_R['Configuración'].v[3][2], 'Sí'); assert.strictEqual(CFG_R['Configuración'].v[4][2], 'Sí');
   assert.strictEqual(CRM.Clientes_Activos.v[1][1], 'Nivel 3 · Reactivador + Gestión del salón + Web a medida');
-  assert.strictEqual(CRM.Clientes_Activos.v[1][2], 265000);
+  assert.strictEqual(CRM.Clientes_Activos.v[1][2], 245000); // lista gastronomía con salón (Nivel 3), la web es pago único
 });
 t('turnos no toca mod_mesa', () => { X('pl_guardar', { k: 'ADMIN', slug: 'bruma', plan: 'pagina', servicios: [] }); assert.deepStrictEqual(J(CFG_T['Configuración'].v.slice(3)), [['reactivador', '', 'No']]); });
 t('invitación con plan pasa al local', () => {
