@@ -8,10 +8,17 @@
 // Datos de ejemplo ficticios. Bot apagado. No le escribe a nadie.
 // Acciones (todas con el código de administrador ALTA_ADMIN): demo_web, demo_crear, demo_lista, demo_borrar.
 // Ganchos: Alta.gs (alCrear_ con b.demo: no suma al CRM ni manda mail) y MiLocal_Ideas.gs (lpBoton_ llama a dgPagina_: logo).
+// Vencimiento (18/12/2026): cada demo vence a los DG_DIAS días (se elige al crearla y se renueva desde la lista de demos).
+//   Vencida: la página y el panel muestran "Esta demo venció" con el WhatsApp de Nodelico, y el panel no responde datos.
+//   Gancho: Pagina_Local.gs › doGet y doPost, primera línea: "var dg = typeof dgPuerta_ === 'function' ? dgPuerta_(e, b) : null; if (dg) return dg;"
+//   Las fechas viven en la columna Vence de la pestaña Demos y en la propiedad DG_VENCEN ({slug: 'aaaa-mm-dd'}), que lee cada pedido.
+//   Sin fecha = no vence (demos de los rubros de la web, como smash-morocho). Las webs de muestra (muestras/) se anotan con slug "m:carpeta".
 // ════════════════════════════════════════════════════════════════════════════
 
 const DG_HOJA = 'Demos';
-const DG_COLS = ['Slug', 'Nombre', 'Rubro', 'Creada', 'Página', 'Panel', 'Planilla', 'Carpeta', 'Prospecto', 'Origen datos', 'Estado', 'Notas'];
+const DG_COLS = ['Slug', 'Nombre', 'Rubro', 'Creada', 'Página', 'Panel', 'Planilla', 'Carpeta', 'Prospecto', 'Origen datos', 'Estado', 'Notas', 'Vence'];
+const DG_DIAS = 14; // vencimiento por defecto
+const DG_WA = '5491132991636'; // WhatsApp de Nodelico
 
 // Rubros del generador → tipo del alta + datos de ejemplo.
 const DG_HOR_RESTO = { d1: '12:00', h1: '16:00', d2: '20:00', h2: '00:00' };
@@ -73,7 +80,9 @@ const DG_GENTE = [['Lucía Demo', '5491100000801'], ['Martín Ficticio', '549110
 // ── Entrada ──
 function dgManejar_(acc, b) {
   try {
+    if (acc === 'demo_info') return dgInfo_(b); // público: lo usan el panel y las webs de muestra
     alAdmin_(b.k);
+    if (acc === 'demo_renovar') return dgRenovar_(b);
     if (acc === 'demo_web') return dgWeb_(b);
     if (acc === 'demo_crear') return dgCrear_(b);
     if (acc === 'demo_lista') return dgLista_();
@@ -84,15 +93,16 @@ function dgManejar_(acc, b) {
     return { ok: false, error: /administrador/.test(String(e && e.message)) ? 'Código de administrador incorrecto' : 'Algo falló: ' + String(e && e.message || e).slice(0, 160) };
   }
 }
-if (typeof EX_ACCIONES !== 'undefined') ['demo_web', 'demo_crear', 'demo_lista', 'demo_borrar'].forEach(function (a) { EX_ACCIONES[a] = function (b) { return dgManejar_(a, b || {}); }; });
+if (typeof EX_ACCIONES !== 'undefined') ['demo_web', 'demo_crear', 'demo_lista', 'demo_borrar', 'demo_renovar', 'demo_info'].forEach(function (a) { EX_ACCIONES[a] = function (b) { return dgManejar_(a, b || {}); }; });
 
 // ── Pestaña Demos en Nodelico_Locales ──
 function dgHoja_() {
   const lc = SpreadsheetApp.openById(nlProp_('LOCALES_ID'));
   let sh = lc.getSheetByName(DG_HOJA);
-  if (!sh) {
+  if (sh) { if (nlEncabezados_(sh).indexOf('Vence') < 0) { const c = sh.getLastColumn() + 1; sh.getRange(3, c).setValue('Vence').setFontWeight('bold'); sh.getRange(4, c, Math.max(1, sh.getMaxRows() - 3), 1).setNumberFormat('@'); } }
+  else {
     sh = tabla(lc, DG_HOJA, 'Demos para prospectos', 'Las crea generar-demo.html. Datos de ejemplo. Borrar una demo manda su carpeta a la papelera de Drive.',
-      DG_COLS.map(function (n) { return { n: n, w: /Página|Panel|Notas/.test(n) ? 260 : n === 'Nombre' ? 200 : 130, textoPlano: /Slug|Creada|Planilla|Carpeta|Prospecto/.test(n), bold: n === 'Nombre', wrap: n === 'Notas' }; }), [], {});
+      DG_COLS.map(function (n) { return { n: n, w: /Página|Panel|Notas/.test(n) ? 260 : n === 'Nombre' ? 200 : 130, textoPlano: /Slug|Creada|Planilla|Carpeta|Prospecto|Vence/.test(n), bold: n === 'Nombre', wrap: n === 'Notas' }; }), [], {});
   }
   return { lc: lc, sh: sh };
 }
@@ -100,7 +110,8 @@ function dgHoja_() {
 function dgLista_() {
   const H = dgHoja_();
   const filas = nlLeer_(H.lc, DG_HOJA).filter(function (r) { return r.Slug; }).reverse().slice(0, 60);
-  return { ok: true, demos: filas.map(function (r) { return { slug: r.Slug, nombre: r.Nombre, rubro: r.Rubro, creada: r.Creada, pagina: r['Página'], panel: r.Panel, estado: r.Estado || 'Activa', prospecto: r.Prospecto || '' }; }) };
+  return { ok: true, demos: filas.map(function (r) { return { slug: r.Slug, nombre: r.Nombre, rubro: r.Rubro, creada: r.Creada, pagina: r['Página'], panel: r.Panel, estado: r.Estado || 'Activa', prospecto: r.Prospecto || '',
+    vence: String(r.Vence || ''), vencida: dgVencida_(String(r.Vence || '')), muestra: /^m:/.test(String(r.Slug)) }; }) };
 }
 
 // ── Traer datos de la web o el Instagram del comercio (como la vista previa de un link) ──
@@ -196,11 +207,14 @@ function dgCrear_(b) {
   Object.keys(extra).forEach(function (k) { nlActualizar_(ss, 'Configuración', 'Clave', { Clave: k, Valor: extra[k] }, true); });
   try { dgSembrar_(ss, turnos, String(row.Comercio_ID || ''), !!R.reservas); } catch (e) { console.log('dgSembrar_ ' + e); }
   nlActualizar_(lc, 'Locales', 'Slug', { Slug: r.slug, Nombre: nombre + ' (demo)', Origen: 'Demo', Bot_activo: 'No' }, false);
+  const dias = x.vence_dias === undefined || x.vence_dias === '' ? DG_DIAS : Math.max(0, Math.min(90, Math.round(+x.vence_dias || 0)));
+  const vence = dias ? dgFecha_(dias) : '';
   const H = dgHoja_();
   nlActualizar_(H.lc, DG_HOJA, 'Slug', { Slug: r.slug, Nombre: nombre, Rubro: x.rubro, Creada: alAhora_(), 'Página': r.pagina, Panel: r.panel, Planilla: ss.getId(), Carpeta: carpeta.getId(),
-    Prospecto: alTxt_(x.prospecto, 40), 'Origen datos': alTxt_(x.origen, 200), Estado: 'Activa', Notas: alTxt_(x.notas, 200) }, true);
+    Prospecto: alTxt_(x.prospecto, 40), 'Origen datos': alTxt_(x.origen, 200), Estado: 'Activa', Notas: alTxt_(x.notas, 200), Vence: vence }, true);
+  dgGuardarVence_(r.slug, vence);
   CacheService.getScriptCache().removeAll(['tu_locales', 'nl_locales', 'bot_locales', 'dg_' + r.slug, 'wifi_' + r.slug]);
-  return { ok: true, slug: r.slug, nombre: nombre, rubro: x.rubro, pagina: r.pagina, panel: r.panel, planilla: ss.getUrl(), logo: !!logo, items: r.items };
+  return { ok: true, slug: r.slug, nombre: nombre, rubro: x.rubro, pagina: r.pagina, panel: r.panel, planilla: ss.getUrl(), logo: !!logo, items: r.items, vence: vence };
 }
 
 function dgGuardarLogo_(dataUri, carpeta, slug) {
@@ -262,6 +276,7 @@ function dgBorrar_(b) {
   const H = dgHoja_(), demo = nlLeer_(H.lc, DG_HOJA).filter(function (r) { return r.Slug === slug; })[0];
   if (!demo) return { ok: false, error: 'Esa no es una demo creada con el generador.' };
   if (demo.Estado === 'Borrada') return { ok: true, ya: true };
+  if (/^m:/.test(slug)) return { ok: false, error: 'Es una web de muestra: se saca del sitio, no desde acá. Podés vencerla.' };
   const lock = LockService.getScriptLock(); lock.waitLock(25000);
   try {
     const loc = H.lc.getSheetByName('Locales'), filas = nlLeer_(H.lc, 'Locales').filter(function (r) { return r.Slug === slug; });
@@ -270,6 +285,7 @@ function dgBorrar_(b) {
     try { if (demo.Carpeta) DriveApp.getFolderById(String(demo.Carpeta)).setTrashed(true); } catch (e) { console.log('carpeta ' + e); }
     try { if (demo.Planilla) DriveApp.getFileById(String(demo.Planilla)).setTrashed(true); } catch (e) { console.log('planilla ' + e); }
     filas.sort(function (a, c) { return c.row_number - a.row_number; }).forEach(function (r) { loc.deleteRow(r.row_number); });
+    dgGuardarVence_(slug, '');
     nlActualizar_(H.lc, DG_HOJA, 'Slug', { Slug: slug, Estado: 'Borrada', Notas: String(demo.Notas || '') + (demo.Notas ? ' · ' : '') + 'Borrada ' + alAhora_() }, false);
     CacheService.getScriptCache().removeAll(['tu_locales', 'nl_locales', 'bot_locales', 'dg_' + slug, 'wifi_' + slug]);
     return { ok: true, slug: slug };
@@ -310,9 +326,117 @@ function dgPagina_(html, q) {
       '.dg-c .dg-logo{margin:0 auto 16px}' + tinte + '.dg-prev{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:60;font:600 11px/1 system-ui,-apple-system,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#fff;background:rgba(20,20,20,.55);padding:7px 11px;border-radius:99px;backdrop-filter:blur(6px);pointer-events:none}</style>';
     if (d.logo) html = html.replace('<header><div class="tipo">', '<header><img class="dg-logo" src="' + e(d.logo) + '" alt="" onerror="this.remove()"><div class="tipo">');
     const js = '<script>(function(){var h=document.querySelector("header");if(h&&getComputedStyle(h).textAlign==="center")h.classList.add("dg-c")})();<\/script>';
-    const marca = d.demo ? '<div class="dg-prev">Vista previa · datos de ejemplo</div>' : '';
+    const v = dgVencen_()[slug], marca = d.demo ? '<div class="dg-prev">Demo · datos de ejemplo' + (v ? ' · hasta el ' + dgDdmm_(v) : '') + '</div>' : '';
     return html.replace(/<\/body>(?![\s\S]*<\/body>)/, css + marca + js + '</body>');
   } catch (err) { return html; }
+}
+
+// ── Vencimiento de demos (18/12/2026) ──
+// Fechas en hora de Argentina (UTC-3 fijo). La demo anda hasta el final del día de "Vence".
+function dgHoy_() { return new Date(Date.now() - 3 * 36e5).toISOString().slice(0, 10); }
+function dgFecha_(dias) { return new Date(Date.now() - 3 * 36e5 + dias * 864e5).toISOString().slice(0, 10); }
+function dgDdmm_(v) { const m = String(v).match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? (+m[3]) + '/' + (+m[2]) : String(v); }
+function dgVencida_(v) { return /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) && dgHoy_() > String(v); }
+let DG_VENCEN_MEMO = null;
+function dgVencen_() {
+  if (DG_VENCEN_MEMO) return DG_VENCEN_MEMO;
+  let m = {}; try { m = JSON.parse(nlProp_('DG_VENCEN') || '{}') || {}; } catch (e) { m = {}; }
+  DG_VENCEN_MEMO = m; return m;
+}
+function dgGuardarVence_(slug, vence) {
+  const lock = LockService.getScriptLock(); lock.waitLock(15000);
+  try {
+    let m = {}; try { m = JSON.parse(PropertiesService.getScriptProperties().getProperty('DG_VENCEN') || '{}') || {}; } catch (e) {}
+    if (vence) m[slug] = vence; else delete m[slug];
+    PropertiesService.getScriptProperties().setProperty('DG_VENCEN', JSON.stringify(m));
+    DG_VENCEN_MEMO = m;
+  } finally { lock.releaseLock(); }
+}
+
+// Renovar (dias > 0: vence dentro de esos días desde hoy), sin vencimiento (dias = 0) o vencer ya (dias = -1).
+function dgRenovar_(b) {
+  const slug = String(b.slug || '').toLowerCase().trim(), dias = Math.round(+b.dias);
+  if (!slug || isNaN(dias) || dias < -1 || dias > 90) return { ok: false, error: 'Faltan datos.' };
+  const H = dgHoja_(), demo = nlLeer_(H.lc, DG_HOJA).filter(function (r) { return r.Slug === slug; })[0];
+  if (!demo || demo.Estado === 'Borrada') return { ok: false, error: 'Esa demo no está en la lista.' };
+  const vence = dias === 0 ? '' : dgFecha_(dias);
+  nlActualizar_(H.lc, DG_HOJA, 'Slug', { Slug: slug, Vence: vence }, false);
+  dgGuardarVence_(slug, vence);
+  try { CacheService.getScriptCache().remove('dg_' + slug); } catch (e) {}
+  return { ok: true, slug: slug, vence: vence, vencida: dgVencida_(vence) };
+}
+
+// Público: ¿es una demo y hasta cuándo anda? (marca "Demo" del panel y webs de muestra).
+function dgInfo_(b) {
+  const slug = String(b.slug || '').toLowerCase().trim().slice(0, 80), v = dgVencen_()[slug] || '';
+  return { ok: true, demo: !!v, vence: v, hasta: v ? dgDdmm_(v) : '', vencida: dgVencida_(v) };
+}
+
+// Puerta: si el local es una demo vencida, ni la página ni el panel responden (va primero en doGet y doPost).
+function dgPuerta_(e, b) {
+  try {
+    const q = (e && e.parameter) || {}; b = b || {};
+    const acc = String(b.accion || q.accion || '');
+    if (/^(ad_|demo_|alta_|mt_)/.test(acc)) return null;
+    const slug = String(b.slug || q.l || '').toLowerCase().trim();
+    if (!slug) return null;
+    const v = dgVencen_()[slug];
+    if (!v || !dgVencida_(v)) return null;
+    if (b.accion) return ContentService.createTextOutput(JSON.stringify({ ok: false, demo_vencida: true, error: 'Esta demo venció. Escribinos por WhatsApp y te la volvemos a activar.' })).setMimeType(ContentService.MimeType.JSON);
+    const html = dgVencidaHtml_(slug);
+    if (q.f === 'json') return ContentService.createTextOutput(JSON.stringify({ html: html })).setMimeType(ContentService.MimeType.JSON);
+    return HtmlService.createHtmlOutput(html).setTitle('Demo vencida · Nodelico').addMetaTag('viewport', 'width=device-width, initial-scale=1, viewport-fit=cover').setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+  } catch (x) { console.log('dgPuerta_: ' + x); return null; }
+}
+
+// Pantalla "Esta demo venció" (misma que muestras/vence.js). Más de 1.500 caracteres para que el Worker la guarde como copia.
+function dgVencidaHtml_(slug) {
+  let nombre = '';
+  try { const r = nlLeer_(dgHoja_().lc, DG_HOJA).filter(function (x) { return x.Slug === slug; })[0]; nombre = r ? String(r.Nombre || '') : ''; } catch (e) {}
+  const e = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  const wa = 'https://wa.me/' + DG_WA + '?text=' + encodeURIComponent('Hola! Quiero volver a ver la demo' + (nombre ? ' de ' + nombre : '') + '.');
+  return '<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">' +
+    '<meta name="robots" content="noindex, nofollow, noarchive"><meta name="theme-color" content="#14130F"><title>Demo vencida · Nodelico</title>' +
+    '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600&family=Geist:wght@400;500&display=swap" rel="stylesheet">' +
+    '<style>' + DG_VENCIDA_CSS + '</style></head><body data-demo-vencida="1"><main class="dv">' +
+    '<div class="dv-marca"><span class="dv-n">n</span>nodelico</div>' +
+    '<p class="dv-et">Vista previa privada</p>' +
+    '<h1>Esta demo venció</h1>' +
+    '<p class="dv-tx">' + (nombre ? 'La vista previa de <b>' + e(nombre) + '</b> estuvo disponible por tiempo limitado.' : 'Esta vista previa estuvo disponible por tiempo limitado.') + ' Escribinos y te la volvemos a activar en el momento.</p>' +
+    '<a class="dv-btn" href="' + e(wa) + '" target="_blank" rel="noopener"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7a2.8 2.8 0 0 0 1.8-1.3 2.3 2.3 0 0 0 .2-1.3c-.1-.1-.2-.2-.5-.3Z"/></svg>Escribinos por WhatsApp</a>' +
+    '<p class="dv-pie">Nodelico · empleados digitales para tu negocio · <a href="https://nodelico.com/">nodelico.com</a></p>' +
+    '</main></body></html>';
+}
+const DG_VENCIDA_CSS = '*{box-sizing:border-box}html,body{margin:0;min-height:100%}body{min-height:100vh;display:grid;place-items:center;padding:32px 20px;background:#14130F;' +
+  'background-image:radial-gradient(1200px 600px at 50% -10%,rgba(201,164,92,.16),transparent 60%),radial-gradient(800px 500px at 100% 110%,rgba(201,164,92,.08),transparent 60%);' +
+  'color:#F3EEE4;font:400 16px/1.55 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}' +
+  '.dv{width:100%;max-width:440px;text-align:center;animation:dv-in .7s cubic-bezier(.2,.7,.2,1) both}@keyframes dv-in{from{opacity:0;transform:translateY(10px)}}' +
+  '.dv-marca{display:inline-flex;align-items:center;gap:10px;font:600 17px/1 "Bricolage Grotesque",Geist,system-ui,sans-serif;letter-spacing:-.01em;margin:0 0 44px;color:#F3EEE4}' +
+  '.dv-n{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:9px;background:#F3EEE4;color:#14130F;font-size:18px;line-height:1;padding-bottom:3px}' +
+  '.dv-et{margin:0 0 14px;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:#C9A45C}' +
+  'h1{margin:0 0 16px;font:600 clamp(30px,8vw,40px)/1.08 "Bricolage Grotesque",Geist,system-ui,sans-serif;letter-spacing:-.025em}' +
+  '.dv-tx{margin:0 auto 32px;max-width:36ch;color:rgba(243,238,228,.72)}.dv-tx b{color:#F3EEE4;font-weight:500}' +
+  '.dv-btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 26px;border-radius:99px;background:#F3EEE4;color:#14130F;text-decoration:none;font-weight:500;' +
+  'box-shadow:0 10px 30px -12px rgba(201,164,92,.55);transition:transform .15s,box-shadow .15s}.dv-btn:hover{transform:translateY(-1px);box-shadow:0 14px 34px -12px rgba(201,164,92,.7)}' +
+  '.dv-btn svg{color:#1FAF5A}.dv-pie{margin:56px 0 0;font-size:13px;color:rgba(243,238,228,.42)}.dv-pie a{color:inherit}';
+
+// Una sola vez desde el editor (18/12/2026): columna Vence, fechas de las demos de prospectos (14 días desde que se crearon)
+// y las webs de muestra de prospectos. smash-morocho (demo de la web) queda sin vencimiento.
+function configurarVencimientoDemos() {
+  const H = dgHoja_(), filas = nlLeer_(H.lc, DG_HOJA);
+  const fijas = { 'depilacion-patricia': '2026-12-29', 'casa-mono': '2026-12-30' };
+  const muestras = [
+    ['m:casa-mono', 'Casa Mono (web de muestra)', '2026-12-30'],
+    ['m:depilacion-patricia', 'Depilación Patricia (web de muestra)', '2026-12-29'],
+    ['m:cruzzolin', 'Cruzzolin (web de muestra)', '2026-12-16']
+  ];
+  Object.keys(fijas).forEach(function (s) { if (filas.some(function (r) { return r.Slug === s; })) { nlActualizar_(H.lc, DG_HOJA, 'Slug', { Slug: s, Vence: fijas[s] }, false); dgGuardarVence_(s, fijas[s]); } });
+  muestras.forEach(function (m) {
+    const c = m[0].slice(2);
+    nlActualizar_(H.lc, DG_HOJA, 'Slug', { Slug: m[0], Nombre: m[1], Rubro: 'Web de muestra', Creada: alAhora_(), 'Página': 'https://local.nodelico.com/muestras/' + c + '/', Panel: '', Estado: 'Activa', Vence: m[2] }, true);
+    dgGuardarVence_(m[0], m[2]);
+  });
+  Logger.log(nlProp_('DG_VENCEN'));
 }
 
 // Prueba desde el editor (crea una demo ficticia y la deja en la lista).

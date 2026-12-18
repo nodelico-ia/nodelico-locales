@@ -37,7 +37,9 @@
 .lista li>span{min-width:0}
 .lista small{color:var(--suave)}
 .lista a{color:var(--tinta)}
-.lista .acc{display:flex;gap:6px;flex:none}
+.lista .acc{display:flex;gap:6px;flex:none;flex-wrap:wrap;justify-content:flex-end}
+.vence{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--campo);color:var(--suave)}
+.vence.mal{background:rgba(196,60,40,.14);color:#C43C28}
 .estado{font-size:12px;font-weight:600;padding:3px 8px;border-radius:20px;background:var(--linea);color:var(--suave)}
 .btn.peligro{background:var(--err)}
 details summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--acento-txt)}
@@ -90,6 +92,8 @@ details summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--acento
         <label class="campo" style="margin-top:10px"><textarea id="lista" placeholder=""></textarea><small>Si lo dejás vacío usamos una de ejemplo del rubro. Uno por línea con su precio; los títulos arman las secciones. En turnos, poné también la duración (ej.: Corte - 40 min - $15.000).</small></label>
       </details>
       <label class="campo" style="margin-top:14px"><span>Nota interna <i>opcional</i></span><input id="notas" maxlength="200" placeholder="Ej.: reunión el jueves, le interesa el Nivel 2"></label>
+      <label class="campo"><span>Vence en</span><select id="vence"><option value="7">7 días</option><option value="14" selected>14 días</option><option value="30">30 días</option><option value="0">Sin vencimiento (solo demos para la web de Nodelico)</option></select>
+        <small>Al vencer, la página y el panel muestran "Esta demo venció" con nuestro WhatsApp. Se renueva desde la lista de abajo.</small></label>
     </div>
 
     <p class="error nota mal" id="error" hidden></p>
@@ -208,12 +212,12 @@ details summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--acento
     var pasos = ['Copiando la planilla del rubro…', 'Cargando la carta o los servicios…', 'Poniendo el logo y el estilo…', 'Sumando turnos, pedidos y opiniones de ejemplo…', 'Casi listo…'], t0 = Date.now();
     var tim = setInterval(function () { var s = (Date.now() - t0) / 1000; $('barra').style.width = Math.min(95, s * 1.6) + '%'; $('progTxt').textContent = pasos[Math.min(pasos.length - 1, Math.floor(s / 12))]; }, 800);
     api({ accion: 'demo_crear', datos: { nombre: nombre, rubro: rubro, direccion: $('direccion').value.trim(), instagram: S.instagram || '', lista: $('lista').value, tema: S.tema,
-      color: $('usarColor').checked ? $('color').value : '', letra: $('letra').value, logo: S.logo, prospecto: Q.get('p') || '', origen: S.origen, notas: $('notas').value.trim() } })
+      color: $('usarColor').checked ? $('color').value : '', letra: $('letra').value, logo: S.logo, prospecto: Q.get('p') || '', origen: S.origen, notas: $('notas').value.trim(), vence_dias: +$('vence').value } })
       .then(function (o) {
         clearInterval(tim); b.disabled = false; $('progreso').hidden = true; $('barra').style.width = '0';
         if (!o.ok) return mal(o.error || 'No se pudo crear.');
         try { fetch('https://' + o.slug + '.nodelico.com/_n/refrescar?l=' + encodeURIComponent(o.slug), { mode: 'no-cors' }); } catch (e) {} // copia rápida de la página (Worker)
-        $('resTitulo').textContent = 'Demo de ' + o.nombre + ' lista';
+        $('resTitulo').textContent = 'Demo de ' + o.nombre + ' lista' + (o.vence ? ' · anda hasta el ' + ddmm(o.vence) : '');
         $('resPagina').href = o.pagina; $('resPanel').href = o.panel;
         var txt = 'Hola! Te armé una vista previa de cómo quedaría ' + o.nombre + ' con atención 24 h y reservas o pedidos online: ' + o.pagina;
         $('resWa').href = 'https://wa.me/?text=' + encodeURIComponent(txt);
@@ -221,6 +225,8 @@ details summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--acento
         $('resultado').hidden = false; $('resultado').scrollIntoView({ behavior: 'smooth', block: 'center' }); cargar();
       }).catch(function () { clearInterval(tim); b.disabled = false; $('progreso').hidden = true; mal('Se cortó la conexión. Fijate en la lista de abajo si se creó igual.'); cargar(); });
   };
+  function ddmm(v) { var m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? (+m[3]) + '/' + (+m[2]) : ''; }
+  function refrescar(sl) { if (/^[a-z0-9-]+$/.test(sl)) try { fetch('https://' + sl + '.nodelico.com/_n/refrescar?l=' + encodeURIComponent(sl), { mode: 'no-cors' }); } catch (e) {} }
   function mal(t) { $('error').textContent = t; $('error').hidden = false; }
 
   // Lista y borrar
@@ -229,12 +235,22 @@ details summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--acento
       if (!o.ok) { $('demos').innerHTML = '<li><small>' + esc(o.error) + '</small></li>'; if (/administrador/.test(o.error || '')) { K = ''; try { localStorage.removeItem('nl_admin'); } catch (e) {} entrar(); } return; }
       var v = o.demos.filter(function (d) { return d.estado !== 'Borrada'; });
       $('demos').innerHTML = v.length ? v.map(function (d) {
-        return '<li><span><a href="' + esc(d.pagina) + '" target="_blank" rel="noopener"><b>' + esc(d.nombre) + '</b></a><br><small>' + esc(d.rubro) + ' · ' + esc(d.creada) + ' · <a href="' + esc(d.panel) + '" target="_blank" rel="noopener">panel</a></small></span>' +
-          '<span class="acc"><button class="btn sec chico" data-borrar="' + esc(d.slug) + '">Borrar</button></span></li>';
+        var vz = d.vence ? '<span class="vence' + (d.vencida ? ' mal' : '') + '">' + (d.vencida ? 'Vencida el ' : 'Hasta el ') + ddmm(d.vence) + '</span>' : '<span class="vence">Sin vencimiento</span>';
+        return '<li><span><a href="' + esc(d.pagina) + '" target="_blank" rel="noopener"><b>' + esc(d.nombre) + '</b></a><br><small>' + esc(d.rubro) + ' · ' + esc(d.creada) +
+          (d.panel ? ' · <a href="' + esc(d.panel) + '" target="_blank" rel="noopener">panel</a>' : '') + '</small><br>' + vz + '</span>' +
+          '<span class="acc"><button class="btn sec chico" data-renovar="' + esc(d.slug) + '" data-dias="14">' + (d.vencida ? 'Reactivar 14 días' : '+14 días') + '</button>' +
+          (d.vence && !d.vencida ? '<button class="btn sec chico" data-renovar="' + esc(d.slug) + '" data-dias="-1">Vencer ya</button>' : '') +
+          (d.muestra ? '' : '<button class="btn sec chico" data-borrar="' + esc(d.slug) + '">Borrar</button>') + '</span></li>';
       }).join('') : '<li><small>Todavía no hay demos.</small></li>';
     }).catch(function () { $('demos').innerHTML = '<li><small>No se pudo cargar.</small></li>'; });
   }
   $('demos').onclick = function (e) {
+    var rn = e.target.closest('[data-renovar]');
+    if (rn) {
+      rn.disabled = true; rn.textContent = 'Guardando…';
+      api({ accion: 'demo_renovar', slug: rn.dataset.renovar, dias: +rn.dataset.dias }).then(function (o) { if (!o.ok) alert(o.error); else refrescar(rn.dataset.renovar); cargar(); }).catch(function () { rn.textContent = 'Error'; });
+      return;
+    }
     var b = e.target.closest('[data-borrar]'); if (!b) return;
     if (!b.classList.contains('peligro')) { b.classList.add('peligro'); b.classList.remove('sec'); b.textContent = '¿Seguro?'; setTimeout(function () { if (b.isConnected && b.textContent === '¿Seguro?') { b.classList.remove('peligro'); b.classList.add('sec'); b.textContent = 'Borrar'; } }, 4000); return; }
     b.disabled = true; b.textContent = 'Borrando…';
