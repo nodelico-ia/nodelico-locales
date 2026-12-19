@@ -34,8 +34,10 @@ else nlAcceso.antes(p, function () {
   nlAvisarCambios(p.get('l'));
   nlDatosRapidos(p.get('l'));
   nlPlanPedir(p.get('l'));
+  nlDemoPedir(p.get('l'));
   nlCargar(p, function (h) {
-    h = nlInstalar(nlSucursales(nlPlan(nlGuia(h.replace(/<link rel="manifest"[^>]*>/, '<link rel="manifest" href="manifest.webmanifest">')))));
+    if (h.indexOf('data-demo-vencida') > 0) return h; // demo vencida (Demos.gs): la pantalla va sola
+    h = nlDemo(nlInstalar(nlSucursales(nlPlan(nlGuia(h.replace(/<link rel="manifest"[^>]*>/, '<link rel="manifest" href="manifest.webmanifest">'))))));
     return p.get('vista') === 'salon' ? nlAcceso.boton(h, /data-t="ahora"/.test(h) ? 'right' : 'left') : h;
   }, { recordar: true });
 });
@@ -75,6 +77,35 @@ function nlPlanPedir(slug) {
       nlSucBoton();
     }).catch(function () {});
 }
+// Demos para prospectos (Demos.gs): marca "Demo" en todo el panel para que no se use de verdad, con la fecha en que vence.
+// Si ya venció, Apps Script devuelve la pantalla "Esta demo venció" en lugar del panel. Los locales reales no cambian.
+var nlDemoDatos = null;
+try { nlDemoDatos = JSON.parse(localStorage.getItem('nl_demo:' + p.get('l')) || 'null'); } catch (e) {}
+function nlDemoHtml(d) {
+  if (!d || !d.demo) return '';
+  var t = '<svg xmlns="http://www.w3.org/2000/svg" width="260" height="170"><text x="130" y="95" text-anchor="middle" transform="rotate(-24 130 85)" font-family="system-ui,sans-serif" font-size="34" font-weight="700" letter-spacing="6" fill="rgba(120,110,95,0.10)">DEMO</text></svg>';
+  return '<div id="nl-demo" aria-hidden="true" style="position:fixed;inset:0;z-index:2147483000;pointer-events:none;background-image:url(&quot;data:image/svg+xml,' + encodeURIComponent(t).replace(/'/g, '%27') + '&quot;)"></div>' +
+    '<div id="nl-demo-cinta" style="position:fixed;bottom:calc(64px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:2147483001;pointer-events:none;opacity:.92;' +
+    'font:600 11px/1 system-ui,-apple-system,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#fff;background:rgba(20,19,15,.78);padding:7px 12px;border-radius:99px;white-space:nowrap;box-shadow:0 4px 14px -6px rgba(0,0,0,.4)">' +
+    'Demo · datos de ejemplo' + (d.hasta ? ' · hasta el ' + String(d.hasta).replace(/[^\d\/]/g, '') : '') + '</div>';
+}
+function nlDemo(h) {
+  var x = nlDemoHtml(nlDemoDatos);
+  if (!x) return h;
+  return h.indexOf('</body>') > 0 ? h.replace(/<\/body>(?![\s\S]*<\/body>)/, x + '</body>') : h + x;
+}
+function nlDemoPedir(slug) {
+  if (!slug) return;
+  fetch('https://script.google.com/macros/s/AKfycbx7qBAbwg5OuGm5tDULg-ppLI8558DyZEJayItlEAmviXvdeGHoxf6yCFvrkpmOX-AAfQ/exec', { method: 'POST', body: JSON.stringify({ accion: 'demo_info', slug: slug }) })
+    .then(function (r) { return r.json(); })
+    .then(function (o) {
+      if (!o || !o.ok || o.vencida) return; // vencida: la pantalla "Esta demo venció" la trae el panel mismo
+      nlDemoDatos = o.demo ? { demo: true, hasta: o.hasta || '' } : null;
+      try { if (nlDemoDatos) localStorage.setItem('nl_demo:' + slug, JSON.stringify(nlDemoDatos)); else localStorage.removeItem('nl_demo:' + slug); } catch (e) {}
+      ['nl-demo', 'nl-demo-cinta'].forEach(function (id) { var el = document.getElementById(id); if (el) el.remove(); });
+      if (nlDemoDatos && document.body && !document.getElementById('nl-cargando')) document.body.insertAdjacentHTML('beforeend', nlDemoHtml(nlDemoDatos));
+    }).catch(function () {});
+}
 // Botón "Guía" abajo (a la derecha en restaurantes, para no tapar el menú lateral): lleva a la guía del rubro de este panel (guia/*.html).
 function nlGuia(h) {
   if (p.get('vista') && p.get('vista') !== 'salon') return h;
@@ -91,7 +122,7 @@ function nlGuia(h) {
 // Si la pantalla no trae manifest (algunos rubros), se le suma el de siempre para que se pueda instalar.
 function nlInstalar(h) {
   if (!/<link rel="manifest"/.test(h)) h = h.replace(/<\/head>/i, '<link rel="manifest" href="manifest.webmanifest"></head>');
-  var s = '<script src="instalar.js?v=1"><\/script>';
+  var s = '<script src="instalar.js?v=2"><\/script>';
   return nlAlFinal(h, s);
 }
 
