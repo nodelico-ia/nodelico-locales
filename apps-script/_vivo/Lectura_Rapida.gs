@@ -38,3 +38,41 @@ function nlFilas_(t) {
   }
   return L;
 }
+
+
+// TEMPORAL 17/12 (borrar después de correr): copia claves por local de los slugs viejos a los nuevos de las demos renombradas.
+function qaCopiarClavesRenombre() {
+  const M = { 'la-esquina': 'cantina-pirovano', 'estudio-bruma': 'tijera-zurda', 'barberia-fierro': 'gualtieri-barber', 'salvia-estetica': 'ofelia-estetica', 'estudio-lumbre': 'espacio-ventolera', 'cafe-ficticio': 'cafe-mansilla', 'heladeria-ficticia': 'nonna-pina', 'pizzeria-ficticia': 'pizzeria-atilio', 'complejo-ficticio': 'lo-de-pato', 'vinoteca-ficticia': 'la-damajuana', 'lavadero-ficticio': 'brillo-gutierrez', 'alquileres-ficticia': 'arrieta-hijos', 'inmobiliaria-ficticia': 'larranaga-propiedades', 'burger-ficticia': 'smash-morocho' };
+  const P = PropertiesService.getScriptProperties(), todas = P.getProperties(), hecho = [], ya = [];
+  Object.keys(todas).forEach(function (k) {
+    if (!/^(FE_|MP_|GC_E_)/.test(k)) return;
+    Object.keys(M).forEach(function (v) {
+      if (k.indexOf(v) < 0) return;
+      const n = k.split(v).join(M[v]);
+      if (todas[n] !== undefined) { ya.push(n); return; }
+      P.setProperty(n, todas[k]); hecho.push(k + ' -> ' + n);
+    });
+  });
+  Logger.log('Copiadas: ' + JSON.stringify(hecho));
+  Logger.log('Ya estaban: ' + JSON.stringify(ya));
+}
+
+
+// TEMPORAL 17/12 (borrar): mide cuánto tarda cada paso de la entrada (solo lee; la acción inventada no guarda nada).
+function qaMedir() {
+  const out = [], slug = 'tijera-zurda', k = '4ef2e4acd6';
+  function m(n, f) { const a = Date.now(); try { f(); } catch (x) { out.push(n + ' ERROR ' + x); } out.push(n + ': ' + (Date.now() - a) + ' ms'); }
+  function post(o) { return { parameter: {}, postData: { contents: JSON.stringify(o) } }; }
+  m('nlLocales_', function () { nlLocales_(); });
+  m('nlLocales_ (2)', function () { nlLocales_(); });
+  m('tuLocales_', function () { tuLocales_(); });
+  m('acActivo_', function () { acActivo_(slug); });
+  m('plDe_', function () { plDe_(slug); });
+  m('acPuerta_', function () { acPuerta_(post({}), { accion: 'panel_cj_dia', slug: slug, k: k }); });
+  m('plPuerta_', function () { plPuerta_(post({}), { accion: 'panel_cj_dia', slug: slug, k: k }); });
+  m('ppAccesos_', function () { ppAccesos_(post({}), { accion: 'panel_cj_dia', slug: slug, k: k }); });
+  m('doPost accion inventada', function () { doPost(post({ accion: 'qa_nada', slug: slug })); });
+  m('doPost panel_cj_dia (lee)', function () { doPost(post({ accion: 'panel_cj_dia', slug: slug, k: k })); });
+  m('doPost panel_cj_dia (lee, 2)', function () { doPost(post({ accion: 'panel_cj_dia', slug: slug, k: k })); });
+  Logger.log(out.join('\n'));
+}

@@ -73,8 +73,20 @@ function tuDatos_(ss) {
   const OUT = { cfg, profes, servicios, barber: /barber/i.test(String(cfg.tipo_negocio || '')), cancha: /cancha|complejo|p[aá]del|f[uú]tbol|tenis/i.test(String(cfg.tipo_negocio || '')), estetica: !/barber|cancha|complejo|p[aá]del|f[uú]tbol/i.test(String(cfg.tipo_negocio || '')) && /est[eé]tic|u[ñn]as|nail|pesta[ñn]|lash|ceja|depila|cosm[eé]t|\bspa\b|facial|belleza/i.test(String(cfg.tipo_negocio || '')) };
   if (OUT.cancha && typeof caDatos_ === 'function') caDatos_(OUT, ss); // Canchas.gs
   OUT.lavadero = typeof lvEs_ === 'function' && lvEs_(cfg.tipo_negocio); if (OUT.lavadero) lvDatos_(OUT, ss); // Lavadero.gs
+  // Feriados nacionales (19/12): cerrados salvo que Configuración › abre_feriados diga Sí. Canchas y lavaderos abren por defecto.
+  TU_ABRE_FERIADOS = String(cfg.abre_feriados || '').trim() ? tuSi_(cfg.abre_feriados) : !!(OUT.cancha || OUT.lavadero);
   return OUT;
 }
+// Feriados nacionales de Argentina (inamovibles y trasladables ya movidos al lunes según la Ley 27.399).
+// Revisar cada año con el decreto de feriados. Un día puntual se abre con una fila en Fechas_Especiales cuyo Motivo diga "Abierto".
+var TU_ABRE_FERIADOS = false, TU_SS = null, TU_FILA = null;
+const TU_FERIADOS = {
+  '2026-12-08': 'Inmaculada Concepción', '2026-12-25': 'Navidad',
+  '2027-01-01': 'Año Nuevo', '2027-02-08': 'Carnaval', '2027-02-09': 'Carnaval', '2027-03-24': 'Día de la Memoria', '2027-03-26': 'Viernes Santo',
+  '2027-04-02': 'Malvinas', '2027-05-01': 'Día del Trabajador', '2027-05-25': 'Revolución de Mayo', '2027-06-20': 'Día de la Bandera', '2027-06-21': 'Paso a la Inmortalidad de Güemes',
+  '2027-07-09': 'Día de la Independencia', '2027-08-16': 'Paso a la Inmortalidad de San Martín', '2027-10-11': 'Día del Respeto a la Diversidad Cultural',
+  '2027-11-20': 'Día de la Soberanía Nacional', '2027-12-08': 'Inmaculada Concepción', '2027-12-25': 'Navidad'
+};
 // Ocupado por profesional y día: turnos no cancelados + bloqueos de Fechas_Especiales.
 function tuOcupado_(ss, desde, hasta) {
   const occ = {}, add = (iso, p, a, b) => { const k = iso + '|' + p; (occ[k] = occ[k] || []).push([a, b]); };
@@ -85,12 +97,14 @@ function tuOcupado_(ss, desde, hasta) {
     add(iso, String(r.Profesional || '').trim(), a, a + (tuNum_(r['Duración (min)']) || 30));
   });
   if (typeof caFijosOcupado_ === 'function') caFijosOcupado_(ss, desde, hasta, add); // Canchas.gs: turnos fijos
-  const bloq = [];
+  const bloq = [], abiertos = {};
   nlLeer_(ss, 'Fechas_Especiales').forEach(r => {
     const iso = tuIsoDe_(r.Fecha); if (!iso || iso < desde || iso > hasta) return;
     const a = tuMin_(r.Desde), b = tuMin_(r.Hasta), p = String(r.Profesional || 'Todos').trim() || 'Todos';
+    if (/abiert|abre/i.test(String(r.Motivo || ''))) { abiertos[iso] = 1; return; } // feriado que este local abre
     bloq.push({ iso, p, a: a < 0 ? 0 : a, b: b < 0 ? 1440 : b, motivo: r.Motivo || '' });
   });
+  if (!TU_ABRE_FERIADOS) Object.keys(TU_FERIADOS).forEach(iso => { if (iso >= desde && iso <= hasta && !abiertos[iso]) bloq.push({ iso, p: 'Todos', a: 0, b: 1440, motivo: 'Feriado: ' + TU_FERIADOS[iso] }); });
   return { occ, bloq };
 }
 function tuLibre_(O, iso, prof, a, b) {
@@ -135,6 +149,7 @@ function tuAbiertoAhora_(D) {
 // ── Router ──
 function tuManejar_(q, b, T) {
   const ss = SpreadsheetApp.openById(T.sheet), D = tuDatos_(ss), cfg = D.cfg;
+  TU_SS = ss; TU_FILA = null; // 19/12: el historial (Caja_Turnos.gs) reusa la planilla y el turno ya leídos en vez de abrirlos de nuevo
   const L = { slug: T.slug, cid: cfg.comercio_id || T.cid, api: nlProp_('API_URL') || ScriptApp.getService().getUrl(), pub: nlProp_('PUB_URL') || '', panel: nlProp_('PANEL_URL') || '' };
   const accion = String(b.accion || ''), esPanel = q.vista === 'salon' || q.vista === 'panel' || /^panel_/.test(accion);
   const cjR = esPanel && typeof cjRol_ === 'function' ? cjRol_(ss, cfg, b.k || q.k) : null; // Caja_Turnos.gs: dueño o profesional
@@ -199,7 +214,7 @@ function tuManejar_(q, b, T) {
       }
       const p = iso.split('-'), id = 'T-' + Utilities.formatDate(new Date(), NL_TZ, 'yyMMdd-HHmmss') + Math.floor(Math.random() * 90 + 10);
       nlAgregar_(ss, 'Turnos', { Comercio_ID: L.cid, ID: id, Fecha: (p[2] + '/' + p[1] + '/' + p[0]), Hora: tuHora_(hora), 'Duración (min)': S.dur, Servicio: S.nombre, Profesional: prof,
-        Nombre: nombre, WhatsApp: wa, Precio: S.precio, Estado: beEstadoNuevo_(S, !!(panel || cambio)), Origen: panel ? 'Panel' : 'Página', Notas: cambio ? 'Cambiado desde el ' + cambio.Fecha + ' ' + cambio.Hora : beNotas_(b, S, panel) }, 'ID');
+        Nombre: nombre, WhatsApp: wa, Precio: S.precio, Estado: cambio && /seña/i.test(String(cambio.Estado || '')) ? 'Seña pendiente' : beEstadoNuevo_(S, !!(panel || cambio)), Origen: panel ? 'Panel' : 'Página', Notas: cambio ? 'Cambiado desde el ' + cambio.Fecha + ' ' + cambio.Hora : beNotas_(b, S, panel) }, 'ID');
       if (cambio) nlActualizar_(ss, 'Turnos', 'ID', { ID: cambio.ID, Estado: 'Cancelado', Notas: ((cambio.Notas ? cambio.Notas + ' · ' : '') + 'El cliente lo cambió al ' + (p[2] + '/' + p[1]) + ' ' + tuHora_(hora)).slice(0, 300) }, false);
       if (wa && (panel || b.guardar === true)) {
         const cum = panel ? '' : tuCumple_(b.cumple), con = !panel && TU_CONOCIO.indexOf(String(b.conocio || '')) >= 0 ? String(b.conocio) : '';
@@ -268,7 +283,7 @@ function tuManejar_(q, b, T) {
     const est = String(b.estado || ''), id = String(b.id || '');
     if (['Confirmado', 'Llegó', 'No vino', 'Cancelado'].indexOf(est) < 0 || !id) return { resp: { ok: false, error: 'Estado no válido.' } };
     return lock(() => {
-      const fila = nlLeer_(ss, 'Turnos').find(r => r.ID === id); if (!fila) return { resp: { ok: false, error: 'No encontré ese turno.' } };
+      const fila = nlLeer_(ss, 'Turnos').find(r => r.ID === id); if (!fila) return { resp: { ok: false, error: 'No encontré ese turno.' } }; TU_FILA = fila;
       nlActualizar_(ss, 'Turnos', 'ID', { ID: id, Estado: est }, false); beTrasEstado_(ss, fila, est);
       if (est === 'Llegó' && fila.Estado !== 'Llegó' && fila.WhatsApp) {
         const cl = nlLeer_(ss, 'Clientes').find(r => String(r.WhatsApp).replace(/\D/g, '') === String(fila.WhatsApp).replace(/\D/g, ''));
@@ -439,15 +454,15 @@ function pintar(){E.inicio=true;var f=$('#flujo'),h=E.cambio?'<div class="cambio
  if(E.prof===null){h+='<div class="paso">2 · '+D.txt.quien+'</div><button class="op" data-p=""><span><b>'+D.txt.primero+'</b><small>'+D.txt.primeroSub+'</small></span></button>'+E.serv.profes.map(function(p){var x=D.profes.filter(function(q){return q.nombre===p})[0];return '<button class="op" data-p="'+esc(p)+'"><span><b>'+esc(p)+'</b><small>'+esc(x?x.esp:'')+'</small></span></button>'}).join('');
   f.innerHTML=h;bind(f);f.querySelectorAll('[data-p]').forEach(function(b){b.onclick=function(){E.prof=b.dataset.p;pintar();cargar()}});return}
  if(E.serv.profes.length>1)h+='<div class="elegido"><span>'+(E.prof?'Con <b>'+esc(E.prof)+'</b>':'<b>'+D.txt.primero+'</b>')+'</span><button data-x="prof">Cambiar</button></div>';
- h+='<div class="paso">3 · Día y horario</div>';
+ h+='<div class="paso">'+(E.serv.profes.length>1?3:2)+' · Día y horario</div>';
  if(!E.dias){h+='<div class="vacio">Buscando horarios…</div>';f.innerHTML=h;bind(f);return}
  if(!E.dias.some(function(d){return d.slots.length})){h+='<div class="vacio">No quedan horarios libres en los próximos días. Anotate en la lista de espera y te avisamos si se libera uno.</div><button class="btn" data-esp>Anotarme en la lista de espera</button>';f.innerHTML=h;bind(f);return}
  if(!E.dia)E.dia=E.dias.filter(function(d){return d.slots.length})[0];
  h+='<div class="dias">'+E.dias.map(function(d,i){var p=d.label.split(' ');return '<button class="dia'+(d===E.dia?' sel':'')+'" data-d="'+i+'"'+(d.slots.length?'':' disabled')+'><small>'+p[0]+'</small><b>'+p[1]+'</b><small>'+p[2]+'</small></button>'}).join('')+'</div>';
  h+='<div class="horas" style="margin-top:12px">'+E.dia.slots.map(function(s,i){return '<button class="hora'+(E.hora===s?' sel':'')+'" data-h="'+i+'">'+s.h+'</button>'}).join('')+'</div>';
- if(E.hora){h+='<div class="paso">4 · Tus datos</div><div class="campo"><span>Nombre</span><input id="t-nom" autocomplete="name" maxlength="60" value="'+esc(G.nom||'')+'"></div>'+
+ if(E.hora){h+='<div class="paso">'+(E.serv.profes.length>1?4:3)+' · Tus datos</div><div class="campo"><span>Nombre</span><input id="t-nom" autocomplete="name" maxlength="60" value="'+esc(G.nom||'')+'"></div>'+
   '<div class="campo"><span>WhatsApp</span><input id="t-wa" inputmode="tel" autocomplete="tel" placeholder="11 2345 6789" value="'+esc(G.wa||'')+'"></div>'+(G.wa||E.cambio?'':extras())+
-  '<label class="ck"><input type="checkbox" id="t-guardar" checked>Guardar mis datos para la próxima vez. Los usamos solo para tus turnos y podés pedir que los borremos cuando quieras.</label>'+
+  '<label class="ck"><input type="checkbox" id="t-guardar"'+(G.wa?' checked':'')+'>Guardar mis datos para la próxima vez. Los usamos solo para tus turnos y podés pedir que los borremos cuando quieras.</label>'+
   '<div class="resumen"><div><span>Cuándo</span><b>'+esc(E.dia.label)+' · '+E.hora.h+'</b></div><div><span>Con</span><b>'+esc(E.hora.p)+'</b></div>'+(E.serv.precio?'<div><span>Precio</span><b>'+(E.serv.desde?'desde ':'')+plata(E.serv.precio)+'</b></div>':'')+(E.serv.sena&&!E.cambio?'<div><span>Seña para reservar</span><b>'+plata(E.serv.sena)+'</b></div>':'')+'</div>'+(E.serv.cons&&!E.cambio?'<div style="max-height:150px;overflow:auto;font-size:13px;line-height:1.45;border:1px solid rgba(0,0,0,.12);border-radius:12px;padding:10px 12px;margin:12px 0 6px">'+esc(D.consTxt||'')+'</div><label class="ck"><input type="checkbox" id="t-cons">Leí y acepto el consentimiento de este tratamiento.</label>':'')+
   '<button class="btn" id="t-ok">Confirmar turno</button><div class="err" id="t-err"></div>'}
  if(!E.hora&&!E.cambio)h+='<button class="esperar" data-esp>¿No te sirve ningún horario? Anotate en la lista de espera</button>';
@@ -475,7 +490,7 @@ function reservar(){var nom=$('#t-nom').value.trim(),wa=$('#t-wa').value.replace
   var ini=r.iso.replace(/-/g,'')+'T'+r.hora.replace(':','')+'00',m=+r.hora.slice(0,2)*60+ +r.hora.slice(3)+r.dur,fin=r.iso.replace(/-/g,'')+'T'+('0'+Math.floor(m/60)).slice(-2)+('0'+m%60).slice(-2)+'00';
   $('#ok-cal').href='https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(r.servicio+' · '+D.nombre)+'&dates='+ini+'/'+fin+'&ctz=America/Argentina/Buenos_Aires';
   $('#ok-cancel').innerHTML=(r.cancelar?'Si no podés venir, avisanos con '+r.cancelar+' h de anticipación':'Si no podés venir, avisanos')+(D.wa?' por <a href="https://wa.me/'+D.wa+'" style="color:var(--acc);font-weight:600">WhatsApp</a>.':'.');
-  $('#listo h2').textContent=r.cambio?'¡Turno cambiado!':'¡Turno confirmado!';
+  $('#listo h2').textContent=r.cambio?'¡Turno cambiado!':/seña/i.test(r.estado||'')?'¡Turno reservado!':'¡Turno confirmado!';
   $('#ok-link').innerHTML=r.link?'<div class="nota" style="margin:0 0 4px">Guardá este link para cancelar o cambiar tu turno:</div><div class="linkbox"><input readonly value="'+esc(r.link)+'" id="ok-l"><button id="ok-copiar">Copiar</button></div>':'';
   if(r.link){$('#ok-copiar').onclick=function(){var i=$('#ok-l');i.select();try{navigator.clipboard.writeText(i.value)}catch(e){document.execCommand('copy')}this.textContent='Copiado'};
    $('#ok-cal').href+='&details='+encodeURIComponent('Para cancelar o cambiar: '+r.link);
@@ -508,9 +523,10 @@ function pintarMi(){var m=D.mi,c=$('#mi-c'),h;if(!m)return;
  if(m.error){c.innerHTML='<div class="vacio">'+esc(m.error)+'</div>'+(D.wa?'<a class="btn" href="https://wa.me/'+D.wa+'" target="_blank" rel="noopener">Escribir por WhatsApp</a>':'');return}
  h='<div class="resumen"><div><span>Servicio</span><b>'+esc(m.servicio)+'</b></div><div><span>Cuándo</span><b>'+esc(m.fecha)+' · '+m.hora+'</b></div><div><span>Con</span><b>'+esc(m.prof)+'</b></div><div><span>A nombre de</span><b>'+esc(m.nombre)+'</b></div></div>';
  if(/cancel/i.test(m.estado))h+='<div class="nota">Este turno está cancelado.</div><a class="btn" href="#turno">'+D.txt.otro+'</a>';
- else if(m.pasado||!/^confirmado$/i.test(m.estado))h+='<div class="nota">Este turno ya pasó.</div><a class="btn" href="#turno">'+D.txt.otro+'</a>';
+ else if(m.pasado||/lleg|no vino/i.test(m.estado))h+='<div class="nota">Este turno ya pasó.</div><a class="btn" href="#turno">'+D.txt.otro+'</a>';
+ else if(!/^(confirmado|seña pendiente)$/i.test(m.estado))h+='<div class="nota">Para cambios en este turno escribinos por WhatsApp.</div>'+(D.wa?'<a class="btn" href="https://wa.me/'+D.wa+'" target="_blank" rel="noopener">Escribir por WhatsApp</a>':'');
  else if(!m.puede)h+='<div class="nota">Faltan menos de '+m.limite+' h para tu turno, así que los cambios se hacen por WhatsApp.</div>'+(D.wa?'<a class="btn" href="https://wa.me/'+D.wa+'?text='+encodeURIComponent('Hola, necesito cambiar mi turno del '+m.fecha+' a las '+m.hora+'.')+'" target="_blank" rel="noopener">Escribir por WhatsApp</a>':'');
- else h+='<button class="btn" id="mi-cambiar">Cambiar día u horario</button><div style="height:10px"></div><button class="btn sec" id="mi-cancelar">Cancelar turno</button><div class="err" id="mi-err"></div>';
+ else h+=(/seña/i.test(m.estado)?'<div class="nota">Tu turno está reservado hasta que el local reciba la seña.</div>':'')+'<button class="btn" id="mi-cambiar">Cambiar día u horario</button><div style="height:10px"></div><button class="btn sec" id="mi-cancelar">Cancelar turno</button><div class="err" id="mi-err"></div>';
  c.innerHTML=h;
  var bc=$('#mi-cambiar');if(bc)bc.onclick=function(){var s=D.servicios.filter(function(x){return x.nombre===m.servicio})[0];E={inicio:false,serv:s||null,prof:s?(s.profes.indexOf(m.prof)>=0?m.prof:''):null,dias:null,dia:null,hora:null,cambio:m};location.hash='#turno';if(s)cargar()};
  var bx=$('#mi-cancelar');if(bx)bx.onclick=function(){var b=this;if(!b.dataset.seguro){b.dataset.seguro=1;b.textContent='Sí, cancelar el turno';b.style.borderColor='var(--bad)';b.style.color='var(--bad)';return}
@@ -627,12 +643,12 @@ function pintar(){$('#cols').style.opacity=1;$('#fecha').textContent=(A.iso===A.
  var otros=A.turnos.filter(function(t){return A.profes.every(function(p){return p.nombre!==t.profesional})});
  if(otros.length)h+='<div class="col"><h2>Sin profesional asignado</h2>'+otros.map(tarjeta).join('')+'</div>';
  var canc=A.turnos.filter(function(t){return t.estado==='Cancelado'}).length;
- $('#aviso-esp').innerHTML=A.espera&&canc?'<div class="bloq" style="background:#F3E6EA;color:var(--ink);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><span>Se liberó '+(canc===1?'un horario':canc+' horarios')+' y hay <b>'+A.espera+'</b> en lista de espera.</span><button class="btn" style="width:auto;padding:7px 12px;font-size:13px" id="ir-esp">Avisarles</button></div>':'';
+ $('#aviso-esp').innerHTML=A.espera&&canc?'<div class="bloq" style="background:#F3E6EA;color:var(--ink);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><span>'+(canc===1?'Se liberó un horario':'Se liberaron '+canc+' horarios')+' y hay <b>'+A.espera+'</b> en lista de espera.</span><button class="btn" style="width:auto;padding:7px 12px;font-size:13px" id="ir-esp">Avisarles</button></div>':'';
  if($('#ir-esp'))$('#ir-esp').onclick=function(){document.querySelector('.tabs [data-tab="clientes"]').click();setTimeout(function(){$('#esp').scrollIntoView({behavior:'smooth'})},400)};
  $('#cols').innerHTML=h;
  document.querySelectorAll('[data-fn]').forEach(function(b){b.onclick=function(){ficha(b.dataset.fw,b.dataset.fn)}});
  document.querySelectorAll('[data-tec]').forEach(function(b){b.onclick=function(){tecnica(b.dataset.tec)}});
- document.querySelectorAll('[data-est]').forEach(function(b){b.onclick=function(){b.disabled=true;api({accion:'panel_estado',id:b.dataset.id,estado:b.dataset.est}).then(function(r){if(!r.ok)alertar(r.error);cargar()})}});
+ document.querySelectorAll('[data-est]').forEach(function(b){b.onclick=function(){b.disabled=true;var t=(A.turnos||[]).filter(function(x){return x.id===b.dataset.id})[0],antes=t&&t.estado;if(t){t.estado=b.dataset.est;pintar()}api({accion:'panel_estado',id:b.dataset.id,estado:b.dataset.est}).then(function(r){if(!r.ok){if(t)t.estado=antes;alertar(r.error)}cargar()}).catch(function(){if(t){t.estado=antes;pintar()}alertar('No se pudo guardar. Probá de nuevo.')})}});
  var n=A.opiniones.length;$('#n-op').style.display=n?'inline':'none';$('#n-op').textContent=n;
  $('#opiniones').innerHTML=n?A.opiniones.map(function(o){return '<div class="op"><div class="e">'+'★★★★★'.slice(0,o.estrellas)+'<span style="color:#DDD3C8">'+'★★★★★'.slice(o.estrellas)+'</span></div><div style="margin:4px 0">'+esc(o.comentario||'Sin comentario')+'</div><div style="font-size:12px;color:var(--mut)">'+esc(o.cuando)+(o.profesional?' · '+esc(o.profesional):'')+'</div><div class="pie" style="margin-top:8px"><button class="btn sec" data-op="'+esc(o.id)+'" data-e="Vista">Vista</button><button class="btn sec" data-op="'+esc(o.id)+'" data-e="Resuelta">Resuelta</button></div></div>'}).join(''):'<div class="libre">No hay opiniones nuevas.</div>';
  document.querySelectorAll('[data-op]').forEach(function(b){b.onclick=function(){b.disabled=true;api({accion:'panel_opinion',id:b.dataset.op,estado:b.dataset.e}).then(cargar)}})}
@@ -1489,7 +1505,7 @@ function tuMiTurno_(ss, D, q) {
   const iso = tuIsoDe_(r.Fecha), hora = tuHora_(Math.max(tuMin_(r.Hora), 0)), lim = (tuNum_(D.cfg.turno_cancelar_horas) || 0) * 60, falta = tuMinutosHasta_(iso, hora);
   const estado = String(r.Estado || 'Confirmado');
   return { t: r.ID, c: tuCodigo_(r.ID), fecha: tuEtiqueta_(iso), iso, hora, servicio: r.Servicio || '', prof: r.Profesional || '', nombre: r.Nombre || '', estado,
-    pasado: falta <= 0, puede: /^confirmado$/i.test(estado) && falta > lim, limite: lim / 60 };
+    pasado: falta <= 0, puede: /^(confirmado|seña pendiente)$/i.test(estado) && falta > lim, limite: lim / 60 }; // con seña pendiente también puede cancelar o cambiar (17/12)
 }
 
 // ── Lista de espera ──

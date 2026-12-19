@@ -462,7 +462,7 @@ function gcJs_(modo) {
       '<div class="gc-fila" style="margin-top:8px"><input type="email" id="gc-mail" placeholder="' + (mails.length ? 'Sumar otro mail de Google' : 'Tu mail de Google (Gmail)') + '" autocomplete="email"><button class="gc-b" id="gc-con">' + (mails.length ? 'Sumar' : 'Conectar') + '</button>' +
       (r.link && mails.length ? '<a class="gc-b sec" href="' + esc(r.link) + '" target="_blank" rel="noopener">Abrir en Google Calendar</a>' : '') + '</div>' +
       '<div class="gc-err" id="gc-err"></div>' +
-      '<div class="gc-pie">' + (r.n ? r.n + ' ' + cosa + ' en el calendario' : 'Todavía no hay ' + cosa + ' próximos') + (r.cuando ? ' · actualizado ' + hace(r.cuando) : '') +
+      '<div class="gc-pie">' + (r.n ? r.n + ' ' + cosa + ' en el calendario' : 'Todavía no hay ' + cosa + (RESTO ? ' próximas' : ' próximos')) + (r.cuando ? ' · actualizado ' + hace(r.cuando) : '') +
       ' · <button class="gc-m" style="display:inline;border:0;padding:0;background:none;text-decoration:underline;cursor:pointer;font:inherit;color:inherit" id="gc-ya">Actualizar ahora</button></div>' +
       (mails.length ? '' : '<div class="gc-pie">Google te va a mandar un mail para sumar el calendario. Solo vos lo ves.</div>');
     if (EQUIPO && r.equipo && r.equipo.length) dibujarEquipo(r.equipo);
