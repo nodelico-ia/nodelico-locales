@@ -73,8 +73,20 @@ function tuDatos_(ss) {
   const OUT = { cfg, profes, servicios, barber: /barber/i.test(String(cfg.tipo_negocio || '')), cancha: /cancha|complejo|p[aá]del|f[uú]tbol|tenis/i.test(String(cfg.tipo_negocio || '')), estetica: !/barber|cancha|complejo|p[aá]del|f[uú]tbol/i.test(String(cfg.tipo_negocio || '')) && /est[eé]tic|u[ñn]as|nail|pesta[ñn]|lash|ceja|depila|cosm[eé]t|\bspa\b|facial|belleza/i.test(String(cfg.tipo_negocio || '')) };
   if (OUT.cancha && typeof caDatos_ === 'function') caDatos_(OUT, ss); // Canchas.gs
   OUT.lavadero = typeof lvEs_ === 'function' && lvEs_(cfg.tipo_negocio); if (OUT.lavadero) lvDatos_(OUT, ss); // Lavadero.gs
+  // Feriados nacionales (19/12): cerrados salvo que Configuración › abre_feriados diga Sí. Canchas y lavaderos abren por defecto.
+  TU_ABRE_FERIADOS = String(cfg.abre_feriados || '').trim() ? tuSi_(cfg.abre_feriados) : !!(OUT.cancha || OUT.lavadero);
   return OUT;
 }
+// Feriados nacionales de Argentina (inamovibles y trasladables ya movidos al lunes según la Ley 27.399).
+// Revisar cada año con el decreto de feriados. Un día puntual se abre con una fila en Fechas_Especiales cuyo Motivo diga "Abierto".
+var TU_ABRE_FERIADOS = false, TU_SS = null, TU_FILA = null;
+const TU_FERIADOS = {
+  '2026-12-08': 'Inmaculada Concepción', '2026-12-25': 'Navidad',
+  '2027-01-01': 'Año Nuevo', '2027-02-08': 'Carnaval', '2027-02-09': 'Carnaval', '2027-03-24': 'Día de la Memoria', '2027-03-26': 'Viernes Santo',
+  '2027-04-02': 'Malvinas', '2027-05-01': 'Día del Trabajador', '2027-05-25': 'Revolución de Mayo', '2027-06-20': 'Día de la Bandera', '2027-06-21': 'Paso a la Inmortalidad de Güemes',
+  '2027-07-09': 'Día de la Independencia', '2027-08-16': 'Paso a la Inmortalidad de San Martín', '2027-10-11': 'Día del Respeto a la Diversidad Cultural',
+  '2027-11-20': 'Día de la Soberanía Nacional', '2027-12-08': 'Inmaculada Concepción', '2027-12-25': 'Navidad'
+};
 // Ocupado por profesional y día: turnos no cancelados + bloqueos de Fechas_Especiales.
 function tuOcupado_(ss, desde, hasta) {
   const occ = {}, add = (iso, p, a, b) => { const k = iso + '|' + p; (occ[k] = occ[k] || []).push([a, b]); };
@@ -85,12 +97,14 @@ function tuOcupado_(ss, desde, hasta) {
     add(iso, String(r.Profesional || '').trim(), a, a + (tuNum_(r['Duración (min)']) || 30));
   });
   if (typeof caFijosOcupado_ === 'function') caFijosOcupado_(ss, desde, hasta, add); // Canchas.gs: turnos fijos
-  const bloq = [];
+  const bloq = [], abiertos = {};
   nlLeer_(ss, 'Fechas_Especiales').forEach(r => {
     const iso = tuIsoDe_(r.Fecha); if (!iso || iso < desde || iso > hasta) return;
     const a = tuMin_(r.Desde), b = tuMin_(r.Hasta), p = String(r.Profesional || 'Todos').trim() || 'Todos';
+    if (/abiert|abre/i.test(String(r.Motivo || ''))) { abiertos[iso] = 1; return; } // feriado que este local abre
     bloq.push({ iso, p, a: a < 0 ? 0 : a, b: b < 0 ? 1440 : b, motivo: r.Motivo || '' });
   });
+  if (!TU_ABRE_FERIADOS) Object.keys(TU_FERIADOS).forEach(iso => { if (iso >= desde && iso <= hasta && !abiertos[iso]) bloq.push({ iso, p: 'Todos', a: 0, b: 1440, motivo: 'Feriado: ' + TU_FERIADOS[iso] }); });
   return { occ, bloq };
 }
 function tuLibre_(O, iso, prof, a, b) {
@@ -135,6 +149,7 @@ function tuAbiertoAhora_(D) {
 // ── Router ──
 function tuManejar_(q, b, T) {
   const ss = SpreadsheetApp.openById(T.sheet), D = tuDatos_(ss), cfg = D.cfg;
+  TU_SS = ss; TU_FILA = null; // 19/12: el historial (Caja_Turnos.gs) reusa la planilla y el turno ya leídos en vez de abrirlos de nuevo
   const L = { slug: T.slug, cid: cfg.comercio_id || T.cid, api: nlProp_('API_URL') || ScriptApp.getService().getUrl(), pub: nlProp_('PUB_URL') || '', panel: nlProp_('PANEL_URL') || '' };
   const accion = String(b.accion || ''), esPanel = q.vista === 'salon' || q.vista === 'panel' || /^panel_/.test(accion);
   const cjR = esPanel && typeof cjRol_ === 'function' ? cjRol_(ss, cfg, b.k || q.k) : null; // Caja_Turnos.gs: dueño o profesional
@@ -268,7 +283,7 @@ function tuManejar_(q, b, T) {
     const est = String(b.estado || ''), id = String(b.id || '');
     if (['Confirmado', 'Llegó', 'No vino', 'Cancelado'].indexOf(est) < 0 || !id) return { resp: { ok: false, error: 'Estado no válido.' } };
     return lock(() => {
-      const fila = nlLeer_(ss, 'Turnos').find(r => r.ID === id); if (!fila) return { resp: { ok: false, error: 'No encontré ese turno.' } };
+      const fila = nlLeer_(ss, 'Turnos').find(r => r.ID === id); if (!fila) return { resp: { ok: false, error: 'No encontré ese turno.' } }; TU_FILA = fila;
       nlActualizar_(ss, 'Turnos', 'ID', { ID: id, Estado: est }, false); beTrasEstado_(ss, fila, est);
       if (est === 'Llegó' && fila.Estado !== 'Llegó' && fila.WhatsApp) {
         const cl = nlLeer_(ss, 'Clientes').find(r => String(r.WhatsApp).replace(/\D/g, '') === String(fila.WhatsApp).replace(/\D/g, ''));
@@ -628,12 +643,12 @@ function pintar(){$('#cols').style.opacity=1;$('#fecha').textContent=(A.iso===A.
  var otros=A.turnos.filter(function(t){return A.profes.every(function(p){return p.nombre!==t.profesional})});
  if(otros.length)h+='<div class="col"><h2>Sin profesional asignado</h2>'+otros.map(tarjeta).join('')+'</div>';
  var canc=A.turnos.filter(function(t){return t.estado==='Cancelado'}).length;
- $('#aviso-esp').innerHTML=A.espera&&canc?'<div class="bloq" style="background:#F3E6EA;color:var(--ink);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><span>Se liberó '+(canc===1?'un horario':canc+' horarios')+' y hay <b>'+A.espera+'</b> en lista de espera.</span><button class="btn" style="width:auto;padding:7px 12px;font-size:13px" id="ir-esp">Avisarles</button></div>':'';
+ $('#aviso-esp').innerHTML=A.espera&&canc?'<div class="bloq" style="background:#F3E6EA;color:var(--ink);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><span>'+(canc===1?'Se liberó un horario':'Se liberaron '+canc+' horarios')+' y hay <b>'+A.espera+'</b> en lista de espera.</span><button class="btn" style="width:auto;padding:7px 12px;font-size:13px" id="ir-esp">Avisarles</button></div>':'';
  if($('#ir-esp'))$('#ir-esp').onclick=function(){document.querySelector('.tabs [data-tab="clientes"]').click();setTimeout(function(){$('#esp').scrollIntoView({behavior:'smooth'})},400)};
  $('#cols').innerHTML=h;
  document.querySelectorAll('[data-fn]').forEach(function(b){b.onclick=function(){ficha(b.dataset.fw,b.dataset.fn)}});
  document.querySelectorAll('[data-tec]').forEach(function(b){b.onclick=function(){tecnica(b.dataset.tec)}});
- document.querySelectorAll('[data-est]').forEach(function(b){b.onclick=function(){b.disabled=true;api({accion:'panel_estado',id:b.dataset.id,estado:b.dataset.est}).then(function(r){if(!r.ok)alertar(r.error);cargar()})}});
+ document.querySelectorAll('[data-est]').forEach(function(b){b.onclick=function(){b.disabled=true;var t=(A.turnos||[]).filter(function(x){return x.id===b.dataset.id})[0],antes=t&&t.estado;if(t){t.estado=b.dataset.est;pintar()}api({accion:'panel_estado',id:b.dataset.id,estado:b.dataset.est}).then(function(r){if(!r.ok){if(t)t.estado=antes;alertar(r.error)}cargar()}).catch(function(){if(t){t.estado=antes;pintar()}alertar('No se pudo guardar. Probá de nuevo.')})}});
  var n=A.opiniones.length;$('#n-op').style.display=n?'inline':'none';$('#n-op').textContent=n;
  $('#opiniones').innerHTML=n?A.opiniones.map(function(o){return '<div class="op"><div class="e">'+'★★★★★'.slice(0,o.estrellas)+'<span style="color:#DDD3C8">'+'★★★★★'.slice(o.estrellas)+'</span></div><div style="margin:4px 0">'+esc(o.comentario||'Sin comentario')+'</div><div style="font-size:12px;color:var(--mut)">'+esc(o.cuando)+(o.profesional?' · '+esc(o.profesional):'')+'</div><div class="pie" style="margin-top:8px"><button class="btn sec" data-op="'+esc(o.id)+'" data-e="Vista">Vista</button><button class="btn sec" data-op="'+esc(o.id)+'" data-e="Resuelta">Resuelta</button></div></div>'}).join(''):'<div class="libre">No hay opiniones nuevas.</div>';
  document.querySelectorAll('[data-op]').forEach(function(b){b.onclick=function(){b.disabled=true;api({accion:'panel_opinion',id:b.dataset.op,estado:b.dataset.e}).then(cargar)}})}
