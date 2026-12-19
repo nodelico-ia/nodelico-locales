@@ -230,10 +230,13 @@ function pvEscribir_(nombre, obj) {
 /** Evita que un nombre de comercio que empieza con = + - @ se tome como fórmula. */
 function pvSinFormula(v) { return typeof v === 'string' && /^[=+\-@]/.test(v) && !/^-?\d/.test(v) ? "'" + v : v; }
 
+/** P-001 … P-999, P-1000 … (los leads de la web usan P-AAAAMMDD-HHMMSS y no cuentan). */
+function pvIdCorto(n) { return 'P-' + (n < 1000 ? ('00' + n).slice(-3) : String(n)); }
+
 function pvNuevoId_() {
   var max = 0;
-  pvLeer_('Prospectos').forEach(function (p) { var m = String(p.ID).match(/(\d+)\s*$/); if (m) max = Math.max(max, Number(m[1])); });
-  return 'P-' + ('00' + (max + 1)).slice(-3);
+  pvLeer_('Prospectos').forEach(function (p) { var m = String(p.ID).trim().match(/^P-(\d{1,5})$/); if (m) max = Math.max(max, Number(m[1])); });
+  return pvIdCorto(max + 1);
 }
 
 function pvReglas_() {
@@ -520,7 +523,7 @@ function pvProspectosNuevos(lugares, existentes, o) {
     var of = pvOfertaDe(rubro, o.ofertas);
     n++;
     out.push({
-      ID: 'P-' + ('00' + n).slice(-3), Fecha_Contacto: '', Nombre_Comercio: l.nombre, Rubro: of.Rubro, Zona_Barrio: o.zona || pvZonaDeDireccion(l.direccion),
+      ID: pvIdCorto(n), Fecha_Contacto: '', Nombre_Comercio: l.nombre, Rubro: of.Rubro, Zona_Barrio: o.zona || pvZonaDeDireccion(l.direccion),
       WhatsApp: celular ? tel : '', Instagram_Web: l.web || '', Dolor_Detectado: pvDolor(l, of.Rubro),
       Paquete_Ofrecido: of.Paquete, Estado: 'Nuevo', Proximo_Seguimiento: '',
       Notas: [l.rating ? String(l.rating).replace('.', ',') + '★ (' + (l.opiniones || 0) + ')' : '', l.rubro ? 'Google: ' + l.rubro : ''].filter(String).join(' · '),
@@ -559,9 +562,12 @@ function pvFunciones(s) {
  * después lo que se ve en sus datos de Google y al final lo típico de su rubro.
  */
 function pvMejoras(p, oferta) {
-  var propias = String(p.Mejoras || '').split('|').map(function (x) { return x.trim(); }).filter(String);
-  if (propias.length) return propias.slice(0, 4);
-  var out = [], notas = String(p.Notas || ''), m = notas.match(/(\d+(?:[.,]\d+)?)★\s*\((\d+)\)/);
+  // Lo que dice "no tenés / no encontré" suena a reproche o a que no miramos bien: eso no se manda.
+  var propias = String(p.Mejoras || '').split('|').map(function (x) { return x.trim(); }).filter(function (x) {
+    return x && !/^vi que no\b|no encontr[eé]|no hay informaci[oó]n|no tiene[sn]? (?:informaci|datos)/i.test(x);
+  });
+  if (propias.length >= 2) return propias.slice(0, 4);
+  var out = propias.slice(), notas = String(p.Notas || ''), m = notas.match(/(\d+(?:[.,]\d+)?)★\s*\((\d+)\)/);
   var rating = m ? Number(m[1].replace(',', '.')) : 0, opiniones = m ? Number(m[2]) : 0;
   if (opiniones >= 300) out.push('Con ' + opiniones + ' opiniones en Google seguro te llegan muchas consultas: que se contesten al instante, aunque estés con las manos ocupadas');
   if (p.Telefono && !p.WhatsApp) out.push('Que en vez de llamar al fijo te puedan escribir por WhatsApp y el asistente conteste solo');
