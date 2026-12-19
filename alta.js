@@ -66,7 +66,7 @@
   // ── Invitación ──
   function revisarInvitacion() {
     if (ADMIN) { $('estadoInv').className = 'nota ok'; $('estadoInv').textContent = 'Modo prueba de Nodelico: se crea sin invitación.'; $('empezar').disabled = false; return; }
-    if (!INV) { $('estadoInv').className = 'nota mal'; $('estadoInv').textContent = 'Para darte de alta necesitás el link que te pasó Nodelico.'; return; }
+    if (!INV) { $('estadoInv').className = 'nota mal'; $('estadoInv').innerHTML = 'Para darte de alta necesitás el link que te pasó Nodelico. Si no lo tenés, <a href="https://wa.me/5491132991636?text=' + encodeURIComponent('Hola! Quiero darme de alta en Nodelico') + '" target="_blank" rel="noopener">pedilo por WhatsApp</a>.'; $('empezar').style.display = 'none'; return; }
     // Se puede empezar enseguida: la invitación se revisa por detrás (Google tarda unos segundos) y se vuelve a revisar al crear.
     // Alquileres espera: el plan de la invitación cambia qué datos se piden.
     if (!(FIJO && FIJO.s === 'alquileres')) $('empezar').disabled = false;

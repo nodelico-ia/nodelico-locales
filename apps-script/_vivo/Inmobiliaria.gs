@@ -829,7 +829,8 @@ function imPanelJs_() {
     });
   }
   // Abre en Interesados apenas carga el panel (lo nuevo de la inmobiliaria).
-  var espera = setInterval(function () { if (X.R()) { clearInterval(espera); if (!/#(cobros|contratos)/.test(location.hash)) { mesBar.style.display = 'none'; avisos.style.display = 'none'; X.ir('interesados'); } } }, 150);
+  var tocoTab = false; tabs.addEventListener('click', function () { tocoTab = true; });
+  var espera = setInterval(function () { if (tocoTab) return clearInterval(espera); if (X.R() && M) { clearInterval(espera); if (M.interesados && M.interesados.length && !/#(cobros|contratos)/.test(location.hash)) { mesBar.style.display = 'none'; avisos.style.display = 'none'; X.ir('interesados'); } } }, 150);
   setTimeout(function () { clearInterval(espera); }, 30000);
   setInterval(function () { if (!document.hidden && !$('#hoja').classList.contains('on')) traer(function () { var t = $('#tabs button.on'); if (t && X.tabs[t.dataset.t] && /interesados|cartera/.test(t.dataset.t)) X.tabs[t.dataset.t](); }); }, 120000);
 }

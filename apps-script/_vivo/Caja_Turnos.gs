@@ -501,7 +501,7 @@ const CJ_QUE = { panel_nuevo: 'Turno nuevo', panel_estado: 'Cambió un turno', p
   panel_estilo: 'Estilo de la página', panel_cj_cobrar: 'Cobro', panel_cj_venta: 'Venta de productos', panel_cj_anular: 'Anuló un cobro', panel_cj_gasto: 'Gasto', panel_cj_gasto_borrar: 'Borró un gasto',
   panel_cj_cierre: 'Cierre de caja', panel_cj_reabrir: 'Reabrió la caja', panel_cj_producto: 'Producto', panel_cj_stock: 'Stock', panel_cj_acceso: 'Acceso de profesional' };
 function cjDetalle_(acc, b, ss, r) {
-  const tu = () => nlLeer_(ss, 'Turnos').find(x => x.ID === String(b.id || '')) || {};
+  const tu = () => (typeof TU_FILA !== 'undefined' && TU_FILA && TU_FILA.ID === String(b.id || '') ? TU_FILA : nlLeer_(ss, 'Turnos').find(x => x.ID === String(b.id || ''))) || {};
   const quienT = t => [t.Nombre, t.Servicio, (t.Fecha || '') + ' ' + (t.Hora || ''), t.Profesional].filter(x => String(x || '').trim()).join(' · ');
   const P = n => tuPlata_(tuNum_(n));
   switch (acc) {
@@ -529,7 +529,7 @@ function cjAnotar_(b, T, r) {
   try {
     const acc = String((b && b.accion) || ''), s = CJ_SES;
     if (!s || !/^panel_/.test(acc) || CJ_LEE[acc] || !r || !r.resp || r.resp.ok !== true) return;
-    const ss = SpreadsheetApp.openById(T.sheet), sh = cjHoja_(ss, 'Historial');
+    const ss = typeof TU_SS !== 'undefined' && TU_SS && TU_SS.getId() === T.sheet ? TU_SS : SpreadsheetApp.openById(T.sheet), sh = cjHoja_(ss, 'Historial');
     nlAgregar_(ss, 'Historial', { 'Fecha y hora': cjSello_(), 'Quién': s.nombre, Rol: s.rol, 'Qué': CJ_QUE[acc] || acc.replace(/^panel_(cj_|cl_)?/, ''), Detalle: cjTxt_(cjDetalle_(acc, b, ss, r), 300) }, 'Fecha y hora');
   } catch (e) { console.log('cjAnotar_: ' + e); }
   finally { CJ_SES = null; }

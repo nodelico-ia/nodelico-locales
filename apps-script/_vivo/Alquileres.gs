@@ -704,7 +704,7 @@ function aqHtmlPanel_(D, L) {
   const tabs = datos.duenio ? [['props', 'Propiedades'], ['cobros', 'Cobros'], ['contratos', 'Contratos'], ['reclamos', 'Reclamos']]
     : [['cobros', 'Cobros'], ['contratos', 'Contratos'], ['props', 'Propiedades'], ['reclamos', 'Reclamos'], ['servs', 'Servicios'], ['liq', 'Liquidaciones']];
   return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#17252B">
-<title>${tuE_(cfg.nombre_local)} · Alquileres</title><link rel="manifest" href="?l=${L.slug}&k=${k}&vista=manifest"><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?${AQ_FUENTES}&display=swap" rel="stylesheet">
+<title>${tuE_(cfg.nombre_local)} · ${/inmobili/i.test(String(cfg.tipo_negocio || '')) ? 'Inmobiliaria' : 'Alquileres'}</title><link rel="manifest" href="?l=${L.slug}&k=${k}&vista=manifest"><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?${AQ_FUENTES}&display=swap" rel="stylesheet">
 <style>${AQ_CSS}
 body{background:#EFEDE7}
 .bar{background:var(--ink);color:#fff;position:sticky;top:0;z-index:20}
@@ -856,6 +856,7 @@ function aqPanelJs_() {
     hoja('<div class="doc" style="border:0;padding:0"><div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><div><h3>Recibo ' + esc(c.recibo) + '</h3><div class="sub">' + esc(R.cfg.nombre) + (R.cfg.dir ? ' · ' + esc(R.cfg.dir) : '') + '</div></div></div>' +
       '<div class="res"><div><span>Recibimos de</span><b>' + esc(c.inq) + '</b></div><div><span>Por el alquiler de</span><b style="text-align:right">' + esc(c.prop) + '</b></div><div><span>Período</span><b style="text-transform:capitalize">' + esc(R.mesTxt) + '</b></div>' +
       '<div><span>Alquiler</span><b>' + plata(c.alq) + '</b></div>' + (c.exp ? '<div><span>Expensas</span><b>' + plata(c.exp) + '</b></div>' : '') + (c.otros ? '<div><span>Otros</span><b>' + plata(c.otros) + '</b></div>' : '') +
+      ((c.pagado || 0) > (c.alq || 0) + (c.exp || 0) + (c.otros || 0) ? '<div><span>Recargo por mora</span><b>' + plata(c.pagado - (c.alq || 0) - (c.exp || 0) - (c.otros || 0)) + '</b></div>' : '') + // 17/12: el recibo tiene que sumar
       '<div><span>Total pagado</span><b>' + plata(c.pagado || c.total) + '</b></div><div><span>Fecha y medio</span><b>' + esc(c.fpago) + ' · ' + esc(c.medio) + '</b></div></div>' +
       '<div class="sub" style="font-size:11.5px">Recibo emitido por la administración. No es factura.</div>' +
       '<div class="acc noimp" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="r-imp">Imprimir o PDF</button>' + (c.wa ? '<a class="btn sec" target="_blank" rel="noopener" href="' + wa(c.wa, txt) + '">Mandar por WhatsApp</a>' : '') + '</div></div>');

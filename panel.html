@@ -7,8 +7,8 @@
 <link rel="preconnect" href="https://script.google.com"><link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <link rel="stylesheet" href="estilo.css"></head>
 <body><div id="nl-cargando"><div class="punto"></div><b>Abriendo el panel</b><small>Un segundo…</small></div>
-<script src="cargar.js?v=12"></script>
-<script src="acceso.js?v=1"></script>
+<script src="cargar.js?v=13"></script>
+<script src="acceso.js?v=2"></script>
 <script>
 // "Instalar app": Chrome avisa una sola vez que se puede instalar; se guarda para el botón de instalar.js.
 window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.nlBip = e; });
@@ -53,6 +53,9 @@ var NL_PLAN_OCULTAR = {
 };
 var nlPlanDatos = null;
 try { nlPlanDatos = JSON.parse(localStorage.getItem('nl_plan:' + p.get('l')) || 'null'); } catch (e) {}
+// Suma algo al final de la pantalla, justo antes del ÚLTIMO </body>. Ojo: no usar replace('</body>'), que toma el primero
+// y algunas pantallas (clases: imprimir el QR) tienen un </body> adentro de su JavaScript; ahí se partía el script y el código quedaba a la vista.
+function nlAlFinal(h, s) { var i = h.lastIndexOf('</body>'); return i > 0 ? h.slice(0, i) + s + h.slice(i) : h + s; }
 function nlPlanCss(d) {
   if (!d || !d.servicios) return '';
   var sel = Object.keys(NL_PLAN_OCULTAR).filter(function (k) { return d.servicios.indexOf(k) < 0; }).map(function (k) { return NL_PLAN_OCULTAR[k]; });
@@ -60,7 +63,7 @@ function nlPlanCss(d) {
 }
 function nlPlan(h) {
   var st = '<style id="nl-plan">' + nlPlanCss(nlPlanDatos) + '</style>';
-  return h.indexOf('</body>') > 0 ? h.replace('</body>', st + '</body>') : h + st;
+  return nlAlFinal(h, st);
 }
 function nlPlanPedir(slug) {
   if (!slug) return;
@@ -112,7 +115,7 @@ function nlGuia(h) {
   // Turnos en el celular: los botones de arriba (Estilo, Repetidos, Fila) bajan de renglón en vez de ensanchar la página,
   // que corría el Asistente y los avisos fuera de la pantalla.
   b += '<style>@media (max-width:700px){.bar .nav{flex-wrap:wrap;row-gap:8px}}</style>';
-  return h.indexOf('</body>') > 0 ? h.replace('</body>', b + '</body>') : h + b;
+  return nlAlFinal(h, b);
 }
 
 // Panel como app (instalar.js): botón "Instalar app", guía para iPhone/Android, nombre del local en el ícono y aviso sin conexión.
@@ -120,7 +123,7 @@ function nlGuia(h) {
 function nlInstalar(h) {
   if (!/<link rel="manifest"/.test(h)) h = h.replace(/<\/head>/i, '<link rel="manifest" href="manifest.webmanifest"></head>');
   var s = '<script src="instalar.js?v=2"><\/script>';
-  return h.indexOf('</body>') > 0 ? h.replace('</body>', s + '</body>') : h + s;
+  return nlAlFinal(h, s);
 }
 
 // Sucursales (Nivel 2 y 3): el dueño guarda en este equipo los paneles de sus otras sucursales y cambia entre ellas
@@ -207,6 +210,6 @@ function nlSucursales(h) {
     '#nl-suc-hoja input{font:inherit;padding:10px 12px;border-radius:10px;border:1px solid rgba(0,0,0,.18);font-weight:400}' +
     '#nl-suc-hoja #nl-suc-err{color:#9a3b2f;margin:0;min-height:1em;font-size:13px}#nl-suc-hoja .nl-suc-bt{display:flex;gap:8px;justify-content:flex-end}' +
     '#nl-suc-hoja .pri{background:#202327;color:#fff;border-color:#202327}</style>';
-  return h.indexOf('</body>') > 0 ? h.replace('</body>', b + '<script>nlSucBoton()<\/script></body>') : h + b;
+  return h.lastIndexOf('</body>') > 0 ? nlAlFinal(h, b + '<script>nlSucBoton()<\/script>') : h + b;
 }
 </script></body></html>
