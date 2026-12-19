@@ -1,0 +1,87 @@
+[
+ [
+  "Alta",
+  "function alTel_(v) { let d = String(v || '').replace(/\\D/g, ''); if (!d) return '';",
+  "function alTel_(v) { let d = String(v || '').replace(/\\D/g, ''); if (!d) return ''; if (/^0?9\\d{7}$/.test(d)) return '598' + d.slice(-8);;"
+ ],
+ [
+  "Clases",
+  "function clTel_(v) { let d = String(v || '').replace(/\\D/g, ''); if (!d) return '';",
+  "function clTel_(v) { let d = String(v || '').replace(/\\D/g, ''); if (!d) return ''; if (/^0?9\\d{7}$/.test(d)) return '598' + d.slice(-8);;"
+ ],
+ [
+  "Bot",
+  "function botTel_(v) {\n  let d = String(v || '').replace(/\\D/g, '').replace(/^0+/, '');\n",
+  "function botTel_(v) {\n  let d = String(v || '').replace(/\\D/g, '').replace(/^0+/, '');\n  if (/^9\\d{7}$/.test(d)) return '598' + d; // Uruguay: 09X XXX XXX\n"
+ ],
+ [
+  "Reserva_Mesa",
+  "function rvmTel_(v) {\n  var d = String(v || '').replace(/\\D/g, '').replace(/^0+/, '');\n",
+  "function rvmTel_(v) {\n  var d = String(v || '').replace(/\\D/g, '').replace(/^0+/, '');\n  if (/^9\\d{7}$/.test(d)) return '598' + d; // Uruguay: 09X XXX XXX\n"
+ ],
+ [
+  "Turnos_Local",
+  " if(wa.length===10)wa='549'+wa; if(wa.length<12){err.textContent='Revisá el WhatsApp: con código de área, sin 0 ni 15.';return}",
+  " if(/^0?9\\\\d{7}$/.test(wa))wa='598'+wa.slice(-8); if(wa.length===10)wa='549'+wa; if(wa.length<12&&!/^598\\\\d{8}$/.test(wa)){err.textContent='Revisá el WhatsApp: con código de área, sin 0 ni 15.';return}"
+ ],
+ [
+  "Turnos_Local",
+  "wa=$('#e-wa').value.replace(/\\\\D/g,''),err=$('#e-err');err.textContent='';if(wa.length===10)wa='549'+wa;",
+  "wa=$('#e-wa').value.replace(/\\\\D/g,''),err=$('#e-err');err.textContent='';if(/^0?9\\\\d{7}$/.test(wa))wa='598'+wa.slice(-8);if(wa.length===10)wa='549'+wa;"
+ ],
+ [
+  "Turnos_Local",
+  "wa=$('#n-wa').value.replace(/\\\\D/g,'');if(wa.length===10)wa='549'+wa;",
+  "wa=$('#n-wa').value.replace(/\\\\D/g,'');if(/^0?9\\\\d{7}$/.test(wa))wa='598'+wa.slice(-8);if(wa.length===10)wa='549'+wa;"
+ ],
+ [
+  "Pagina_Local",
+  "let wa = String(body.wa || '').replace(/\\D/g, '').replace(/^0+/, '');\nif (wa.length === 10) wa = '549' + wa;",
+  "let wa = String(body.wa || '').replace(/\\D/g, '').replace(/^0+/, '');\nif (/^9\\d{7}$/.test(wa)) wa = '598' + wa; // Uruguay: 09X XXX XXX\nelse if (wa.length === 10) wa = '549' + wa;"
+ ],
+ [
+  "Pagina_Local",
+  "if (!/^549\\d{10}$/.test(L.wa)) return salir(",
+  "if (!/^(549\\d{10}|598\\d{8})$/.test(L.wa)) return salir("
+ ],
+ [
+  "Pagina_Local",
+  "let waOk = /^549\\d{10}$/.test(L.wa) ? L.wa : '';",
+  "let waOk = /^(549\\d{10}|598\\d{8})$/.test(L.wa) ? L.wa : '';"
+ ],
+ [
+  "Pagina_Local",
+  "\n  let wa = t(f.wa).replace(/\\D/g, '').replace(/^0+/, ''); if (wa.length === 10) wa = '549' + wa;",
+  "\n  let wa = t(f.wa).replace(/\\D/g, '').replace(/^0+/, ''); if (/^9\\d{7}$/.test(wa)) wa = '598' + wa; else if (wa.length === 10) wa = '549' + wa;"
+ ],
+ [
+  "Pagina_Local",
+  "\nlet wa = t(f.wa).replace(/\\D/g, '').replace(/^0+/, ''); if (wa.length === 10) wa = '549' + wa;",
+  "\nlet wa = t(f.wa).replace(/\\D/g, '').replace(/^0+/, ''); if (/^9\\d{7}$/.test(wa)) wa = '598' + wa; else if (wa.length === 10) wa = '549' + wa;"
+ ],
+ [
+  "Canchas",
+  "wa = $('#fj-w').value.replace(/\\D/g, ''); if (wa.length === 10) wa = '549' + wa;",
+  "wa = $('#fj-w').value.replace(/\\D/g, ''); if (/^0?9\\d{7}$/.test(wa)) wa = '598' + wa.slice(-8); else if (wa.length === 10) wa = '549' + wa;"
+ ],
+ [
+  "Lavadero",
+  "wa = $('#lv-w').value.replace(/\\D/g, ''); if (wa.length === 10) wa = '549' + wa;",
+  "wa = $('#lv-w').value.replace(/\\D/g, ''); if (/^0?9\\d{7}$/.test(wa)) wa = '598' + wa.slice(-8); else if (wa.length === 10) wa = '549' + wa;"
+ ],
+ [
+  "Panel_Pro",
+  "function ppWa_(v) { var w = String(v || '').replace(/\\D/g, '').replace(/^0+/, ''); if (w.length === 10) w = '549' + w; return w; }",
+  "function ppWa_(v) { var w = String(v || '').replace(/\\D/g, '').replace(/^0+/, ''); if (/^9\\d{7}$/.test(w)) return '598' + w; if (w.length === 10) w = '549' + w; return w; }"
+ ],
+ [
+  "Controles_Bot",
+  "    if (k.length === 10) k = '549' + k; // número argentino escrito sin 549",
+  "    if (/^0?9\\d{7}$/.test(k)) k = '598' + k.slice(-8); // número uruguayo 09X XXX XXX\n    else if (k.length === 10) k = '549' + k; // número argentino escrito sin 549"
+ ],
+ [
+  "Cobros_MP",
+  "(t.length <= 11 && t.indexOf('54') !== 0 ? '549' + t.replace(/^0/, '') : t)",
+  "(/^0?9\\d{7}$/.test(t) ? '598' + t.slice(-8) : t.length <= 11 && t.indexOf('54') !== 0 && t.indexOf('598') !== 0 ? '549' + t.replace(/^0/, '') : t)"
+ ]
+]

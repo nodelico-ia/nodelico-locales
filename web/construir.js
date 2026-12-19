@@ -57,7 +57,9 @@ function render(txt, datos, especiales) {
 }
 
 const LOCAL = 'https://local.nodelico.com/';
-const pesos = n => '$ ' + Math.round(n).toLocaleString('es-AR');
+// Moneda de cada idioma/país: "moneda": {"simbolo": "USD", "codigo": "USD"} en el .json (sin el dato, pesos argentinos)
+const monedaDe = t => Object.assign({ simbolo: '$', codigo: 'ARS' }, t.moneda || {});
+const pesosDe = t => n => monedaDe(t).simbolo + ' ' + Math.round(n).toLocaleString('es-AR');
 
 // Demo de chat (hero): misma estructura para la home (varios rubros) y para cada página de rubro (uno solo)
 function demoEspeciales(t, orden) {
@@ -75,6 +77,7 @@ function demoEspeciales(t, orden) {
 
 // Calculadora de rentabilidad (se calcula en sitio.js; acá va el HTML con los valores iniciales ya resueltos)
 function calcHtml(t, def, cta, h = 'h2', propios) {
+  const pesos = pesosDe(t), mon = monedaDe(t);
   const c = Object.assign({}, t.calc, propios ? { planes: propios } : {}), plan = c.planes.find(p => p[0] === def.plan) || c.planes[1];
   const ventas = def.consultas * def.perdidas / 100 * def.conv / 100, fact = ventas * def.ticket, gan = fact * def.margen / 100, neto = gan - plan[2];
   const rango = (id, txt, min, max, paso, val, suf) => `<label class="calc-campo" for="c-${id}"><span class="calc-et">${esc(txt)}</span><output class="mono" id="c-${id}-v">${val.toLocaleString('es-AR')}${suf}</output><input type="range" id="c-${id}" min="${min}" max="${max}" step="${paso}" value="${val}" data-suf="${suf}"></label>`;
@@ -85,11 +88,11 @@ function calcHtml(t, def, cta, h = 'h2', propios) {
       <${h}>${esc(c.titulo)}</${h}>
       <p class="texto">${esc(c.intro)}</p>
     </div>
-    <form class="calc-caja" id="calc" onsubmit="return false" data-ok="${esc(c.ok)}" data-bajo="${esc(c.bajo)}">
+    <form class="calc-caja" id="calc" onsubmit="return false" data-ok="${esc(c.ok)}" data-bajo="${esc(c.bajo)}" data-moneda="${esc(mon.simbolo)}">
       <div class="calc-campos">
         ${rango('consultas', c.consultas, 50, 3000, 50, def.consultas, '')}
         ${rango('perdidas', c.perdidas, 5, 50, 1, def.perdidas, '%')}
-        <label class="calc-campo" for="c-ticket"><span class="calc-et">${esc(c.ticket)}</span><span class="calc-pesos"><span aria-hidden="true">$</span><input type="text" inputmode="numeric" id="c-ticket" value="${def.ticket.toLocaleString('es-AR')}" autocomplete="off"></span></label>
+        <label class="calc-campo" for="c-ticket"><span class="calc-et">${esc(c.ticket)}</span><span class="calc-pesos"><span aria-hidden="true">${esc(mon.simbolo)}</span><input type="text" inputmode="numeric" id="c-ticket" value="${def.ticket.toLocaleString('es-AR')}" autocomplete="off"></span></label>
         ${rango('conv', c.conv, 5, 80, 1, def.conv, '%')}
         ${rango('margen', c.margen, 10, 90, 1, def.margen, '%')}
         <label class="calc-campo" for="c-plan"><span class="calc-et">${esc(c.plan)}</span><select id="c-plan">${c.planes.map(p => `<option value="${p[2]}"${p === plan ? ' selected' : ''}>${esc(p[1])} · ${pesos(p[2])}</option>`).join('')}</select></label>
@@ -161,16 +164,16 @@ const ORG = { '@type': 'Organization', name: 'Nodelico', url: BASE };
 const precioNum = p => String(p).replace(/\D/g, '');
 function ldPlanes(t, url) {
   return ld({ '@type': 'Service', name: t.paginas.planes.titulo.split(' · ')[0] + ' · Nodelico', serviceType: 'Asistente de WhatsApp con IA para comercios', provider: ORG, areaServed: { '@type': 'Country', name: 'Argentina' }, url,
-    offers: [['', t.planes], [' · ' + t.planes.lista.gastro, t.planes.lista]].flatMap(([suf, pr]) => ['n0', 'n1', 'n2', 'n3'].map(n => ({ '@type': 'Offer', name: (n === 'n0' ? t.planes.n0_nivel : t.planes[n + '_nivel'] + ' · ' + t.planes[n + '_t']) + suf, description: t.planes[n + '_d'], price: precioNum(pr[n + '_p']), priceCurrency: 'ARS', url,
-      priceSpecification: { '@type': 'UnitPriceSpecification', price: precioNum(pr[n + '_p']), priceCurrency: 'ARS', unitCode: 'MON', referenceQuantity: { '@type': 'QuantitativeValue', value: 1, unitCode: 'MON' } } }))) });
+    offers: [['', t.planes], [' · ' + t.planes.lista.gastro, t.planes.lista]].flatMap(([suf, pr]) => ['n0', 'n1', 'n2', 'n3'].map(n => ({ '@type': 'Offer', name: (n === 'n0' ? t.planes.n0_nivel : t.planes[n + '_nivel'] + ' · ' + t.planes[n + '_t']) + suf, description: t.planes[n + '_d'], price: precioNum(pr[n + '_p']), priceCurrency: monedaDe(t).codigo, url,
+      priceSpecification: { '@type': 'UnitPriceSpecification', price: precioNum(pr[n + '_p']), priceCurrency: monedaDe(t).codigo, unitCode: 'MON', referenceQuantity: { '@type': 'QuantitativeValue', value: 1, unitCode: 'MON' } } }))) });
 }
 // Lista de precios de un rubro: gastronomía con salón (x.lista = 'gastro') o la general
 const listaDe = (t, x) => x.lista === 'gastro' ? t.planes.lista : t.planes;
 function ldRubro(t, x, url) {
   return ld({ '@type': 'Service', name: x.titulo_meta.split(' · ')[0], description: x.desc_meta, serviceType: 'Asistente de WhatsApp con IA', provider: ORG, areaServed: { '@type': 'Country', name: 'Argentina' }, url,
     offers: x.planes_propios
-      ? { '@type': 'AggregateOffer', lowPrice: precioNum(x.planes_propios.lista[0].p), highPrice: precioNum(x.planes_propios.lista.slice(-1)[0].p), priceCurrency: 'ARS', offerCount: x.planes_propios.lista.length, url: url + '#planes-rubro' }
-      : { '@type': 'AggregateOffer', lowPrice: precioNum(listaDe(t, x).n0_p), highPrice: precioNum(listaDe(t, x).n3_p), priceCurrency: 'ARS', offerCount: 4, url: BASE + t.ruta + 'planes/?lista=' + (x.lista || 'otro') } })
+      ? { '@type': 'AggregateOffer', lowPrice: precioNum(x.planes_propios.lista[0].p), highPrice: precioNum(x.planes_propios.lista.slice(-1)[0].p), priceCurrency: monedaDe(t).codigo, offerCount: x.planes_propios.lista.length, url: url + '#planes-rubro' }
+      : { '@type': 'AggregateOffer', lowPrice: precioNum(listaDe(t, x).n0_p), highPrice: precioNum(listaDe(t, x).n3_p), priceCurrency: monedaDe(t).codigo, offerCount: 4, url: BASE + t.ruta + 'planes/?lista=' + (x.lista || 'otro') } })
     + ld({ '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Nodelico', item: BASE + t.ruta }, { '@type': 'ListItem', position: 2, name: x.tab, item: url }] });
 }
 

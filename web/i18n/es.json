@@ -2,7 +2,7 @@
   "lang": "es",
   "locale": "es_AR",
   "ruta": "",
-  "nombre_idioma": "Español",
+  "nombre_idioma": "Argentina · ARS",
   "meta": {
     "titulo": "Nodelico · Tu negocio atiende WhatsApp a toda hora",
     "descripcion": "Empleados digitales para comercios: responden WhatsApp, agendan turnos y toman pedidos. Lo manejás desde un panel y tus datos quedan en tu Google."
@@ -406,7 +406,7 @@
       ],
       [
         "Trabajan fuera de Argentina?",
-        "Arrancamos en Argentina y estamos preparando la llegada a otros países de Hispanoamérica. Si estás afuera, escribinos igual."
+        "Sí. Además de Argentina atendemos locales de Uruguay, con precios en dólares en nodelico.com/uy. Si estás en otro país de Hispanoamérica, escribinos igual."
       ]
     ]
   },
@@ -441,7 +441,7 @@
     "alta": "Alta de clientes",
     "privacidad": "Privacidad",
     "ciudad": "Hecho en Buenos Aires",
-    "idioma": "Idioma",
+    "idioma": "País",
     "pronto": "pronto",
     "casos": "Casos de clientes"
   },
