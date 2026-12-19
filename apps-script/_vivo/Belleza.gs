@@ -189,7 +189,7 @@ function beFilas_(D, L, fila) {
     const T = tuLocales_()[L.slug]; if (!T) return '';
     const ss = SpreadsheetApp.openById(T.sheet), packs = ss.getSheetByName('Packs') ? bePacksVenta_(ss) : [], montos = beGiftMontos_(D.cfg);
     const gift = !!ss.getSheetByName('Gift_Cards') && montos.length > 0;
-    const fx = typeof xtFilaActiva_ === 'function' && xtFilaActiva_(D) ? fila('?l=' + encodeURIComponent(L.slug) + '&fila=1', 'cal', 'Fila sin turno', 'Anotate y mirá cuántos tenés adelante') : '';
+    const fx = typeof xtFilaActiva_ === 'function' && xtFilaActiva_(D) ? fila('?l=' + encodeURIComponent(L.slug) + '&fila=1', 'cal', 'Fila sin turno', (function () { const e = typeof tuAbiertoAhora_ === 'function' ? tuAbiertoAhora_(D) : { on: true }; return e.on ? 'Anotate y mirá cuántos tenés adelante' : String(e.txt || 'Cerrada ahora').replace('Cerrado · ', 'Cerrada ahora · ').replace('Cerrado por hoy', 'Cerrada por hoy'); })()) : '';
     if (!packs.length && !gift) return fx;
     const sub = [packs.length ? packs.length + (packs.length === 1 ? ' pack' : ' packs') : '', gift ? 'gift cards desde ' + bePlata_(Math.min.apply(null, montos)) : ''].filter(String).join(' · ');
     const ab = D.barber || D.cancha;

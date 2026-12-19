@@ -558,7 +558,7 @@ function clPaginaJs_() {
       (D.codigo && !S.a ? '<div class="campo"><span>Código del estudio</span><input id="l-cod" autocomplete="off" placeholder="Te lo pasa el estudio"></div>' : '') +
       '<div class="campo"><span>Nombre y apellido</span><input id="l-nom" autocomplete="name" maxlength="60" value="' + esc(S.nombre || '') + '"><small>Solo si es tu primera vez.</small></div>' +
       '<div class="campo"><span>WhatsApp</span><input id="l-wa" inputmode="tel" autocomplete="tel" placeholder="11 2345 6789"><small>Con código de área, sin 0 ni 15.</small></div>' +
-      '<div class="campo"><span>PIN de 4 números</span><input id="l-pin" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" style="letter-spacing:.4em"><small>La primera vez lo elegís vos. Sirve para entrar desde otro celular.</small></div>' +
+      '<div class="campo"><span>PIN de 4 números</span><input id="l-pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" style="letter-spacing:.4em"><small>La primera vez lo elegís vos. Sirve para entrar desde otro celular.</small></div>' +
       '<label class="ck"><input type="checkbox" id="l-ok"><span>Acepto que ' + esc(D.nombre) + ' guarde mi nombre y WhatsApp solo para gestionar mis clases y avisarme cambios. Puedo pedir la baja cuando quiera (Ley 25.326).</span></label>' +
       '<button class="btn acc full" id="l-env">Entrar</button><div class="err" id="l-err"></div>');
     $('#l-env').onclick = function () {

@@ -704,7 +704,7 @@ function aqHtmlPanel_(D, L) {
   const tabs = datos.duenio ? [['props', 'Propiedades'], ['cobros', 'Cobros'], ['contratos', 'Contratos'], ['reclamos', 'Reclamos']]
     : [['cobros', 'Cobros'], ['contratos', 'Contratos'], ['props', 'Propiedades'], ['reclamos', 'Reclamos'], ['servs', 'Servicios'], ['liq', 'Liquidaciones']];
   return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#17252B">
-<title>${tuE_(cfg.nombre_local)} · Alquileres</title><link rel="manifest" href="?l=${L.slug}&k=${k}&vista=manifest"><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?${AQ_FUENTES}&display=swap" rel="stylesheet">
+<title>${tuE_(cfg.nombre_local)} · ${/inmobili/i.test(String(cfg.tipo_negocio || '')) ? 'Inmobiliaria' : 'Alquileres'}</title><link rel="manifest" href="?l=${L.slug}&k=${k}&vista=manifest"><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?${AQ_FUENTES}&display=swap" rel="stylesheet">
 <style>${AQ_CSS}
 body{background:#EFEDE7}
 .bar{background:var(--ink);color:#fff;position:sticky;top:0;z-index:20}

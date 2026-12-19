@@ -123,6 +123,7 @@ if (['ver', 'sumar'].includes(accion)) tipo = 'tarjeta';
 else if (['pedido', 'mozo', 'cuenta', 'mesa_unirse', 'mesa_detalle'].includes(accion)) tipo = 'mesa';
 else if (['salon_datos', 'salon_estado', 'salon_stock', 'salon_mesa', 'salon_reserva', 'salon_pedido'].includes(accion)) tipo = 'salon_api';
 else if (accion === 'opinion') tipo = 'opinion';
+else if (accion === 'pedido_web') tipo = 'web';
 else if (['salon', 'manifest', 'icono', 'qr', 'cocina'].includes(q.vista)) tipo = 'salon';
 const esPost = tipo !== 'pagina' && tipo !== 'salon';
 const slug = String((esPost ? body.slug : q.l) || (j.params || {}).slug || '').toLowerCase().trim();
@@ -140,6 +141,7 @@ return [{ json: {
   items: Array.isArray(body.items) ? body.items.slice(0, 40) : [],
   pago: String(body.pago || '').slice(0, 30), estrellas: parseInt(body.estrellas, 10) || 0, plato: String(body.plato || '').slice(0, 120), disp: body.disp === true, parte: String(body.parte || ''), vista: String(q.vista || ''), tam: String(q.s || ''), nota: String(body.nota || '').slice(0, 500),
   codigo: String(body.codigo || '').replace(/\D/g, '').slice(0, 6), comensal: String(body.comensal || '').replace(/[<>]/g, '').trim().slice(0, 30), form: (body.form && typeof body.form === 'object') ? body.form : {},
+  entrega: String(body.entrega || '').slice(0, 10), dir: String(body.dir || '').replace(/[<>]/g, '').trim().slice(0, 120),
   id: String(body.id || '').slice(0, 40), estado: String(body.estado || '').slice(0, 30), hoja: String(body.hoja || ''),
 } }];
 
@@ -173,7 +175,7 @@ body{font-family:Nunito,system-ui,sans-serif}
 header{background:linear-gradient(180deg,#FBE3EA 0%,#FFF8F4 100%);color:var(--ink)}header .tipo{color:var(--acc);letter-spacing:.2em;font-weight:800}
 header h1{font-size:34px;font-weight:800;letter-spacing:-.5px}header .estado{background:rgba(58,46,57,.06);color:var(--ink)}header .nota{color:var(--mut)}
 .panel{border-radius:24px;box-shadow:0 10px 30px rgba(210,85,122,.10)}.ic{border-radius:50%;background:#E3F2EA}.ic svg{stroke:#3E8E68}
-.cats a{border-radius:99px}.cat h3{color:#3E8E68}` };
+.cats a{border-radius:99px}.cat h3{color:#3E8E68}`, txt: { unidad: 'productos', pdd: 'Sabor del día' } };
   if (/pizz|delivery|rotis|empan|hamburg/.test(t)) return { link: f('family=Archivo:wght@400;500;600;700;800'), css: `
 :root{--bg:#FAF6F0;--ink:#231A16;--mut:#7E7268;--line:#E8DED2;--acc:#C33A22;--acc2:#FBE2DA}
 body{font-family:Archivo,system-ui,sans-serif}
@@ -209,6 +211,8 @@ const RX = Object.assign({ carta: 'Ver la carta', unidad: 'platos', titulo: 'La 
 const EDAD18 = "<div class=\"edad\" id=\"edad\" hidden><div class=\"edad-c\"><span class=\"eyebrow\">Antes de entrar</span><h3>¿Sos mayor de 18 años?</h3><p>Vendemos bebidas alcohólicas. La venta a menores de 18 años está prohibida (Ley 24.788).</p><button class=\"btn\" id=\"edad-si\">Sí, soy mayor de 18</button><button class=\"link\" id=\"edad-no\">No</button></div></div><script>(function(){var g=document.getElementById(\"edad\"),k=\"nl_18_\"+D.slug;try{if(localStorage.getItem(k)===\"1\")return}catch(e){}g.hidden=false;document.getElementById(\"edad-si\").onclick=function(){try{localStorage.setItem(k,\"1\")}catch(e){}g.hidden=true};document.getElementById(\"edad-no\").onclick=function(){g.querySelector(\".edad-c\").innerHTML=\"<h3>Gracias por avisarnos</h3><p>Este catálogo es solo para mayores de 18 años.</p>\"}})();</script>";
 const enLocal = !!String(cfg.codigo_nfc || '').trim() && L.t === String(cfg.codigo_nfc).trim();
 const mesaOn = si(cfg.mod_mesa) && L.mesa > 0;
+// 19/12: sin mesa, si el local toma pedidos, se puede pedir para retirar o con envío desde la carta.
+const webOn = !mesaOn && si(cfg.mod_pedidos) && String(cfg.pedidos_pagina || 'Sí').trim().toLowerCase() !== 'no';
 const filas = n => $(n).all().map(i => i.json);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const plata = n => '$' + plataTxt(n);
@@ -255,7 +259,7 @@ const fotoUrl = u => { u = String(u || '').trim(); if (!/^https:\/\//.test(u)) r
 const plato = r => {
   const agotado = !si(r.Disponible), p = num(r.Precio);
   const chips = [r.Etiqueta ? '<span class="chip">' + esc(r.Etiqueta) + '</span>' : '', si(r.Destacado) ? '<span class="chip chip-a">Recomendado</span>' : '', agotado ? '<span class="chip chip-x">Sin stock hoy</span>' : ''].join('');
-  const add = mesaOn && !agotado && p ? '<div class="step" data-p="' + esc(String(r.Plato).trim()) + '" data-precio="' + p + '"><button class="menos" aria-label="Sacar uno">−</button><span class="q">0</span><button class="mas" aria-label="Agregar uno">+</button></div>' : '';
+  const add = (mesaOn || webOn) && !agotado && p ? '<div class="step" data-p="' + esc(String(r.Plato).trim()) + '" data-precio="' + p + '"><button class="menos" aria-label="Sacar uno">−</button><span class="q">0</span><button class="mas" aria-label="Agregar uno">+</button></div>' : '';
   const foto = fotoUrl(r['Foto (link)']);
 return '<li class="plato' + (agotado ? ' agotado' : '') + (foto ? ' con-foto' : '') + '"' + (r.Etiqueta ? ' data-etq="' + esc(r.Etiqueta) + '"' : '') + '>' + (foto ? '<button class="pl-f" data-foto="' + esc(foto) + '" aria-label="Ver foto de ' + esc(r.Plato) + '"><img src="' + esc(foto.replace(/=w\d+$/, '=w240')) + '" alt="" loading="lazy"></button>' : '') + '<div class="pl-c"><div class="pl-top"><span class="pl-n">' + esc(r.Plato) + '</span><span class="pl-p">' + (p ? plata(p) : '') + '</span></div>' +
     (r['Descripción'] ? '<p class="pl-d">' + esc(r['Descripción']) + '</p>' : '') + (chips || add ? '<div class="pl-bot"><div class="chips">' + chips + '</div>' + add + '</div>' : '') + '</div></li>';
@@ -272,6 +276,8 @@ const waLocal = String(cfg.whatsapp_local || '').replace(/\D/g, '');
 const ig = String(cfg.instagram || '').trim().replace(/^@/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//, '').replace(/\/$/, '');
 const maps = String(cfg.link_maps || '').trim() || (cfg.direccion ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(String(cfg.direccion).replace(/\(.*?\)/g, '')) : '');
 const tarjetaOn = si(cfg.mod_fidelizacion);
+const envioOn = webOn && String(cfg.delivery || 'Sí').trim().toLowerCase() !== 'no';
+const pagosWeb = ['Efectivo', 'Transferencia', 'Mercado Pago', 'Tarjeta'].filter(p => new RegExp(p.split(' ')[0], 'i').test(String(cfg.medios_pago || 'Efectivo, transferencia, Mercado Pago')));
 const ICON = {
   menu: '<path d="M5 4h14M5 9h14M5 14h9M5 19h6"/>',
   card: '<rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="8.5" cy="12" r="1.6"/><circle cx="13" cy="12" r="1.6"/><circle cx="17.5" cy="12" r="1.6"/>',
@@ -280,6 +286,7 @@ const ICON = {
   map: '<path d="M12 21s-6.5-5.8-6.5-11a6.5 6.5 0 0 1 13 0c0 5.2-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',
   bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
   bill: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
+  bag: '<path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
   star: '<path d="M12 3.8l2.5 5.1 5.6.8-4 3.9 1 5.6-5.1-2.7-5 2.7 1-5.6-4.1-3.9 5.6-.8z"/>',
 };
 const ico = k => '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICON[k] + '</svg>';
@@ -289,6 +296,7 @@ const opinOn = si(cfg.mod_resena);
 const opinPremio = opinOn && tarjetaOn && si(cfg.opinion_estampita);
 const links = [
   menu.length ? fila('#menu', 'menu', RX.carta, menu.length + ' ' + RX.unidad + (pdd ? ' · hoy hay plato del día' : '')) : '',
+  webOn && menu.length ? fila('#menu', 'bag', 'Pedir para retirar' + (envioOn ? ' o con envío' : ''), 'Elegís de la carta y lo mandás' + (num(cfg.tiempo_estimado_min) ? ' · listo en ~' + num(cfg.tiempo_estimado_min) + ' min' : '')) : '',
   tarjetaOn ? fila('#tarjeta', 'card', 'Mi tarjeta de visitas', cfg.fidelizacion_premio ? 'Con ' + num(cfg.fidelizacion_meta || 6) + ' visitas: ' + esc(cfg.fidelizacion_premio) : '') : '',
   !mesaOn && waLocal ? fila('https://wa.me/' + waLocal + '?text=' + encodeURIComponent('Hola! Quiero hacer una consulta'), 'wa', (si(cfg.mod_reservas) || si(cfg.mod_pedidos) || si(cfg.mod_mesa) ? RX.wa : 'Escribinos por WhatsApp'), 'Te responde ' + esc(cfg.nombre_asistente || 'el asistente') + ' al toque', ext) : '',
   ig ? fila('https://instagram.com/' + ig, 'ig', 'Instagram', '@' + esc(ig), ext) : '',
@@ -299,7 +307,8 @@ const links = [
 
 const acciones = mesaOn ? '<div class="acc"><a href="#menu" class="ac">' + ico('menu') + '<b>Pedir</b></a><a href="#mozo" class="ac">' + ico('bell') + '<b>Llamar al mozo</b></a><a href="#cuenta" class="ac">' + ico('bill') + '<b>Pedir la cuenta</b></a></div><div class="aviso" id="mesa-cerrada" style="display:none;margin-bottom:12px">La mesa todavía no está abierta. Cuando el mozo la abra vas a poder pedir desde acá.</div>' : '';
 const TR = typeof exCartaEn_ === 'function' ? exCartaEn_(menu, cfg) : null;
-const datos = { google: String(cfg.link_resena || '').trim(), opinPremio, mesa: mesaOn ? L.mesa : 0, slug: L.slug, en: enLocal, t: enLocal ? L.t : '', meta: num(cfg.fidelizacion_meta) || 6, premio: String(cfg.fidelizacion_premio || ''), condiciones: String(cfg.fidelizacion_condiciones || ''), nombre, tr: TR };
+const datos = { google: String(cfg.link_resena || '').trim(), opinPremio, mesa: mesaOn ? L.mesa : 0, slug: L.slug, en: enLocal, t: enLocal ? L.t : '', meta: num(cfg.fidelizacion_meta) || 6, premio: String(cfg.fidelizacion_premio || ''), condiciones: String(cfg.fidelizacion_condiciones || ''), nombre, tr: TR,
+  web: webOn ? { envio: envioOn, costo: num(cfg.costo_envio), minimo: num(cfg.pedido_minimo), zona: String(cfg.zona_envio || ''), demora: num(cfg.tiempo_estimado_min), pagos: pagosWeb.length ? pagosWeb : ['Efectivo'], abierto } : null };
 const JSONSAFE = o => JSON.stringify(o).replace(/</g, '\\x3c');
 
 const html = `<!doctype html>
@@ -409,6 +418,7 @@ input.cod{width:100%;font:inherit;font-size:22px;font-weight:700;letter-spacing:
 textarea{width:100%;font:inherit;font-size:15px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);min-height:70px;margin-top:6px}
 .pagos{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
 .pagos button{font:inherit;font-weight:600;padding:16px 8px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.pagos button.on{border-color:var(--acc);background:var(--acc);color:#fff}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(120px);background:var(--ink);color:#fff;padding:13px 18px;border-radius:12px;font-weight:600;font-size:14px;transition:transform .25s;z-index:20;max-width:90vw;text-align:center}
 .toast.on{transform:translateX(-50%) translateY(0)}
 .ok-big{text-align:center;padding:40px 10px}.ok-big .ic2{width:64px;height:64px;border-radius:50%;background:var(--okb);display:grid;place-items:center;margin:0 auto 14px}.ok-big svg{width:30px;height:30px;fill:none;stroke:var(--ok);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}.ok-big h3{font-size:20px;margin-bottom:6px}.ok-big p{color:var(--mut);font-size:14px}
@@ -432,7 +442,7 @@ var KEY='nodelico_wa_'+D.slug;
 function guardado(){try{return localStorage.getItem(KEY)||''}catch(e){return ''}}
 function guardar(v){try{v?localStorage.setItem(KEY,v):localStorage.removeItem(KEY)}catch(e){}}
 function vista(){var h=(location.hash||'').replace('#','');if(h==='mozo'){history.replaceState(null,'',location.pathname+location.search);llamarMozo();h='';}
-var v=h==='menu'||h.indexOf('cat-')===0?'menu':['tarjeta','pedido','cuenta','listo','opinar'].indexOf(h)>=0?h:'inicio';if(['pedido','cuenta'].indexOf(v)>=0&&!D.mesa)v='inicio';
+var v=h==='menu'||h.indexOf('cat-')===0?'menu':['tarjeta','pedido','cuenta','listo','opinar'].indexOf(h)>=0?h:'inicio';if((v==='cuenta'&&!D.mesa)||(v==='pedido'&&!D.mesa&&!D.web))v='inicio';
 document.querySelectorAll('.vista').forEach(function(x){x.classList.toggle('on',x.id==='v-'+v)});if(h.indexOf('cat-')!==0)window.scrollTo(0,0);if(v==='tarjeta')abrirTarjeta();if(v==='pedido')dibujarPedido();if(v==='opinar')opinar();if(typeof barra==='function')barra(v);}
 window.addEventListener('hashchange',vista);
 var TJ=document.getElementById('tj');
@@ -477,17 +487,46 @@ var CODK='cod_'+D.slug+'_'+D.mesa,SES='',MESA_ON=false,NOMK='nl_nombre';function
 function unirse(cb){if(!D.mesa)return;api({accion:'mesa_unirse'}).then(function(r){MESA_ON=!!(r.ok&&r.abierta);SES=MESA_ON?String(r.sesion||''):'';var a=document.getElementById('mesa-cerrada');if(a)a.style.display=MESA_ON?'none':'';if(cb)cb()}).catch(function(){})}
 unirse();function codGuardado(){try{return sessionStorage.getItem(CODK)||''}catch(e){return ''}}
 function pintarSteps(){document.querySelectorAll('.step').forEach(function(s){var p=s.getAttribute('data-p'),c=CARRO[p]?CARRO[p].c:0;s.classList.toggle('on',c>0);s.querySelector('.q').textContent=c})}
-function barra(v){var b=document.getElementById('barra'),x=cuentaCarro();b.classList.toggle('on',!!D.mesa&&v==='menu'&&x.c>0);document.getElementById('bc').textContent='Ver pedido · '+x.c;document.getElementById('bt').textContent=plata(x.t)}
+function barra(v){var b=document.getElementById('barra'),x=cuentaCarro();b.classList.toggle('on',!!(D.mesa||D.web)&&v==='menu'&&x.c>0);document.getElementById('bc').textContent='Ver pedido · '+x.c;document.getElementById('bt').textContent=plata(x.t)}
 document.querySelectorAll('.step').forEach(function(s){var p=s.getAttribute('data-p'),pr=+s.getAttribute('data-precio');
 s.querySelector('.mas').onclick=function(){CARRO[p]=CARRO[p]||{c:0,p:pr};if(CARRO[p].c<20)CARRO[p].c++;guardarCarro();pintarSteps();barra('menu')};
 s.querySelector('.menos').onclick=function(){if(CARRO[p]){CARRO[p].c--;if(CARRO[p].c<=0)delete CARRO[p]}guardarCarro();pintarSteps();barra('menu')}});
-function dibujarPedido(){var PD=document.getElementById('pd'),x=cuentaCarro(),h='';
+function dibujarPedido(){if(D.web)return dibujarWeb();var PD=document.getElementById('pd'),x=cuentaCarro(),h='';
 if(!x.c){PD.innerHTML='<div class="tj"><h3>Todavía no elegiste nada</h3><p>Sumá platos desde la carta con el botón +.</p><a class="btn" href="#menu">Ver la carta</a></div>';return}
 for(var k in CARRO)h+='<li><span>'+CARRO[k].c+' x '+esc(k)+'</span><span>'+plata(CARRO[k].c*CARRO[k].p)+'</span></li>';
 PD.innerHTML='<ul class="res">'+h+'<li class="tot"><span>Total</span><span>'+plata(x.t)+'</span></li></ul>'+(MESA_ON?'':'<p class="msg err">La mesa todavía no está abierta. Pedile al mozo que la abra.</p>')+'<label class="campo" for="cod">Tu nombre</label><input id="cod" class="nom" autocomplete="given-name" maxlength="30" placeholder="Así el mozo sabe qué es de cada uno" value="'+esc(miNombre())+'"><label class="campo" for="nota">¿Algo para la cocina?</label><textarea id="nota" maxlength="300" placeholder="Ej: la milanesa sin sal, la carne jugosa"></textarea><button class="btn" id="env">Enviar a la cocina</button><a class="link" href="#menu" style="display:block;text-align:center">Seguir agregando</a><p class="msg" id="em"></p>';
 document.getElementById('env').onclick=function(){var b=this;b.disabled=true;b.textContent='Enviando…';var items=[];for(var k in CARRO)items.push({plato:k,cant:CARRO[k].c});
 var nom=document.getElementById('cod').value.trim();if(!nom){b.disabled=false;b.textContent='Enviar a la cocina';var m0=document.getElementById('em');m0.className='msg err';m0.textContent='Escribí tu nombre.';var c0=document.getElementById('cod');c0.classList.add('mal');c0.focus();return}try{localStorage.setItem(NOMK,nom)}catch(e){}api({accion:'pedido',items:items,codigo:SES,comensal:nom,nota:document.getElementById('nota').value}).then(function(r){if(!r.ok){b.disabled=false;b.textContent='Enviar a la cocina';var m=document.getElementById('em');m.className='msg err';m.textContent=r.error;if(r.codigo)unirse();return}
 CARRO={};guardarCarro();pintarSteps();document.getElementById('lt').textContent='¡Pedido enviado!';document.getElementById('lp').textContent=r.mensaje+' Total: '+plata(r.total)+'.';location.hash='listo'}).catch(function(){b.disabled=false;b.textContent='Enviar a la cocina';toast('No pudimos enviarlo. Probá de nuevo.')})}}
+var WEBK='nl_web_'+D.slug,WE={entrega:'Retiro',pago:''};try{var w0=JSON.parse(localStorage.getItem(WEBK)||'{}');if(w0.entrega)WE.entrega=w0.entrega;if(w0.dir)WE.dir=w0.dir;if(w0.pago)WE.pago=w0.pago}catch(e){}
+function dibujarWeb(){var W=D.web,PD=document.getElementById('pd'),x=cuentaCarro(),h='';
+if(!x.c){PD.innerHTML='<div class="tj"><h3>Todavía no elegiste nada</h3><p>Sumá productos desde la carta con el botón +.</p><a class="btn" href="#menu">Ver la carta</a></div>';return}
+if(!W.envio)WE.entrega='Retiro';var del=WE.entrega==='Delivery',env=del?W.costo:0;
+for(var k in CARRO)h+='<li><span>'+CARRO[k].c+' x '+esc(k)+'</span><span>'+plata(CARRO[k].c*CARRO[k].p)+'</span></li>';
+if(env)h+='<li><span>Envío</span><span>'+plata(env)+'</span></li>';
+var falta=del&&W.minimo&&x.t<W.minimo?W.minimo-x.t:0;
+PD.innerHTML='<ul class="res">'+h+'<li class="tot"><span>Total</span><span>'+plata(x.t+env)+'</span></li></ul>'+
+(W.abierto?'':'<p class="msg err">Ahora está cerrado. Te confirman el pedido cuando abra.</p>')+
+(W.envio?'<label class="campo">¿Cómo lo recibís?</label><div class="pagos" id="we-ent"><button data-v="Retiro"'+(del?'':' class="on"')+'>Lo retiro</button><button data-v="Delivery"'+(del?' class="on"':'')+'>Con envío'+(W.costo?' ('+plata(W.costo)+')':'')+'</button></div>':'')+
+(del?'<label class="campo" for="we-dir">Dirección de entrega</label><input id="we-dir" class="nom" autocomplete="street-address" maxlength="120" placeholder="Calle, número, piso y depto" value="'+esc(WE.dir||'')+'">'+(W.zona?'<p class="msg">Llegamos a: '+esc(W.zona)+'.</p>':''):'')+
+(falta?'<p class="msg err">El pedido mínimo con envío es '+plata(W.minimo)+'. Te faltan '+plata(falta)+'.</p>':'')+
+'<label class="campo" for="we-nom">Tu nombre</label><input id="we-nom" class="nom" autocomplete="name" maxlength="30" value="'+esc(miNombre())+'">'+
+'<label class="campo" for="we-wa">Tu WhatsApp</label><input id="we-wa" class="nom" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="11 2345-6789" value="'+esc(guardado())+'">'+
+'<label class="campo">¿Cómo pagás?</label><div class="pagos" id="we-pago">'+W.pagos.map(function(p){return '<button data-v="'+esc(p)+'"'+(WE.pago===p?' class="on"':'')+'>'+esc(p)+'</button>'}).join('')+'</div>'+
+'<label class="campo" for="we-nota">Aclaraciones (opcional)</label><textarea id="we-nota" maxlength="300" placeholder="Sin cebolla, timbre que no anda, etc."></textarea>'+
+'<p class="msg" id="we-m"></p><button class="btn" id="we-env"'+(falta?' disabled':'')+'>Enviar pedido · '+plata(x.t+env)+'</button>'+(W.demora?'<p class="msg">Demora estimada: '+W.demora+' minutos.</p>':'');
+var guardaDir=function(){var d=document.getElementById('we-dir');if(d)WE.dir=d.value.trim()};
+document.querySelectorAll('#we-ent button').forEach(function(b){b.onclick=function(){guardaDir();WE.entrega=b.getAttribute('data-v');dibujarWeb()}});
+document.querySelectorAll('#we-pago button').forEach(function(b){b.onclick=function(){WE.pago=b.getAttribute('data-v');document.getElementById('we-m').textContent='';document.querySelectorAll('#we-pago button').forEach(function(y){y.classList.toggle('on',y===b)})}});
+document.getElementById('we-env').onclick=function(){var b=this,m=document.getElementById('we-m'),mal=function(t,id){m.className='msg err';m.textContent=t;if(id){var c=document.getElementById(id);c.classList.add('mal');c.focus()}};
+guardaDir();var nom=document.getElementById('we-nom').value.trim(),wa=document.getElementById('we-wa').value.replace(/[^0-9]/g,'');
+if(!nom)return mal('Escribí tu nombre.','we-nom');if(wa.length<10)return mal('Escribí tu WhatsApp con código de área, así te avisan cuando esté listo.','we-wa');
+if(del&&!WE.dir)return mal('Escribí la dirección de entrega.','we-dir');if(!WE.pago)return mal('Elegí cómo pagás.');
+try{localStorage.setItem(NOMK,nom);localStorage.setItem(KEY,wa);localStorage.setItem(WEBK,JSON.stringify(WE))}catch(e){}
+var items=[];for(var k in CARRO)items.push({plato:k,cant:CARRO[k].c});b.disabled=true;b.textContent='Enviando…';
+api({accion:'pedido_web',items:items,comensal:nom,wa:wa,entrega:WE.entrega,dir:del?WE.dir:'',pago:WE.pago,nota:document.getElementById('we-nota').value.trim()}).then(function(r){
+if(!r.ok){b.disabled=false;b.textContent='Enviar pedido';return mal(r.error)}
+CARRO={};guardarCarro();pintarSteps();document.getElementById('lt').textContent='¡Pedido enviado!';document.getElementById('lp').textContent=r.mensaje;location.hash='listo'}).catch(function(){b.disabled=false;b.textContent='Enviar pedido';toast('No pudimos enviarlo. Probá de nuevo.')})}}
 var ultMozo=0;function llamarMozo(){if(!D.mesa)return;if(Date.now()-ultMozo<60000){toast('Ya le avisamos al mozo, ya viene.');return}ultMozo=Date.now();toast('Avisando al mozo…');api({accion:'mozo'}).then(function(r){toast(r.ok?r.mensaje:r.error)}).catch(function(){ultMozo=0;toast('No pudimos avisar. Probá de nuevo.')})}
 document.querySelectorAll('.pagos button').forEach(function(b){b.onclick=function(){var p=b.getAttribute('data-pago');b.disabled=true;api({accion:'cuenta',pago:p,codigo:SES}).then(function(r){b.disabled=false;if(!r.ok)return toast(r.error);document.getElementById('lt').textContent='¡Listo!';var h=esc(r.mensaje+' Pagás con '+p.toLowerCase()+'.');if(r.detalle&&r.detalle.personas.length)h+='<ul class="res" style="margin-top:14px;text-align:left">'+r.detalle.personas.map(function(x){return '<li><span>'+esc(x.nombre)+'</span><span>'+plata(x.total)+'</span></li>'}).join('')+'<li class="tot"><span>Total de la mesa</span><span>'+plata(r.detalle.total)+'</span></li></ul>';document.getElementById('lp').innerHTML=h;location.hash='listo'}).catch(function(){b.disabled=false;toast('No pudimos avisar. Probá de nuevo.')})}});
 var OP=document.getElementById('op'),EST=0;
@@ -1077,7 +1116,7 @@ var pk=document.getElementById('p-pk');if(!pk)return;pk.innerHTML=CARTA?h||'<div
 pk.querySelectorAll('button').forEach(function(b){b.onclick=function(){var i=+b.getAttribute('data-i');CANT[i]=Math.max(0,Math.min(50,(CANT[i]||0)+(+b.getAttribute('data-d'))));dibujar()}})};
 abrir('Cargar pedido',seg('p-tipo',['Retiro','Delivery','Mesa'],'Retiro')+'<div id="p-extra"></div><label class="f" for="p-w">WhatsApp (opcional)</label><input class="in" id="p-w" inputmode="tel" placeholder="11 2345 6789"><label class="f">Platos</label><div class="picker" id="p-pk"></div><div class="tot"><span>Total</span><span id="p-t">$0</span></div><label class="f" for="p-pg">Pago</label><select class="in" id="p-pg"><option value="">Sin definir</option><option>Efectivo</option><option>Transferencia</option><option>Mercado Pago</option><option>Tarjeta</option></select><label class="f" for="p-o">Nota para la cocina (opcional)</label><input class="in" id="p-o" maxlength="300">',
 function(){var items=[];for(var i in CANT)if(CANT[i])items.push({plato:CARTA[i].plato,cant:CANT[i]});
-return api({accion:'salon_pedido',form:{tipo:segVal('p-tipo'),nombre:val('p-n'),mesa:val('p-m'),dir:val('p-d'),wa:val('p-w'),pago:val('p-pg'),nota:val('p-o'),items:items}}).then(function(r){if(r.ok)cargarAhora();return r})});
+return api({accion:'salon_pedido',form:{tipo:segVal('p-tipo'),nombre:val('p-n'),mesa:val('p-m'),dir:val('p-d'),wa:val('p-w'),pago:val('p-pg'),nota:val('p-o'),items:items}}).then(function(r){if(!r.ok)return r;cargarAhora();if(!r.promo)return r;var e=document.getElementById('m-e');e.style.color='var(--ok,#2F6B3A)';e.textContent='Guardado con '+r.promo+'. Total real: '+plata(r.total)+'.';document.getElementById('p-t').textContent=plata(r.total);return new Promise(function(ok){setTimeout(function(){e.style.color='';ok(r)},2600)})})});
 var extra=function(t){document.getElementById('p-extra').innerHTML=t==='Mesa'?'<label class="f" for="p-m">Mesa</label><input class="in" id="p-m" type="number" min="1" max="500">':'<label class="f" for="p-n">Nombre</label><input class="in" id="p-n" maxlength="60" autocomplete="off">'+(t==='Delivery'?'<label class="f" for="p-d">Dirección</label><input class="in" id="p-d" maxlength="120">':'')};
 extra('Retiro');ligarSeg('p-tipo',extra);dibujar();
 if(!CARTA)api({accion:'salon_datos',parte:'carta'}).then(function(r){if(r.ok){CARTA=r.carta;dibujar()}})}
@@ -1274,6 +1313,7 @@ function nlManejarSinError_(req) {
     nlAvisar_(L, r.destino === 'pedido' ? 'pedido_mesa' : 'llamado', { texto: r.aviso });
     return { resp: r.resp };
   }
+  if (L.tipo === 'web') return { resp: nlPedidoWeb_(ss, L, leer, conLock) };
   if (L.tipo === 'opinion') {
     m['Leer Configuración (opinión)'] = leer('Configuración'); m['Leer Clientes (opinión)'] = leer('Clientes');
     r = nlCorrer_(N_opinion, m);
@@ -1332,6 +1372,51 @@ function nlManejarSinError_(req) {
     default:
       return { resp: V.resp || { ok: false, error: 'No entendí el pedido.' } };
   }
+}
+
+// ── 19/12: pedido para retirar o con envío desde la carta (sin mesa). El precio sale siempre del Menú. ──
+function nlPedidoWeb_(ss, L, leer, conLock) {
+  var cfg = {}; leer('Configuración').forEach(function (r) { if (r.Clave) cfg[r.Clave] = r.Valor; });
+  var si = function (v) { return v === true || /^(true|s[ií])$/i.test(String(v == null ? '' : v)); };
+  var num = function (v) { return Number(String(v == null ? '' : v).replace(/[^0-9]/g, '')) || 0; };
+  var plataTxt = function (n) { return String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); };
+  var err = function (e) { return { ok: false, error: e }; };
+  if (!si(cfg.mod_pedidos) || String(cfg.pedidos_pagina || '').trim().toLowerCase() === 'no') return err('Este local no toma pedidos desde la página. Escribile por WhatsApp.');
+  var del = L.entrega === 'Delivery';
+  if (del && String(cfg.delivery || '').trim().toLowerCase() === 'no') return err('Este local no hace envíos. Podés pedir para retirar.');
+  if (!L.comensal) return err('Escribí tu nombre.');
+  if (!/^549\d{10}$/.test(L.wa) && !/^\d{10,15}$/.test(L.wa)) return err('Revisá tu WhatsApp: escribilo con código de área.');
+  if (del && L.dir.length < 5) return err('Escribí la dirección de entrega.');
+  // Freno: hasta 3 pedidos cada 15 minutos por número, para que nadie llene la planilla.
+  var c = CacheService.getScriptCache(), ck = 'pw_' + L.slug + '_' + L.wa, n = (+c.get(ck) || 0);
+  if (n >= 3) return err('Ya mandaste varios pedidos seguidos. Si necesitás cambiar algo, escribile al local por WhatsApp.');
+  var menu = {};
+  leer('Menú').forEach(function (r) { var k = String(r.Plato || '').trim().toLowerCase(); if (k) menu[k] = r; });
+  var lineas = [], faltan = [], sub = 0;
+  (L.items || []).forEach(function (it) {
+    var r = menu[String(it.plato || '').trim().toLowerCase()], cant = Math.max(0, Math.min(20, parseInt(it.cant, 10) || 0));
+    if (!cant) return;
+    if (!r || !si(r.Disponible) || !num(r.Precio)) { faltan.push(String(it.plato || '')); return; }
+    sub += num(r.Precio) * cant; lineas.push(cant + ' x ' + String(r.Plato).trim());
+  });
+  if (faltan.length) return err('Se terminó: ' + faltan.join(', ') + '. Sacalo del pedido y volvé a enviarlo.');
+  if (!lineas.length) return err('El pedido está vacío.');
+  var minimo = num(cfg.pedido_minimo), envio = del ? num(cfg.costo_envio) : 0;
+  if (del && minimo && sub < minimo) return err('El pedido mínimo con envío es $' + plataTxt(minimo) + '.');
+  var pagos = ['Efectivo', 'Transferencia', 'Mercado Pago', 'Tarjeta'], pago = pagos.indexOf(L.pago) >= 0 ? L.pago : '';
+  var ahora = new Date(), tz = 'America/Argentina/Buenos_Aires';
+  var id = 'W-' + Utilities.formatDate(ahora, tz, 'yyMMdd-HHmmss') + '-' + Utilities.getUuid().slice(0, 4);
+  var notas = ['Pedido desde la página', envio ? 'Envío $' + plataTxt(envio) : '', L.nota].filter(String).join(' · ').slice(0, 300);
+  var r = { destino: 'pedido', fila: { Comercio_ID: L.cid, ID: id, 'Fecha y hora': Utilities.formatDate(ahora, tz, 'dd/MM/yyyy HH:mm'), Nombre: L.comensal, WhatsApp: L.wa, Pedido: lineas.join(', '), Total: sub, Entrega: del ? 'Delivery' : 'Retiro', 'Dirección': del ? L.dir : '', Pago: pago, Estado: 'Nuevo', Notas: notas }, resp: { ok: true, id: id } };
+  if (typeof ppPromoFila_ === 'function') ppPromoFila_(ss, r);
+  r.fila.Total = num(r.fila.Total) + envio;
+  conLock(function () { nlAgregar_(ss, 'Pedidos', r.fila, 'ID'); });
+  c.put(ck, String(n + 1), 900);
+  var demora = num(cfg.tiempo_estimado_min);
+  nlAvisar_(L, 'pedido_mesa', { texto: 'Pedido web (' + (del ? 'envío a ' + L.dir : 'retira') + ') de ' + L.comensal + ': ' + lineas.join(', ') + ' · $' + plataTxt(r.fila.Total) + (pago ? ' · ' + pago : '') + (L.nota ? ' · Nota: ' + L.nota : '') });
+  r.resp.total = r.fila.Total;
+  r.resp.mensaje = 'Total $' + plataTxt(r.fila.Total) + (pago ? ', pagás con ' + pago.toLowerCase() : '') + '. ' + (del ? 'Te lo llevamos' : 'Te avisamos por WhatsApp cuando esté listo para retirar') + (demora ? ' (unos ' + demora + ' minutos)' : '') + '.' + (pago === 'Transferencia' && cfg.alias_pago ? ' Alias: ' + String(cfg.alias_pago) + '.' : '');
+  return r.resp;
 }
 
 // Prueba rápida contra la demo (no escribe nada)
