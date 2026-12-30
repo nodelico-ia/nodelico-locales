@@ -1,0 +1,19 @@
+    <div class="demo" id="demo">
+      <div class="demo-tabs" role="tablist" aria-label="{{demo.elegir}}">{{@tabs}}</div>
+      <figure class="escena" aria-label="{{demo.pie}}">
+        <div class="chat">
+          <div class="chat-cab">
+            <span class="chat-av" aria-hidden="true" id="d-av">{{@d_inicial}}</span>
+            <div><b id="d-contacto">{{@d_contacto}}</b><small id="d-estado" data-en="{{demo.estado}}" data-esc="{{demo.escribiendo}}"><span class="punto punto-chico"></span><span>{{demo.estado}}</span></small></div>
+            <span class="chat-hora mono" id="d-hora">{{@d_hora}}</span>
+          </div>
+          <div class="chat-cuerpo" id="d-chat" aria-live="polite">{{@d_msjs}}</div>
+          <div class="chat-chips" id="d-chips" aria-label="{{demo.probar}}"><span class="chips-tit">{{demo.probar}}</span>{{@d_chips}}</div>
+        </div>
+        <div class="hoja">
+          <div class="hoja-cab"><span class="hoja-ico" aria-hidden="true"></span><span id="d-hoja">{{@d_hoja}}</span></div>
+          <div class="hoja-tabla" role="table" id="d-tabla">{{@d_tabla}}</div>
+        </div>
+        <figcaption><span>{{demo.pie}} {{demo.pausa}}</span><a id="d-link" href="{{@demos}}#pelu">{{rubros.ver}} →</a></figcaption>
+      </figure>
+    </div>

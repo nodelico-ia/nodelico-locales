@@ -6,7 +6,11 @@ const DIR = __dirname;
 const CONFIG = require('./config.json');
 const BASE = CONFIG.base; // https://nodelico.com/
 const base = fs.readFileSync(path.join(DIR, '_base.html'), 'utf8');
-const frag = n => fs.readFileSync(path.join(DIR, '_paginas', n + '.html'), 'utf8');
+// config.json "bot": false = se vende sin el bot de WhatsApp: los textos de i18n/sin-bot/ pisan a los de i18n/ y los planes con bot
+// quedan como "Próximamente". Para volver a venderlos: "bot": true y correr este script.
+const BOT = CONFIG.bot !== false;
+const PARTES = { demo: BOT ? '_demo_chat' : '_demo_web', demo_rubro: BOT ? '_demo_chat_rubro' : '_demo_web', planes: BOT ? '_planes_niveles' : '_planes_unico' };
+const frag = n => fs.readFileSync(path.join(DIR, '_paginas', n + '.html'), 'utf8').replace(/\{\{>(\w+)\}\}\n?/g, (_, p) => frag(PARTES[p]));
 const logo = fs.readFileSync(path.join(DIR, 'marca/nodelico-logo.svg'), 'utf8')
   .replace(/fill="#202327"/g, 'fill="currentColor"').replace(/fill="#16A05A"/g, 'fill="#16A05A"')
   .replace('role="img" aria-label="Nodelico"', 'aria-hidden="true" focusable="false"');
@@ -34,8 +38,26 @@ function tablaHtml(e) {
   return `<div class="hf hf-cab" role="row">${e.cols.map(c => `<span role="columnheader">${esc(c)}</span>`).join('')}</div>` + fila(e.fila, '') + fila(e.nueva, ' hf-nueva');
 }
 
+// Pisa los textos con los de i18n/sin-bot/<mismo archivo>. Los objetos se mezclan, las listas se reemplazan enteras y rubro_pags va por slug.
+function pisar(a, b) {
+  for (const k of Object.keys(b)) {
+    if (k === 'rubro_pags' && Array.isArray(a[k])) {
+      for (const s of Object.keys(b[k])) if (!a[k].some(x => x.slug === s)) throw new Error('sin-bot: no existe el rubro ' + s);
+      a[k] = a[k].map(x => pisar(x, b[k][x.slug] || {}));
+    } else if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object') pisar(a[k], b[k]);
+    else a[k] = b[k];
+  }
+  return a;
+}
+function sinBot(t, archivo) {
+  const f = path.join(DIR, 'i18n/sin-bot', archivo);
+  if (BOT) return t;
+  if (!fs.existsSync(f)) throw new Error('Falta i18n/sin-bot/' + archivo + ' (config.json tiene "bot": false)');
+  return pisar(t, JSON.parse(fs.readFileSync(f, 'utf8')));
+}
+
 const idiomas = fs.readdirSync(path.join(DIR, 'i18n')).filter(f => f.endsWith('.json'))
-  .map(f => JSON.parse(fs.readFileSync(path.join(DIR, 'i18n', f), 'utf8')))
+  .map(f => sinBot(JSON.parse(fs.readFileSync(path.join(DIR, 'i18n', f), 'utf8')), f))
   .sort((a, b) => (a.ruta === '' ? -1 : b.ruta === '' ? 1 : a.lang.localeCompare(b.lang)));
 const proximos = CONFIG.proximos_idiomas || [];
 
@@ -62,7 +84,9 @@ const monedaDe = t => Object.assign({ simbolo: '$', codigo: 'ARS' }, t.moneda ||
 const pesosDe = t => n => monedaDe(t).simbolo + ' ' + Math.round(n).toLocaleString('es-AR');
 
 // Demo de chat (hero): misma estructura para la home (varios rubros) y para cada página de rubro (uno solo)
-function demoEspeciales(t, orden) {
+const DEMO_LOCAL = {}; // rubro del chat → local de demostración
+function demoEspeciales(t, orden, rr) {
+  if (!BOT) return demoWeb(t, orden, rr);
   const d0 = t.demo[orden[0]];
   const datos = Object.assign({}, t.demo, { orden });
   return {
@@ -72,6 +96,18 @@ function demoEspeciales(t, orden) {
     '@d_chips': d0.chips.map((ch, i) => `<button type="button" class="chip-p" data-i="${i}">${esc(ch[0])}</button>`).join(''),
     '@d_hoja': esc(d0.hoja), '@d_tabla': tablaHtml(d0),
     '@demo_json': JSON.stringify(datos).replace(/</g, '\\u003c'),
+  };
+}
+
+// Sin bot: el hero muestra la página real del local de demostración y lo que entra en el panel
+function demoWeb(t, orden, rr) {
+  (t.rubro_pags || []).forEach(x => { DEMO_LOCAL[x.chat] = x.demo_l; });
+  const uno = k => ({ img: rr + 'marca/demos/' + k + '.webp', url: LOCAL + '?l=' + DEMO_LOCAL[k], contacto: t.demo[k].contacto, hora: t.demo[k].hora, hoja: t.demo[k].hoja, aviso: t.demo[k].aviso, tabla: tablaHtml(t.demo[k]) });
+  const d0 = uno(orden[0]);
+  return {
+    '@tabs': orden.length > 1 ? orden.map((k, i) => `<button type="button" role="tab" data-r="${k}" aria-selected="${i === 0}">${esc(t.demo[k].tab)}</button>`).join('') : '',
+    '@d_img': esc(d0.img), '@d_contacto': esc(d0.contacto), '@d_hora': esc(d0.hora), '@d_hoja': esc(d0.hoja), '@d_aviso': esc(d0.aviso), '@d_tabla': d0.tabla, '@demo_url': esc(d0.url),
+    '@demo_json': orden.length > 1 ? JSON.stringify({ web: Object.fromEntries(orden.map(k => [k, uno(k)])) }).replace(/</g, '\\u003c') : '',
   };
 }
 
@@ -163,17 +199,17 @@ const ld = o => `<script type="application/ld+json">${JSON.stringify(Object.assi
 const ORG = { '@type': 'Organization', name: 'Nodelico', url: BASE };
 const precioNum = p => String(p).replace(/\D/g, '');
 function ldPlanes(t, url) {
-  return ld({ '@type': 'Service', name: t.paginas.planes.titulo.split(' · ')[0] + ' · Nodelico', serviceType: 'Asistente de WhatsApp con IA para comercios', provider: ORG, areaServed: { '@type': 'Country', name: 'Argentina' }, url,
-    offers: [['', t.planes], [' · ' + t.planes.lista.gastro, t.planes.lista]].flatMap(([suf, pr]) => ['n0', 'n1', 'n2', 'n3'].map(n => ({ '@type': 'Offer', name: (n === 'n0' ? t.planes.n0_nivel : t.planes[n + '_nivel'] + ' · ' + t.planes[n + '_t']) + suf, description: t.planes[n + '_d'], price: precioNum(pr[n + '_p']), priceCurrency: monedaDe(t).codigo, url,
+  return ld({ '@type': 'Service', name: t.paginas.planes.titulo.split(' · ')[0] + ' · Nodelico', serviceType: BOT ? 'Asistente de WhatsApp con IA para comercios' : 'Turnos, reservas y pedidos online para comercios', provider: ORG, areaServed: { '@type': 'Country', name: 'Argentina' }, url,
+    offers: [['', t.planes], [' · ' + t.planes.lista.gastro, t.planes.lista]].flatMap(([suf, pr]) => (BOT ? ['n0', 'n1', 'n2', 'n3'] : ['n0']).map(n => ({ '@type': 'Offer', name: (n === 'n0' ? t.planes.n0_nivel : t.planes[n + '_nivel'] + ' · ' + t.planes[n + '_t']) + suf, description: t.planes[n + '_d'], price: precioNum(pr[n + '_p']), priceCurrency: monedaDe(t).codigo, url,
       priceSpecification: { '@type': 'UnitPriceSpecification', price: precioNum(pr[n + '_p']), priceCurrency: monedaDe(t).codigo, unitCode: 'MON', referenceQuantity: { '@type': 'QuantitativeValue', value: 1, unitCode: 'MON' } } }))) });
 }
 // Lista de precios de un rubro: gastronomía con salón (x.lista = 'gastro') o la general
 const listaDe = (t, x) => x.lista === 'gastro' ? t.planes.lista : t.planes;
 function ldRubro(t, x, url) {
-  return ld({ '@type': 'Service', name: x.titulo_meta.split(' · ')[0], description: x.desc_meta, serviceType: 'Asistente de WhatsApp con IA', provider: ORG, areaServed: { '@type': 'Country', name: 'Argentina' }, url,
+  return ld({ '@type': 'Service', name: x.titulo_meta.split(' · ')[0], description: x.desc_meta, serviceType: BOT ? 'Asistente de WhatsApp con IA' : 'Turnos, reservas y pedidos online', provider: ORG, areaServed: { '@type': 'Country', name: 'Argentina' }, url,
     offers: x.planes_propios
       ? { '@type': 'AggregateOffer', lowPrice: precioNum(x.planes_propios.lista[0].p), highPrice: precioNum(x.planes_propios.lista.slice(-1)[0].p), priceCurrency: monedaDe(t).codigo, offerCount: x.planes_propios.lista.length, url: url + '#planes-rubro' }
-      : { '@type': 'AggregateOffer', lowPrice: precioNum(listaDe(t, x).n0_p), highPrice: precioNum(listaDe(t, x).n3_p), priceCurrency: monedaDe(t).codigo, offerCount: 4, url: BASE + t.ruta + 'planes/?lista=' + (x.lista || 'otro') } })
+      : { '@type': 'AggregateOffer', lowPrice: precioNum(listaDe(t, x).n0_p), highPrice: precioNum(listaDe(t, x)[BOT ? 'n3_p' : 'n0_p']), priceCurrency: monedaDe(t).codigo, offerCount: BOT ? 4 : 1, url: BASE + t.ruta + 'planes/?lista=' + (x.lista || 'otro') } })
     + ld({ '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Nodelico', item: BASE + t.ruta }, { '@type': 'ListItem', position: 2, name: x.tab, item: url }] });
 }
 
@@ -237,10 +273,11 @@ for (const t of idiomas) {
   }
 
   // Inicio
-  pagina(t.ruta, frag('inicio'), t, r => Object.assign(demoEspeciales(t, t.demo.orden), {
+  pagina(t.ruta, frag('inicio'), t, r => Object.assign(demoEspeciales(t, t.demo.orden, '../'.repeat(t.ruta.split('/').filter(Boolean).length)), {
     '@titulo': esc(t.meta.titulo), '@desc': esc(t.meta.descripcion), '@hreflang': hreflang,
     '@rubros_cards': rubros.map((x, i) => `<li><a class="rubro-card" href="${r}${x.slug}/"><span class="serv-n">${String(i + 1).padStart(2, '0')}</span><h3>${esc(x.tab)}</h3><p>${esc(x.card)}</p><span class="link-flecha">${esc(t.rubros_home.ver)} →</span></a></li>`).join(''),
-    '@planes_res': ['n0', 'n1', 'n2', 'n3'].map(n => `<li${n === 'n2' ? ' class="res-reco"' : ''}><a href="${r}planes/"><span class="res-nivel">${esc(t.planes[n + '_nivel'])}</span><h3>${esc(t.planes[n + '_t'])}</h3><p>${esc(t.planes[n + '_d'])}</p><b class="res-precio">${esc(t.planes[n + '_p'])}<small> ${esc(t.planes.por_mes)}</small></b><small class="res-gastro">${esc(t.planes.lista.desde_gastro)}: ${esc(t.planes.lista[n + '_p'])}</small></a></li>`).join(''),
+    '@res_clase': BOT ? '' : ' res-sin-bot',
+    '@planes_res': ['n0', 'n1', 'n2', 'n3'].map(n => !BOT && n !== 'n0' ? `<li class="res-pronto"><a href="${r}planes/#con-bot"><span class="res-nivel">${esc(t.planes.pronto)}</span><h3>${esc(t.planes[n + '_t'])}</h3><p>${esc(t.planes[n + '_d'])}</p></a></li>` : `<li${n === (BOT ? 'n2' : 'n0') ? ' class="res-reco"' : ''}><a href="${r}planes/"><span class="res-nivel">${esc(t.planes[n + '_nivel'])}</span><h3>${esc(t.planes[n + '_t'])}</h3><p>${esc(t.planes[n + '_d'])}</p><b class="res-precio">${esc(t.planes[n + '_p'])}<small> ${esc(t.planes.por_mes)}</small></b><small class="res-gastro">${esc(t.planes.lista.desde_gastro)}: ${esc(t.planes.lista[n + '_p'])}</small></a></li>`).join(''),
   }));
   // Subpáginas
   for (const k of SECCIONES) {
@@ -248,9 +285,10 @@ for (const t of idiomas) {
     pagina(t.ruta + k + '/', frag(k), t, r => ({
       '@titulo': esc(m.titulo), '@desc': esc(m.desc),
       '@calc': calcHtml(t, t.calc.def, r + 'contacto/', k === 'calculadora' ? 'h1' : 'h2'),
-      '@tabla_planes': k === 'planes' ? tablaPlanesHtml(t, r) : '',
+      '@planes_todo': (t.planes.todo || []).map(g => `<div class="unico-g${g.salon ? ' solo-gastro' : g.otro ? ' solo-otro' : ''}"><h3>${esc(g.t)}</h3><ul>${g.filas.map(f => `<li>${esc(f)}</li>`).join('')}</ul></div>`).join(''),
+      '@tabla_planes': k === 'planes' && BOT ? tablaPlanesHtml(t, r) : '',
       '@jsonld': k === 'planes' ? ldPlanes(t, BASE + t.ruta + k + '/') : '',
-      '@servicios': t.servicios.grupos.map((g, i) => `<details class="serv-grupo"${i === 0 ? ' open' : ''}><summary class="serv-lado"><span class="serv-n">${String(i + 1).padStart(2, '0')}</span><span class="serv-tit"><h3>${esc(g.t)}</h3><p class="serv-v">${esc(g.v)}</p></span><span class="serv-cant">${g.items.length}</span><span class="serv-flecha" aria-hidden="true"></span></summary><div class="serv-cuerpo"><ul class="serv-items">${g.items.map(it => `<li><h4>${esc(it[0])}</h4><p>${esc(it[1])}</p></li>`).join('')}</ul>${i === t.servicios.grupos.length - 1 && CONFIG.muestra_web ? `<a class="link-flecha" href="${CONFIG.muestra_web}">${esc(t.servicios.muestra)} →</a>` : ''}</div></details>`).join(''),
+      '@servicios': t.servicios.grupos.map((g, i) => `<details class="serv-grupo"${i === 0 ? ' open' : ''}><summary class="serv-lado"><span class="serv-n">${String(i + 1).padStart(2, '0')}</span><span class="serv-tit"><h3>${esc(g.t)}</h3><p class="serv-v">${esc(g.v)}</p></span><span class="serv-cant">${g.items.length}</span><span class="serv-flecha" aria-hidden="true"></span></summary><div class="serv-cuerpo"><ul class="serv-items">${g.items.map(it => `<li><h4>${esc(it[0])}</h4><p>${esc(it[1])}</p></li>`).join('')}</ul>${(t.servicios.grupos.some(x => x.muestra) ? g.muestra : i === t.servicios.grupos.length - 1) && CONFIG.muestra_web ? `<a class="link-flecha" href="${CONFIG.muestra_web}">${esc(t.servicios.muestra)} →</a>` : ''}</div></details>`).join(''),
     }), k);
   }
   // Casos de clientes: nodelico.com/casos/ y nodelico.com/casos/<slug>/
@@ -276,7 +314,7 @@ for (const t of idiomas) {
   // Páginas por rubro: nodelico.com/<slug>/
   for (const x of rubros) {
     const demoUrl = LOCAL + '?l=' + x.demo_l;
-    pagina(t.ruta + x.slug + '/', frag('rubro'), Object.assign({}, t, { p: x }), Object.assign(demoEspeciales(t, [x.chat]), {
+    pagina(t.ruta + x.slug + '/', frag('rubro'), Object.assign({}, t, { p: x }), Object.assign(demoEspeciales(t, [x.chat], '../'.repeat((t.ruta + x.slug + '/').split('/').filter(Boolean).length)), {
       '@titulo': esc(x.titulo_meta), '@desc': esc(x.desc_meta),
       '@jsonld': ldRubro(t, x, BASE + t.ruta + x.slug + '/'),
       '@calc': calcHtml(t, x.calc, '#contacto', 'h2', (x.planes_propios && x.planes_propios.planes_calc) || x.planes_calc),

@@ -26,6 +26,7 @@ El script genera `web/pt/index.html`, agrega los `hreflang` para Google, el sele
 - `whatsapp` también muestra el botón flotante (todas las páginas menos Contacto) y la opción "Escribinos por WhatsApp" en Contacto y en las páginas por rubro. Vacío = no aparece.
 - `agenda`: link de la página de reservas de Google Calendar (cuenta Nodelico, turnos de 30 min lun a vie 10 a 18). Muestra "Agendá una demo por videollamada". Vacío = no aparece.
 - `medir`: `true` manda contadores anónimos (visitas y clics) al mismo Apps Script de `leadUrl` (`accion: "evento_web"`, archivo `apps-script/Web_Medicion.gs`). Se ven en el CRM, pestaña `Web_Resumen`. Sin cookies ni datos personales. Solo cuenta en nodelico.com. Para no contar tus visitas, abrí una vez `nodelico.com/?nomedir` en cada equipo (`?medir` lo vuelve a activar).
+- `bot`: `false` = se vende sin el bot de WhatsApp. Los textos de `i18n/sin-bot/<idioma>.json` pisan a los de `i18n/` (objetos se mezclan, listas se reemplazan, `rubro_pags` por slug), el inicio muestra la página real de las demos y los planes con bot quedan como "Próximamente". Para volver a venderlos: `true` y `node web/construir.js`. Si cambia un precio, tocarlo también en `sin-bot/`.
 - `demos`: link a la página de demos por rubro.
 
 ## Marca

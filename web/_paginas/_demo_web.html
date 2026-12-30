@@ -1,0 +1,14 @@
+    <div class="demo demo-web" id="demo">
+      <div class="demo-tabs" role="tablist" aria-label="{{demo.elegir}}">{{@tabs}}</div>
+      <figure class="escena escena-web" aria-label="{{demo.web_pie}}">
+        <div class="cel"><img id="w-img" src="{{@d_img}}" width="750" height="1280" alt="{{@d_contacto}}"></div>
+        <div class="w-panel">
+          <p class="w-aviso"><span class="punto punto-chico" aria-hidden="true"></span><b id="w-aviso">{{@d_aviso}}</b><span class="mono" id="d-hora">{{@d_hora}}</span></p>
+          <div class="hoja">
+            <div class="hoja-cab"><span class="hoja-ico" aria-hidden="true"></span><span id="d-hoja">{{@d_hoja}}</span></div>
+            <div class="hoja-tabla llego" role="table" id="d-tabla">{{@d_tabla}}</div>
+          </div>
+        </div>
+        <figcaption><span>{{demo.web_pie}}</span><a id="d-link" href="{{@demo_url}}" target="_blank" rel="noopener">{{rubros.ver}} →</a></figcaption>
+      </figure>
+    </div>

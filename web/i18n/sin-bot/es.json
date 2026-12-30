@@ -1,0 +1,879 @@
+{
+  "meta": {
+    "titulo": "Nodelico · Turnos, reservas y pedidos online para tu local",
+    "descripcion": "Una página propia donde tus clientes sacan turno, reservan y piden a cualquier hora, y un panel en tu celular para manejar el local. Primer mes sin cargo."
+  },
+  "hero": {
+    "eyebrow": "Turnos, reservas y pedidos online",
+    "titulo_1": "Tu local toma turnos y pedidos",
+    "titulo_2": "aunque esté cerrado.",
+    "bajada": "Nodelico te arma una página donde tus clientes reservan, piden y pagan solos. Vos manejás todo desde un panel en el celular, y tus datos quedan en tu Google.",
+    "nota": "Lo instalamos nosotros y queda listo en el día. El primer mes no lo pagás."
+  },
+  "rubros_tira": {
+    "titulo": "Hecho para comercios que viven de sus turnos, reservas y pedidos"
+  },
+  "como": {
+    "titulo": "De la primera charla a tu página andando, sin que toques nada técnico.",
+    "p2_d": "Cargamos precios, servicios o carta, horarios y fotos, con los colores de tu local.",
+    "p3_d": "Entrás como si fueras un cliente, sacás un turno o hacés un pedido y vemos juntos cómo llega al panel.",
+    "p4_t": "Compartís el link y el QR",
+    "p4_d": "Lo ponés en Instagram, en tu WhatsApp y en el mostrador. Lo que entra lo ves en el celular."
+  },
+  "planes": {
+    "titulo": "Un solo abono por mes, sin costo de instalación.",
+    "n0_d": "Tus clientes reservan, piden y pagan solos. Vos manejás el local desde el celular.",
+    "n0_i": [
+      "Página propia con QR para mesa o mostrador",
+      "Reservas, turnos y pedidos online",
+      "Panel en el celular con tus pedidos, clientes y números",
+      "Asistente del panel y ficha de cada cliente en rubros con turnos"
+    ],
+    "extras_d": "Restaurantes, bares y cafeterías con mesas tienen la Gestión del salón incluida. Para el resto de los rubros, y para rotiserías o deliverys sin mesas, va la lista sin salón.",
+    "sello_hoy": "Disponible hoy",
+    "pronto": "Próximamente",
+    "todo_t": "Todo lo que incluye",
+    "todo": [
+      {
+        "t": "Tu página",
+        "filas": [
+          "Página propia con QR para mesa o mostrador",
+          "Carta o servicios con fotos y PDF",
+          "Turnos con los horarios libres reales de cada profesional o cancha",
+          "Cambiar o cancelar el turno desde un link, sin llamar",
+          "Pedidos para retirar o con envío calculado por km",
+          "Cobro y seña con Mercado Pago",
+          "Promos, tarjeta de puntos y opiniones con link a Google"
+        ]
+      },
+      {
+        "t": "Tu panel",
+        "filas": [
+          "Agenda, pedidos, reservas y clientes en el celular",
+          "Precios, horarios y servicios que cambiás vos",
+          "Turnos y reservas en tu Google Calendar",
+          "Números del mes: lo vendido, ticket promedio y ausencias",
+          "Factura electrónica de ARCA con tu CUIT",
+          "Base de clientes en tu Google"
+        ]
+      },
+      {
+        "t": "En peluquería, estética, canchas y lavaderos",
+        "otro": true,
+        "filas": [
+          "Asistente del panel: escribís \"subí el corte a 20.000\" y lo cambia",
+          "Ficha de cada cliente con notas, alergias y cumpleaños",
+          "Caja, comisiones y acceso para cada profesional"
+        ]
+      },
+      {
+        "t": "Gestión del salón",
+        "salon": true,
+        "filas": [
+          "Pedidos desde la mesa por QR y pantalla de cocina",
+          "Plano de mesas, mozos y propinas",
+          "Llamar al mozo y pedir la cuenta por QR",
+          "Caja, costos por plato, compras y stock"
+        ]
+      }
+    ],
+    "pronto_t": "Lo próximo: un asistente que contesta tu WhatsApp",
+    "pronto_d": "Estamos preparando los planes con bot de WhatsApp e Instagram. Si empezás hoy con el Plan Página, lo sumás después sin volver a cargar nada. Dejanos tus datos y te avisamos cuando esté.",
+    "pronto_cta": "Avisame cuando esté",
+    "pronto_plan": "Avisarme cuando esté el bot de WhatsApp",
+    "n0_c": [
+      [
+        "Lista en",
+        "En el día"
+      ],
+      [
+        "Sucursales",
+        "1"
+      ],
+      [
+        "Usuarios del panel",
+        "3, podés sumar más"
+      ],
+      [
+        "Cambios que hacemos por mes",
+        "2"
+      ],
+      [
+        "Soporte",
+        "Directo por WhatsApp, todos los días"
+      ],
+      [
+        "Permanencia",
+        "Sin permanencia"
+      ]
+    ],
+    "n1_d": "Contesta precios, horarios y consultas en tu WhatsApp e Instagram.",
+    "n2_d": "Suma el recordatorio automático un día antes y el aviso de pedido listo.",
+    "n3_d": "Le escribe a quien no cerró o hace tiempo que no vuelve.",
+    "agregados": [
+      [
+        "Mantenimiento de la web a medida",
+        "$ 65.000",
+        "Hosting, dominio, correo con tu dominio y cambios chicos."
+      ]
+    ],
+    "unicos": [
+      [
+        "Web a medida con tu dominio",
+        "$ 600.000",
+        "Diseño con tu marca en tulocal.com.ar, conectada a tu panel."
+      ],
+      [
+        "Pasar tu web actual",
+        "$ 100.000",
+        "Desde Wix o WordPress, sin que se caiga el dominio."
+      ],
+      [
+        "Página extra en la web",
+        "$ 100.000",
+        "Eventos, equipo, menú de pasos o preguntas frecuentes."
+      ],
+      [
+        "Meta Pixel y Google Analytics",
+        "$ 50.000",
+        "Para medir tus anuncios y tus visitas."
+      ],
+      [
+        "Ficha de Google",
+        "$ 45.000",
+        "Horarios, fotos, categorías y links en Google Maps."
+      ],
+      [
+        "Placa NFC y cartel QR",
+        "$ 25.000",
+        "Por unidad, lista para la caja o el mostrador."
+      ]
+    ]
+  },
+  "planilla": {
+    "texto": "No te pedimos que aprendas un sistema complicado. Turnos, precios, horarios y clientes se manejan desde un panel en tu celular o tu compu. Todo queda guardado en una planilla de Google a tu nombre, que es tu respaldo. Si cambiás un precio, tu página lo toma en el momento. Y tus turnos y reservas aparecen solos en tu Google Calendar.",
+    "seguridad": [
+      [
+        "Tus clientes te siguen escribiendo a vos",
+        "El botón de WhatsApp de tu página abre un chat con tu número de siempre."
+      ],
+      [
+        "Copia de respaldo",
+        "Tu planilla se respalda todas las semanas."
+      ],
+      [
+        "Datos cuidados",
+        "Lo mínimo, con consentimiento y baja, según la Ley 25.326."
+      ]
+    ]
+  },
+  "rubros": {
+    "r_vino_d": "Catálogo online, retiro o envío y venta solo a mayores de 18.",
+    "r_servicios_d": "Turnos, consultas y clientes ordenados. Lo armamos a medida."
+  },
+  "faq": {
+    "q": [
+      [
+        "Contesta mi WhatsApp por mí?",
+        "Todavía no. Hoy tus clientes reservan y piden desde tu página, y si te escriben por WhatsApp contestás vos. El asistente que contesta mensajes es lo próximo que sumamos: si querés, te avisamos cuando esté."
+      ],
+      [
+        "Cómo llegan mis clientes a la página?",
+        "Con el link en tu Instagram, en tu ficha de Google y en la respuesta automática de WhatsApp Business, y con el QR en el mostrador, la mesa o la vidriera. Te damos el cartel listo para imprimir."
+      ],
+      [
+        "Mis clientes tienen que bajar una app?",
+        "No. Abren el link o escanean el QR y reservan desde el navegador, sin contraseñas."
+      ],
+      [
+        "Puedo cambiar precios y horarios yo?",
+        "Sí, desde el panel. Lo cambiás ahí y tu página lo muestra enseguida."
+      ],
+      [
+        "Cuánto cuesta?",
+        "Para la mayoría de los rubros, $ 45.000 por mes. Restaurantes y bares con mesas tienen la Gestión del salón incluida y pagan $ 75.000 por mes. Sin costo de instalación ni permanencia, y el primer mes no se cobra. El abono se ajusta 10% el 1 de enero y el 1 de julio. Aparte, a cargo del local: la comisión de Mercado Pago si cobrás por ahí."
+      ],
+      [
+        "Puedo dar de baja cuando quiera?",
+        "Sí. No hay permanencia: pagás mes adelantado y avisás antes del próximo cobro. Tus datos y tus clientes quedan en tu cuenta de Google."
+      ],
+      [
+        "Trabajan fuera de Argentina?",
+        "Sí. Además de Argentina atendemos locales de Uruguay, con precios en dólares en nodelico.com/uy. Si estás en otro país de Hispanoamérica, escribinos igual."
+      ]
+    ]
+  },
+  "cierre": {
+    "titulo": "Vení a ver cómo quedaría tu local.",
+    "texto": "Te mostramos una demo con tu rubro en 20 minutos. Sin compromiso."
+  },
+  "pie": {
+    "frase": "Turnos, reservas y pedidos online para comercios de barrio y PyMEs de servicios."
+  },
+  "demo": {
+    "web_pie": "Páginas reales de demostración, con datos inventados.",
+    "web_aviso": "Entró un turno nuevo",
+    "pelu": {
+      "aviso": "Entró un turno nuevo"
+    },
+    "estetica": {
+      "aviso": "Entró un turno nuevo"
+    },
+    "resto": {
+      "aviso": "Entró un pedido nuevo"
+    },
+    "cancha": {
+      "aviso": "Entró una reserva nueva"
+    },
+    "lavadero": {
+      "aviso": "Entró un turno nuevo"
+    },
+    "alquiler": {
+      "aviso": "Entró un reclamo nuevo"
+    }
+  },
+  "facu": {
+    "texto": "Armo cada Nodelico yo, desde Buenos Aires. Me siento con vos, aprendo cómo atendés y lo dejo andando a tu manera. Si algo no te cierra, me escribís a mí."
+  },
+  "servicios": {
+    "grupos": [
+      {
+        "t": "Turnos y reservas",
+        "v": "Tomás turnos a cualquier hora, sin atender el teléfono.",
+        "items": [
+          [
+            "Turnos online",
+            "Da turnos con los horarios libres reales, por profesional y por servicio."
+          ],
+          [
+            "Seña para cuidar el turno",
+            "Pedís seña con alias o link de Mercado Pago. Si no llega a tiempo, el horario se libera."
+          ],
+          [
+            "Cambiar o cancelar solo",
+            "El cliente reprograma desde su link y el lugar queda libre para otro."
+          ],
+          [
+            "Clases, packs y masajes",
+            "Grilla semanal con cupos, packs de clases, lista de espera y turnos de masaje. El alumno entra con su WhatsApp y un PIN."
+          ],
+          [
+            "Reservas de mesa y de cancha",
+            "Con seña cuando la pedís, y la mesa la asignás vos."
+          ]
+        ]
+      },
+      {
+        "t": "Pedidos y gastronomía",
+        "v": "Más pedidos con menos teléfono y menos errores en la cocina.",
+        "items": [
+          [
+            "Carta digital con QR o NFC",
+            "En la mesa o el mostrador, con fotos, precios y categorías."
+          ],
+          [
+            "Pedidos de mesa, retiro y delivery",
+            "Llegan ordenados al panel, con la dirección, el total y la forma de pago."
+          ],
+          [
+            "Pantalla de cocina",
+            "La cocina ve cada pedido apenas entra, sin papelitos."
+          ],
+          [
+            "Promociones y stock",
+            "Prendés una promo o marcás algo sin stock en un toque y se actualiza en la carta."
+          ]
+        ]
+      },
+      {
+        "t": "Gestión del local",
+        "v": "Ves todo desde el celular, estés o no en el local.",
+        "items": [
+          [
+            "Panel en el celular",
+            "Pedidos, reservas, opiniones y stock en una app que se instala sin tienda."
+          ],
+          [
+            "Asistente del panel",
+            "Escribís \"bloqueá mañana de 14 a 16\" o \"aumentá todo 10%\" y lo hace, después de que confirmes. En peluquería, estética, canchas y lavaderos."
+          ],
+          [
+            "Equipo con permisos",
+            "Mozo, cocina, encargado y dueño, cada uno ve solo lo suyo."
+          ],
+          [
+            "Caja y costos",
+            "Ventas por medio de pago y cuánto te cuesta cada plato."
+          ],
+          [
+            "Factura electrónica",
+            "Emitís facturas de ARCA con tu CUIT desde el panel, con ticket para imprimir."
+          ],
+          [
+            "Historial de cambios",
+            "Sabés quién cambió qué y cuándo, en el panel o en la planilla."
+          ],
+          [
+            "Resumen de tus números",
+            "Lo que facturaste, el ticket promedio y las ausencias, sin armar nada."
+          ]
+        ]
+      },
+      {
+        "t": "Clientes y ventas",
+        "v": "Sabés quién es cada cliente y a quién le toca volver.",
+        "items": [
+          [
+            "Base de clientes en tu Google",
+            "Cada persona que reserva o pide queda anotada con lo que pidió y cuándo."
+          ],
+          [
+            "Ficha de cada cliente",
+            "Notas, preferencias, alergias y cumpleaños a mano. En peluquería, estética, canchas y lavaderos."
+          ],
+          [
+            "Clientes que vuelven",
+            "El panel te muestra a quién le toca volver y le escribís con un toque."
+          ],
+          [
+            "Puntos y fidelización",
+            "Tus clientes suman visitas o puntos y los canjean en el local."
+          ],
+          [
+            "Opiniones de clientes",
+            "Dejan su opinión desde tu página, con link a tu ficha de Google. Si algo salió mal, te enterás en el panel."
+          ]
+        ]
+      },
+      {
+        "t": "Tu web",
+        "v": "Te encuentran en Google y tus clientes llegan a vos sin intermediarios.",
+        "items": [
+          [
+            "Página de tu local incluida",
+            "tunegocio.nodelico.com, con carta, turnos o reservas y botón de WhatsApp."
+          ],
+          [
+            "Web a medida con dominio propio",
+            "Diseño propio con tu marca en tu dominio (tunegocio.com.ar). Se paga una sola vez, con el dominio incluido."
+          ],
+          [
+            "Mantenimiento de la web a medida",
+            "Hosting, dominio, correo y cambios chicos, con un abono mensual."
+          ]
+        ],
+        "muestra": true
+      },
+      {
+        "t": "Próximamente: WhatsApp e Instagram",
+        "v": "Un asistente que va a contestar mensajes, tomar turnos y mandar recordatorios.",
+        "items": [
+          [
+            "Contesta consultas",
+            "Precios, horarios, ubicación y catálogo, con las palabras de tu local."
+          ],
+          [
+            "Recordatorio automático",
+            "Un mensaje un día antes del turno para que nadie se olvide."
+          ],
+          [
+            "Se suma a lo que ya tenés",
+            "Va a usar los precios y horarios que ya están en tu panel, sin cargar nada de nuevo."
+          ]
+        ]
+      }
+    ]
+  },
+  "condiciones": {
+    "items": [
+      [
+        "Instalación sin costo",
+        "Cargamos hasta 100 productos o 40 servicios y hasta 6 profesionales o canchas, te damos una capacitación de 45 minutos y lo probás antes de salir. Si tu local necesita más, te lo cotizamos antes."
+      ],
+      [
+        "Primer mes sin cargo",
+        "El primer mes con Nodelico no lo pagás. Desde el segundo, el abono completo de tu plan, mes adelantado. Si en ese mes ves que no te sirve, lo apagamos y no debés nada."
+      ],
+      [
+        "Cuándo queda lista",
+        "En el día. Nos pasás tu carta o tus servicios, tus horarios y tu logo, lo cargamos y lo probás antes de compartirlo."
+      ],
+      [
+        "Sin permanencia",
+        "Desde el segundo mes pagás mes adelantado y te das de baja antes del próximo cobro. Te llevás tu planilla y tu base de clientes."
+      ],
+      [
+        "Soporte",
+        "Directo con nosotros por WhatsApp, todos los días. Te respondemos en el día."
+      ],
+      [
+        "Sucursales y usuarios",
+        "El plan es para 1 sucursal y 3 usuarios del panel. Podés sumar más usuarios; si tenés más sucursales, te lo cotizamos antes."
+      ],
+      [
+        "Mercado Pago",
+        "Si cobrás con Mercado Pago, su comisión va a cargo del local, igual que con cualquier cobro tuyo."
+      ],
+      [
+        "Ajuste de precio: 10% el 1 de enero y el 1 de julio",
+        "El abono sube 10% dos veces por año, siempre en esas fechas. Lo sabés desde el primer día, no hay aumentos sorpresa en el medio y está pensado para quedar por debajo de la inflación. El primer ajuste es proporcional: si llegás a esa fecha con menos de 3 meses en Nodelico, no se ajusta y esperás a la siguiente; si llevás 3 meses o más, sube solo 5%. Desde ahí, 10% en cada fecha. Y sigue sin haber permanencia: si no te conviene, te das de baja antes del próximo cobro."
+      ]
+    ],
+    "titulo": "Cómo trabajamos, sin letra chica."
+  },
+  "calc": {
+    "titulo": "Cuánto podrías ganar tomando turnos y pedidos online.",
+    "intro": "Mové los valores con los números de tu local. Es una cuenta simple para ver si Nodelico te conviene, no una promesa.",
+    "consultas": "Consultas por mes para reservar o pedir",
+    "perdidas": "Consultas que hoy se pierden por no contestar a tiempo",
+    "conv": "De esas, cuántas reservarían o pedirían solas online",
+    "planes": [
+      [
+        "n0",
+        "Plan Página",
+        45000
+      ],
+      [
+        "n0s",
+        "Plan Página con salón",
+        75000
+      ]
+    ],
+    "bajo": "Con estos números el abono pesa más que lo que recuperarías. Charlémoslo antes de que decidas.",
+    "nota": "Simulación con los valores que elegiste. No garantiza ventas y no incluye impuestos ni la comisión de Mercado Pago.",
+    "def": {
+      "consultas": 400,
+      "perdidas": 15,
+      "ticket": 30000,
+      "conv": 30,
+      "margen": 60,
+      "plan": "n0"
+    }
+  },
+  "rubros_home": {
+    "titulo": "Elegí tu rubro y mirá cómo quedaría tu local."
+  },
+  "rubro_txt": {
+    "plan_eyebrow": "El plan",
+    "cierre_t": "Te mostramos cómo quedaría tu local.",
+    "ver_planes": "Ver todo lo que incluye"
+  },
+  "paginas": {
+    "servicios": {
+      "desc": "Página propia, turnos, reservas, pedidos, clientes y gestión del local: todo lo que Nodelico puede hacer por tu negocio."
+    },
+    "planes": {
+      "desc": "Plan Página a $ 45.000 por mes, o $ 75.000 para restaurantes con la Gestión del salón incluida. Sin costo de instalación, primer mes sin cargo y sin permanencia.",
+      "h1": "Un solo abono por mes, sin costo de instalación.",
+      "bajada": "Todo lo que tu local necesita para tomar turnos, reservas y pedidos online. Sin permanencia: te das de baja antes del próximo cobro."
+    },
+    "calculadora": {
+      "desc": "Calculá cuánto podría sumar tu negocio tomando turnos y pedidos online, según tus consultas, tu ticket y tu margen. Simulación sin compromiso."
+    },
+    "contacto": {
+      "desc": "Dejanos tus datos y te mostramos en 20 minutos cómo quedaría tu local. Sin compromiso."
+    },
+    "casos": {
+      "desc": "Comercios que trabajan con Nodelico: cómo atendían antes, qué armamos y qué cambió, con números medidos por cada local."
+    }
+  },
+  "casos": {
+    "h1": "Comercios que ya trabajan con Nodelico."
+  },
+  "rubro_pags": {
+    "estetica": {
+      "card": "Turnos por profesional, seña y ficha de cada clienta.",
+      "titulo_meta": "Nodelico para centros de estética · Turnos online con seña",
+      "desc_meta": "Turnos online para centros de estética, uñas y spa: tus clientas reservan con la profesional que corresponde, dejan la seña y vos ves todo en el celular.",
+      "h1_1": "Tu agenda se completa",
+      "h1_2": "mientras estás con una clienta.",
+      "bajada": "Tus clientas eligen el tratamiento, la profesional y el horario desde tu página, a cualquier hora. Vos ves cada turno en el celular y seguís con lo tuyo.",
+      "ben": [
+        [
+          "Reservan sin esperar tu respuesta",
+          "Ven precios, duración y horarios libres en tu página, también a la noche y los domingos."
+        ],
+        [
+          "El turno se cambia sin llamarte",
+          "Cada clienta tiene un link para cambiar o cancelar, y el lugar queda libre para otra."
+        ],
+        [
+          "Cada servicio con su profesional",
+          "Uñas, pestañas o faciales: el turno se da con quien hace ese servicio y con la duración real."
+        ],
+        [
+          "Seña cuando la necesitás",
+          "En los servicios largos pedís seña con tu alias o link de Mercado Pago. Si no llega a tiempo, el horario se libera."
+        ],
+        [
+          "Fichas y cuidados a mano",
+          "Alergias, notas y tratamientos de cada clienta en su ficha. Los cuidados previos se ven al reservar."
+        ],
+        [
+          "Clientas que vuelven",
+          "Packs, gift cards y un aviso en el panel de quién hace tiempo que no viene, para que le escribas con un toque."
+        ]
+      ],
+      "plan_t": "Plan Página",
+      "plan_d": "$ 45.000 por mes, sin costo de instalación y con el primer mes sin cargo. Turnos online, seña, ficha de cada clienta, caja y el asistente del panel para cambiar precios escribiendo.",
+      "faq": [
+        [
+          "Contesta mi WhatsApp?",
+          "Todavía no. Tus clientes reservan desde tu página y, si te escriben, contestás vos. El asistente que contesta mensajes es lo próximo que sumamos."
+        ],
+        [
+          "Cada profesional ve su agenda?",
+          "Sí. Cada una entra al panel con su acceso y ve sus turnos y su comisión."
+        ],
+        [
+          "Puedo cobrar seña?",
+          "Sí, por servicio, con tu alias o con link de Mercado Pago. Si no llega a tiempo, el horario se libera."
+        ],
+        [
+          "Qué pasa con las clientas que ya tengo?",
+          "Si las tenés en una lista o planilla, las sumamos en la instalación."
+        ]
+      ],
+      "calc": {
+        "consultas": 300,
+        "perdidas": 15,
+        "ticket": 25000,
+        "conv": 30,
+        "margen": 60,
+        "plan": "n0"
+      }
+    },
+    "peluquerias": {
+      "titulo_meta": "Nodelico para peluquerías y barberías · Turnos online",
+      "desc_meta": "Turnos online para peluquerías y barberías: por profesional y servicio, con ficha técnica de cada cliente, caja y comisiones en el celular.",
+      "h1_2": "sin cortar para contestar.",
+      "bajada": "Tus clientes eligen servicio, profesional y horario desde tu página. Vos cortás tranquilo y ves la agenda en el celular.",
+      "ben": [
+        [
+          "Sacan turno aunque estés cortando",
+          "Precios y horarios libres a la vista, a cualquier hora, sin que sueltes la tijera."
+        ],
+        [
+          "Menos sillas vacías",
+          "Link para cambiar o cancelar que libera el lugar, y lista de espera para saber a quién ofrecérselo."
+        ],
+        [
+          "Turnos que respetan a cada uno",
+          "Por profesional, con sus días, sus horarios y la duración real de cada servicio."
+        ],
+        [
+          "La fórmula de cada cliente guardada",
+          "Ficha técnica con color, corte y test de alergia, siempre a mano."
+        ],
+        [
+          "Caja y comisiones sin cuentas a mano",
+          "Lo facturado por profesional y la comisión de cada uno, en el panel del celular."
+        ],
+        [
+          "Clientes que vuelven a tiempo",
+          "Cada servicio tiene su \"volver cada tantos días\" y el panel te avisa a quién escribirle."
+        ]
+      ],
+      "plan_t": "Plan Página",
+      "plan_d": "$ 45.000 por mes, sin costo de instalación y con el primer mes sin cargo. Turnos online, ficha técnica, caja con comisiones y el asistente del panel para cambiar precios o bloquear horarios escribiendo.",
+      "faq": [
+        [
+          "Sirve para barberías?",
+          "Sí. Tiene diseño propio para barberías y el turno se saca en tres toques. Mirá la demo de Gualtieri Barber Club."
+        ],
+        [
+          "Mis peluqueros pueden ver su agenda?",
+          "Sí. Cada uno entra al panel con su acceso y ve sus turnos y su comisión."
+        ],
+        [
+          "Tengo que dejar de dar turnos por teléfono?",
+          "No. Los que das vos los cargás en el panel en dos toques y quedan en la misma agenda."
+        ],
+        [
+          "Puedo cambiar precios yo?",
+          "Sí, desde el panel, en la pestaña Servicios. El cambio se usa enseguida."
+        ],
+        [
+          "Contesta mi WhatsApp?",
+          "Todavía no. Tus clientes reservan desde tu página y, si te escriben, contestás vos. El asistente que contesta mensajes es lo próximo que sumamos."
+        ]
+      ],
+      "calc": {
+        "consultas": 250,
+        "perdidas": 15,
+        "ticket": 15000,
+        "conv": 30,
+        "margen": 60,
+        "plan": "n0"
+      }
+    },
+    "canchas": {
+      "titulo_meta": "Nodelico para canchas · Reservas online con seña",
+      "desc_meta": "Reservas online para canchas de fútbol, pádel y tenis: horarios libres por cancha, seña, turnos fijos y la caja del complejo en el celular.",
+      "bajada": "Los jugadores ven los horarios libres de cada cancha y reservan con seña desde tu página. Vos te ocupás del complejo.",
+      "ben": [
+        [
+          "Reservas a cualquier hora",
+          "Horarios libres por deporte y por cancha, también a la noche, cuando más se arma el partido."
+        ],
+        [
+          "Menos canchas vacías por faltazos",
+          "Pedís seña con tu alias o link de Mercado Pago. Si no llega a tiempo, el horario se libera."
+        ],
+        [
+          "Turnos fijos sin planilla en papel",
+          "El grupo de los martes queda fijo y se arma solo cada semana."
+        ],
+        [
+          "Precio según el horario",
+          "Tarifa distinta para la noche y el fin de semana, sin tener que acordarte."
+        ],
+        [
+          "La caja del día en un toque",
+          "Canchas y buffet en la misma caja, con un resumen listo para mandar por WhatsApp."
+        ],
+        [
+          "Fútbol, pádel y tenis juntos",
+          "El cliente elige el deporte y ve solo esas canchas."
+        ]
+      ],
+      "plan_t": "Plan Página",
+      "plan_d": "$ 45.000 por mes, sin costo de instalación y con el primer mes sin cargo. Reservas online con seña, turnos fijos, precio por horario y la caja con el buffet.",
+      "faq": [
+        [
+          "Se puede pedir seña?",
+          "Sí. La página muestra tu alias o link de Mercado Pago y la reserva queda en seña hasta que la recibís."
+        ],
+        [
+          "Sirve si tengo fútbol y pádel?",
+          "Sí. Cada cancha tiene su deporte y el cliente elige primero qué quiere jugar."
+        ],
+        [
+          "Cómo se manejan los turnos fijos?",
+          "Los cargás una vez en el panel y se pasan solos a la agenda de cada semana."
+        ],
+        [
+          "Puedo bloquear una cancha por un torneo?",
+          "Sí. Desde el panel bloqueás la cancha y el horario, y deja de ofrecerse."
+        ],
+        [
+          "Tienen caja para el buffet?",
+          "Sí. La caja del complejo suma canchas y buffet, y al cerrar te arma el resumen del día."
+        ],
+        [
+          "Contesta mi WhatsApp?",
+          "Todavía no. Tus clientes reservan desde tu página y, si te escriben, contestás vos. El asistente que contesta mensajes es lo próximo que sumamos."
+        ]
+      ],
+      "calc": {
+        "consultas": 600,
+        "perdidas": 10,
+        "ticket": 36000,
+        "conv": 40,
+        "margen": 70,
+        "plan": "n0"
+      }
+    },
+    "restaurantes": {
+      "desc_meta": "Página con carta QR, pedidos para retirar o con envío, reservas de mesa y gestión del salón para restaurantes, bares y cafeterías.",
+      "bajada": "Tus clientes ven la carta, piden para retirar o con envío y reservan mesa desde tu página. Cambiás un precio en el panel y ya se ve, sin imprimir nada.",
+      "ben": [
+        [
+          "Seguí tomando pedidos en hora pico",
+          "El cliente arma el pedido, pone la dirección y ve el total. A vos te llega listo, mientras tu equipo cocina."
+        ],
+        [
+          "Actualizá precios sin imprimir cartas",
+          "Carta online con QR: cambiás un precio en el panel y ya se ve."
+        ],
+        [
+          "Piden desde la mesa",
+          "Escanean el QR, piden, llaman al mozo o piden la cuenta sin esperar."
+        ],
+        [
+          "Reservas sin cuaderno",
+          "Eligen día, hora y hasta la mesa en el plano del local."
+        ],
+        [
+          "Menos errores entre salón y cocina",
+          "Pedidos ordenados en el panel y pantalla de cocina, con la Gestión del salón incluida."
+        ],
+        [
+          "Clientes que vuelven",
+          "Promos por día y tarjeta de puntos, en la misma página."
+        ]
+      ],
+      "plan_t": "Plan Página con salón",
+      "plan_d": "$ 75.000 por mes, sin costo de instalación y con el primer mes sin cargo. Carta QR, pedidos, reservas y la Gestión del salón con cocina, mesas, mozos y caja.",
+      "faq": [
+        [
+          "Sirve para bares, cafeterías y pizzerías?",
+          "Sí. Cada tipo tiene su diseño y su forma de pedir."
+        ],
+        [
+          "Cobran comisión por pedido?",
+          "No. Pagás el abono del plan. Si cobrás con Mercado Pago, la comisión es la de Mercado Pago."
+        ],
+        [
+          "Contesta mi WhatsApp?",
+          "Todavía no. Tus clientes reservan desde tu página y, si te escriben, contestás vos. El asistente que contesta mensajes es lo próximo que sumamos."
+        ],
+        [
+          "Necesito la pantalla de cocina?",
+          "No es obligatoria, pero ya viene incluida con la Gestión del salón. Si sos rotisería o delivery sin mesas, tenés la lista sin salón, a $ 45.000 por mes."
+        ],
+        [
+          "Puedo cambiar la carta yo?",
+          "Sí. Precios, platos, fotos y lo que no hay hoy se cambian desde el panel."
+        ]
+      ],
+      "planes_calc": [
+        [
+          "n0s",
+          "Plan Página con salón",
+          75000
+        ],
+        [
+          "n0",
+          "Plan Página sin salón",
+          45000
+        ]
+      ],
+      "calc": {
+        "consultas": 800,
+        "perdidas": 10,
+        "ticket": 15000,
+        "conv": 40,
+        "margen": 35,
+        "plan": "n0s"
+      }
+    },
+    "lavaderos": {
+      "titulo_meta": "Nodelico para lavaderos de autos · Turnos online por box",
+      "desc_meta": "Turnos online para lavaderos de autos y detailing: precio según el vehículo, turnos por box, patente y tablero del día.",
+      "h1_2": "y vos sabés qué sigue en cada box.",
+      "bajada": "El cliente elige su vehículo, ve su precio y reserva en el box libre con su patente. Cuando el auto está listo, le avisás por WhatsApp con un toque.",
+      "plan_t": "Plan Página",
+      "plan_d": "$ 45.000 por mes, sin costo de instalación y con el primer mes sin cargo. Turnos online por box, precio según el vehículo, clientes con su patente y tablero del día.",
+      "faq": [
+        [
+          "Sirve si atiendo también sin turno?",
+          "Sí. Desde el panel cargás el auto que llega en segundos: ponés la patente y, si ya vino, se completa solo."
+        ],
+        [
+          "Puedo cobrar distinto a una camioneta?",
+          "Sí. Cada servicio tiene precio de auto, SUV o pick-up, camioneta grande y moto. Si un servicio no se hace para motos, no se ofrece."
+        ],
+        [
+          "Cómo le aviso que el auto está listo?",
+          "En el tablero tocás \"Está listo\" y después \"Avisar por WhatsApp\": el mensaje ya va armado con el total."
+        ],
+        [
+          "Hacen detailing o tratamiento cerámico?",
+          "Sí. Podés tener un box solo para detailing, con trabajos largos de varias horas."
+        ],
+        [
+          "Necesito una app nueva?",
+          "No. Tus clientes reservan desde un link o el QR, y vos manejás todo desde el panel en el celular."
+        ]
+      ],
+      "calc": {
+        "consultas": 500,
+        "perdidas": 12,
+        "ticket": 16000,
+        "conv": 45,
+        "margen": 65,
+        "plan": "n0"
+      }
+    },
+    "alquileres": {
+      "desc_meta": "Sistema para administrar alquileres: cobros del mes con recibo, ajustes por ICL o IPC, reclamos de inquilinos, liquidación a propietarios y página con las propiedades disponibles.",
+      "plan_t": "Administración",
+      "plan_d": "Hasta 40 contratos por $ 45.000 por mes. Panel de cobros, contratos, reclamos y liquidaciones, y portales del inquilino y del propietario.",
+      "planes_propios": {
+        "eyebrow": "Planes para alquileres",
+        "titulo": "Pagás según cuántos contratos administrás.",
+        "bajada": "El plan Administración incluye todo lo del plan Propietario. Sin costo de instalación y sin permanencia: cargamos tus contratos desde tu Excel.",
+        "lista": [
+          {
+            "k": "aq0",
+            "t": "Propietario",
+            "limite": "Hasta 5 contratos",
+            "p": "$ 15.000",
+            "d": "Para dueños que alquilan sus propias propiedades.",
+            "i": [
+              "Cobros del mes con recibo y recargo por atraso",
+              "Ajuste automático por ICL o IPC con el índice del BCRA",
+              "Portal del inquilino: cuánto paga, avisa que pagó y hace reclamos",
+              "Aviso 90 días antes de que termine el contrato"
+            ]
+          },
+          {
+            "k": "aq1",
+            "t": "Administración",
+            "limite": "Hasta 40 contratos",
+            "p": "$ 45.000",
+            "d": "Para administradores e inmobiliarias chicas.",
+            "i": [
+              "Liquidación a propietarios y portal del propietario",
+              "Cobro con Mercado Pago desde el portal",
+              "Reclamos y gastos con seguimiento",
+              "Acta de entrega con fotos",
+              "Importar contratos desde Excel",
+              "Página con las propiedades disponibles (muestra la zona, no la dirección)"
+            ],
+            "reco": true
+          }
+        ],
+        "extra": "Más de 40 contratos: $ 15.000 por mes cada 50. Más de 400, plan a medida.",
+        "nota": "El abono se ajusta 10% el 1 de enero y el 1 de julio. Aparte, a cargo tuyo: la comisión de Mercado Pago. Próximamente, planes con un asistente que contesta consultas por WhatsApp.",
+        "planes_calc": [
+          [
+            "aq0",
+            "Propietario",
+            15000
+          ],
+          [
+            "aq1",
+            "Administración",
+            45000
+          ]
+        ]
+      },
+      "faq": [
+        [
+          "Cuánto cuesta?",
+          "$ 15.000 por mes si sos propietario (hasta 5 contratos) y $ 45.000 si administrás para terceros (hasta 40 contratos). Sin costo de instalación ni permanencia, y el primer mes no se cobra. El abono se ajusta 10% el 1 de enero y el 1 de julio. Aparte, a cargo tuyo: la comisión de Mercado Pago si cobrás por ahí."
+        ],
+        [
+          "Los inquilinos tienen que bajar una app?",
+          "No. Entran a su portal desde un link con su WhatsApp y el código del contrato."
+        ],
+        [
+          "Calcula el ICL solo?",
+          "Sí. Toma el índice oficial del BCRA (ICL o IPC), calcula el alquiler nuevo y lo anota en el contrato. Te avisa qué contratos ajustan este mes."
+        ],
+        [
+          "Puedo cobrar recargo por atraso?",
+          "Sí. Ponés el porcentaje por día y se suma solo cuando el pago vence."
+        ],
+        [
+          "Las direcciones quedan publicadas?",
+          "No. En la página de propiedades disponibles se ve la zona, no la dirección exacta."
+        ],
+        [
+          "Puedo seguir usando mi planilla?",
+          "Sí. Todo queda en una planilla de Google tuya: propiedades, contratos, cobros, reclamos y gastos."
+        ]
+      ],
+      "calc": {
+        "consultas": 300,
+        "perdidas": 8,
+        "ticket": 600000,
+        "conv": 20,
+        "margen": 5,
+        "plan": "aq1"
+      }
+    }
+  }
+}
