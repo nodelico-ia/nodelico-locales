@@ -1,0 +1,29 @@
+    <article class="unico">
+      <div class="unico-lado">
+        <p class="plan-nivel">{{planes.n0_nivel}} <span class="sello">{{planes.sello_hoy}}</span></p>
+        <p class="plan-d">{{planes.n0_d}}</p>
+        <p class="plan-precio"><b class="solo-gastro">{{planes.lista.n0_p}}</b><b class="solo-otro">{{planes.n0_p}}</b> <span>{{planes.por_mes}}</span><small class="plan-salon solo-gastro">{{planes.lista.salon_t}}</small></p>
+        <p class="plan-sin">{{planes.sin_instalacion}}</p>
+        <a class="btn" href="{{@r}}contacto/?plan={{planes.n0_nivel}}" data-plan-base="{{planes.n0_nivel}}">{{planes.cta}}</a>
+        <dl class="plan-cond" aria-label="{{planes.cond_t}}">{{#each planes.n0_c}}<div><dt>{{.0}}</dt><dd>{{.1}}</dd></div>{{/each}}</dl>
+      </div>
+      <div class="unico-todo">
+        <h2>{{planes.todo_t}}</h2>
+        <div class="unico-grupos">{{@planes_todo}}</div>
+      </div>
+    </article>
+    <p class="extras"><b>{{planes.extras_t}}.</b> {{planes.extras_d}}</p>
+    <p class="extras"><b>{{planes.alq_t}}</b> {{planes.alq_d}} <a class="link-flecha" href="{{@raiz}}alquileres/#planes-rubro">{{planes.alq_ver}} →</a></p>
+    <div class="pronto" id="con-bot">
+      <div class="pronto-txt">
+        <p class="eyebrow">{{planes.pronto}}</p>
+        <h2>{{planes.pronto_t}}</h2>
+        <p class="texto">{{planes.pronto_d}}</p>
+        <a class="btn btn-linea" href="{{@r}}contacto/?plan={{planes.pronto_plan}}">{{planes.pronto_cta}}</a>
+      </div>
+      <ul class="pronto-lista">
+        <li><h3>{{planes.n1_t}}</h3><p>{{planes.n1_d}}</p></li>
+        <li><h3>{{planes.n2_t}}</h3><p>{{planes.n2_d}}</p></li>
+        <li><h3>{{planes.n3_t}}</h3><p>{{planes.n3_d}}</p></li>
+      </ul>
+    </div>

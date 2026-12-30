@@ -117,6 +117,22 @@
     io.observe(chat);
   })();
 
+  // Hero sin bot (config "bot": false): página del local de demostración + lo que entra en el panel
+  (function () {
+    var datosEl = document.getElementById('d-datos'), img = document.getElementById('w-img');
+    if (!datosEl || !img) return;
+    var D = JSON.parse(datosEl.textContent).web, $ = function (id) { return document.getElementById(id); };
+    document.querySelectorAll('.demo-tabs [data-r]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var e = D[b.dataset.r]; if (!e) return;
+        document.querySelectorAll('.demo-tabs [data-r]').forEach(function (x) { x.setAttribute('aria-selected', x === b ? 'true' : 'false'); });
+        img.src = e.img; img.alt = e.contacto; $('w-aviso').textContent = e.aviso; $('d-hora').textContent = e.hora;
+        $('d-hoja').textContent = e.hoja; $('d-link').href = e.url;
+        var tb = $('d-tabla'); tb.classList.remove('llego'); tb.innerHTML = e.tabla; void tb.offsetWidth; tb.classList.add('llego');
+      });
+    });
+  })();
+
   // Calculadora de rentabilidad: una cuenta simple, todo en el navegador
   (function () {
     var f = document.getElementById('calc'); if (!f) return;

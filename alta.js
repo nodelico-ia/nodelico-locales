@@ -630,7 +630,7 @@
     var sig = alq ? [
       'Cargá tus propiedades, contratos e inquilinos desde el panel (o importalos desde un Excel).',
       'Compartí el link de tu página con los interesados: ahí ven las propiedades disponibles y piden visita.',
-      'Nodelico te va a escribir para compartirte la planilla y activar el asistente de WhatsApp.'
+      'Nodelico te va a escribir para compartirte la planilla y terminar de dejar todo listo.'
     ] : esSolo ? [
       'Imprimí el QR y ponelo en el mostrador o la vidriera.',
       'Nodelico te deja un sticker NFC en la caja: es el que suma las visitas a la tarjeta.',
@@ -638,7 +638,7 @@
     ] : [
       'Imprimí el QR y ponelo en la puerta, el mostrador o las mesas.',
       'Abrí tu página y fijate que esté todo bien. Precios, horarios y ' + (o.rubro === 'turnos' ? 'servicios' : 'platos') + ' se cambian desde tu planilla o el panel.',
-      'Nodelico te va a escribir para compartirte la planilla y activar el asistente de WhatsApp.'
+      'Nodelico te va a escribir para compartirte la planilla y terminar de dejar todo listo.'
     ];
     $('sigue').innerHTML = sig.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('');
     window.scrollTo(0, 0);

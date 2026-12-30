@@ -7,7 +7,7 @@
     pagina: {
       local: 'Tijera Zurda', rubro: 'Peluquería · Palermo', color: '#7A4E5E', letra: 'T',
       plan: 'Plan Página · por mes',
-      resumen: 'La página del local con turnos online y un panel en el celular del dueño. No tiene bot: el cliente se atiende solo desde la página.',
+      resumen: 'La página del local con turnos online y un panel en el celular del dueño. El cliente se atiende solo desde la página, a cualquier hora.',
       items: [
         { t: 'Página propia (tijera-zurda.nodelico.com) que se abre con un QR' },
         { t: 'Servicios o carta con precios, fotos y PDF' },
@@ -15,7 +15,8 @@
         { t: 'Pedidos para retirar o delivery, con envío calculado por km' },
         { t: 'Seña o cobro con link de Mercado Pago' },
         { t: 'Promos, opiniones con link a Google y tarjeta de puntos' },
-        { t: 'Base de clientes y panel en el celular del dueño' }
+        { t: 'Base de clientes y panel en el celular del dueño' },
+        { t: 'Asistente del panel (cambia precios y bloquea horarios escribiendo) y ficha de cada cliente, en peluquería, estética, canchas y lavaderos' }
       ],
       guia: {
         quien: 'Locales que hoy toman turnos o pedidos por teléfono o Instagram y todavía no quieren un bot. Es la entrada más barata y después se sube de plan sin cambiar nada.',
@@ -32,7 +33,9 @@
         { id: 'panel', n: 'Panel del dueño', tipo: 'carrusel', url: 'tijera-zurda.nodelico.com/panel', fotos: [
           { f: 'pagina-agenda', t: 'Agenda del día', s: 'Cada turno con servicio, precio y de dónde vino. Marca si llegó o no vino.' },
           { f: 'pagina-clientes', t: 'Clientes y para volver a llamar', s: 'El panel avisa quién debería volver. En este plan el dueño le escribe a mano con un toque.' },
-          { f: 'pagina-numeros', t: 'Números del mes', s: 'Facturado, ticket promedio, ausentes y comisión por profesional.' }
+          { f: 'pagina-numeros', t: 'Números del mes', s: 'Facturado, ticket promedio, ausentes y comisión por profesional.' },
+          { f: 'crm-asistente', t: 'Asistente del panel', s: 'El dueño escribe "subí 10% todo" y le muestra cómo queda antes de hacerlo.' },
+          { f: 'crm-ficha', t: 'Ficha de cada cliente', s: 'Notas, alergias, cumpleaños y lo que se hizo en cada visita.' }
         ] },
         { id: 'turno', n: 'Turno paso a paso', tipo: 'telfotos', fotos: [
           { f: 'pagina-turno', t: 'Elige día y hora', s: 'Solo ve los horarios libres de verdad.' },
@@ -289,14 +292,14 @@
     web: {
       local: 'Almacén Bertoldi', rubro: 'Restaurante de autor · Chacarita', color: '#3F5A3A', letra: 'B',
       plan: 'Agregado · Web a medida · pago único',
-      resumen: 'Una web con la marca del local y su propio dominio, conectada a sus reservas y al bot. Se paga una vez; después lleva mantenimiento.',
+      resumen: 'Una web con la marca del local y su propio dominio, conectada a sus reservas. Se paga una vez; después lleva mantenimiento.',
       base: 'Se suma a cualquier plan:',
       items: [
         { t: 'Diseño propio con la marca del local', nuevo: 1 },
         { t: 'Dominio propio (almacenbertoldi.com.ar), a nombre del local', nuevo: 1 },
-        { t: 'Conectada a la carta, las reservas y el bot', nuevo: 1 },
+        { t: 'Conectada a la carta y las reservas', nuevo: 1 },
         { t: 'Correo con su dominio (reservas@...)', nuevo: 1 },
-        { t: 'Mantenimiento por mes después de entregada; gratis con un plan con bot', nuevo: 1 }
+        { t: 'Mantenimiento por mes después de entregada', nuevo: 1 }
       ],
       guia: {
         quien: 'Locales con una marca cuidada que quieren aparecer en Google con su propio nombre, o que hoy pagan una web en Wix o WordPress.',
@@ -306,7 +309,7 @@
           { t: 'La misma web en la computadora.', v: 'pc' },
           { t: 'Comparala con la página que ya viene en cualquier plan.', v: 'comparar' }
         ],
-        frase: 'Tu web, con tu nombre y tu dominio, conectada a tus reservas. Y si tenés un plan con bot, no pagás mantenimiento.'
+        frase: 'Tu web, con tu nombre y tu dominio, conectada a tus reservas.'
       },
       vistas: [
         { id: 'cel', n: 'En el celular', tipo: 'iframe', src: 'muestras/almacen-bertoldi/', nota: 'Muestra en vivo. La reserva no guarda nada.' },
@@ -316,7 +319,7 @@
     }
   };
 
-  var ORDEN = ['pagina', 'n1', 'n2', 'n3', 'salon', 'web', 'inmo'];
+  var ORDEN = ['pagina', 'salon', 'web', 'n1', 'n2', 'n3', 'inmo'];
   var VIEJOS = { resto: 1, pelu: 1, barber: 1, estetica: 1, cancha: 1, clases: 1, vino: 1 };
   // En planes.html (versión para clientes) no hay guía de venta ni botón para mostrarla.
   var CLIENTE = document.body.classList.contains('cliente');
@@ -328,7 +331,7 @@
 
   function izquierda(d) {
     var h = '<div class="col">';
-    h += '<span class="plan-chip">' + esc(d.plan) + '</span>';
+    h += '<span class="plan-chip">' + (/^Nivel \d/.test(d.plan) ? 'Próximamente · ' : '') + esc(d.plan) + '</span>';
     h += '<div class="ficha-local"><div class="avatar" style="background:' + d.color + '">' + d.letra + '</div><div><h2>' + esc(d.local) + '</h2><p>' + esc(d.rubro) + '</p></div></div>';
     h += '<p class="resumen">' + esc(d.resumen) + '</p>';
     h += '<div class="incluye"><h3>Qué trae</h3>' + (d.base ? '<p class="base">' + esc(d.base) + '</p>' : '') + '<ul>';

@@ -4,7 +4,7 @@
 (function () {
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   var pesos = function (n) { return '$ ' + Number(n || 0).toLocaleString('es-AR'); };
-  var esResto = function (r) { return !r || /restaurante|vinoteca|bar|caf|pizz|helad/i.test(r); };
+  var esResto = function (r) { return !r || /restaurante|vinoteca|\bbar\b|caf|pizz|helad/i.test(r); };
   var esAlq = function (r) { return /alquiler/i.test(r || ''); };
   var corto = function (k) { return { pagina: 'Página', n1: 'Nivel 1', n2: 'Nivel 2', n3: 'Nivel 3', aq0: 'Propietario', aq1: 'Administración', aq2: 'Adm. + IA', aq3: 'Completa' }[k] || ''; };
   // Alquileres tiene planes propios (por contratos); el resto de los rubros, los generales.
@@ -50,6 +50,8 @@
           plan = bt.getAttribute('data-p');
           var def = CAT.planes.filter(function (x) { return x.k === plan; })[0].servicios;
           CAT.servicios.forEach(function (x) { if (!x.agregado) marc[x.k] = def.indexOf(x.k) >= 0 ? 1 : 0; });
+          // Plan Página en rubros con turnos (peluquería, estética, canchas, lavaderos): incluye el asistente del panel y la ficha de clientes (Facu, 30/12/2026).
+          if (plan === 'pagina' && String(rb || '').trim() && !esResto(rb) && !esAlq(rb) && !/clase|estudio/i.test(rb)) ['asistente', 'crm'].forEach(function (k) { if (!tocado[k]) marc[k] = 1; });
           // Gastronomía: la Gestión del salón viene marcada (lista con salón) salvo que se haya destildado a mano.
           if (!tocado.salon && String(rb || '').trim() && agr.some(function (x) { return x.k === 'salon'; })) marc.salon = 1;
           if (alElegir) alElegir(plan);
