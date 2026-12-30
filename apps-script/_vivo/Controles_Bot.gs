@@ -178,7 +178,7 @@ function cbSalon_(b) {
 }
 // Turnos: acción panel_bot (desde tuManejar_). Los profesionales no la ven.
 function cbManejarTurnos_(q, b, T, ss, D, L, lock, cjR) {
-  if (String(b.accion || '') !== 'panel_bot') return null;
+  if (String(b.accion || '') !== 'panel_bot' || !b.op) return null; // sin op es el asistente del panel (tuBot_)
   if (cjR && cjR.rol === 'Profesional') return { resp: { ok: false, error: 'Esto lo maneja el dueño del local.' } };
   var op = String(b.op || 'ver');
   if (/^bandeja_/.test(op) && typeof bjApi_ === 'function') return { resp: bjApi_(ss, T.slug, b) }; // Bandeja.gs (sin lock)
