@@ -90,6 +90,7 @@ r = tur({ accion: 'panel_bot', op: 'ver' }).resp; ok(r.ok && r.conversaciones.le
 r = tur({ accion: 'panel_bot', op: 'ver', parte: 'reporte' }).resp; ok(r.turnos.total === 2 && r.turnos.ausencias === 1 && r.turnos.vinieron === 1 && r.turnos.cancelados === 1 && r.turnos.por_asistente === 1, 'reporte turnos ' + JSON.stringify(r.turnos));
 ok(tur({ accion: 'panel_bot', op: 'pausar_local', horas: '4' }).resp.ok && bot({ accion: 'bot_local', wa_id: 'WA-EST', whatsapp: '5491199990070', texto: 'hola' }).pausado, 'turnos pausa local');
 ok(tur({ accion: 'panel_bot', op: 'ver' }, 'pANA1234567890').resp.ok === false, 'profesional no puede');
+r = tur({ accion: 'panel_bot', texto: 'ayuda' }).resp; ok(r.ok && r.txt && !r.conversaciones, 'sin op contesta el asistente del panel ' + JSON.stringify(r).slice(0, 200));
 ok(tur({ accion: 'panel_bot', op: 'ver' }, 'mal').resp.ok === false, 'clave mala turnos');
 const tq = ctx.tuDespachar_({ parameter: { l: 'estudio', vista: 'salon', k: 'DUENO12345' } }, {}); const html = (tq && (tq.html || (tq.resp && tq.resp.html))) || JSON.stringify(tq).slice(0,300); if (!/CB_ACC/.test(html)) console.log(String(html).slice(0,300)); ok(/CB_ACC="panel_bot"/.test(html), 'panel de turnos trae el botón');
 // Salud y mes

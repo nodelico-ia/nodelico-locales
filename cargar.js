@@ -76,7 +76,7 @@ window.nlRenombrar = function (p) {
       var acc = '';
       if (o && o.method === 'POST' && typeof o.body === 'string' && String(u).indexOf('script.google.com/macros/') >= 0) try { acc = String(JSON.parse(o.body).accion || ''); } catch (e) {}
       var bo = null; if (acc) try { bo = JSON.parse(o.body); } catch (e) {}
-      if (!LEC[acc]) return nlGuardando(acc, f0.apply(this, arguments), bo);
+      if (!LEC[acc] || (acc === 'panel_bot' && bo && !bo.op)) return nlGuardando(acc, f0.apply(this, arguments), bo); // panel_bot sin op = asistente: directo a Apps Script
       var self = this, args = arguments;
       return nlGuardando(acc, f0(BORDE + '/_n/api', { method: 'POST', body: o.body, headers: { 'content-type': 'text/plain;charset=utf-8' } })
         .then(function (r) { if (!r.ok) throw new Error('borde ' + r.status); return r; })

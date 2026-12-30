@@ -1,6 +1,6 @@
 // GENERADO por cloudflare/motor/construir.js: worker.js + motor. Pegar este archivo en el editor del Worker.
-// GENERADO por construir.js desde apps-script/_vivo (no editar a mano). Huella c133b1e4bd16.
-const GAS_HUELLA = "c133b1e4bd16";
+// GENERADO por construir.js desde apps-script/_vivo (no editar a mano). Huella fa801b453443.
+const GAS_HUELLA = "fa801b453443";
 function crearGas(G) {
   const { SpreadsheetApp, PropertiesService, CacheService, LockService, Utilities, ScriptApp, ContentService, HtmlService, UrlFetchApp, DriveApp, MailApp, GmailApp, Session, Logger, Calendar, CalendarApp, Sheets, DocumentApp, Maps, MimeType, LanguageApp, console } = G;
 // ── Alta.gs ──
@@ -16147,7 +16147,7 @@ function cbSalon_(b) {
 }
 // Turnos: acción panel_bot (desde tuManejar_). Los profesionales no la ven.
 function cbManejarTurnos_(q, b, T, ss, D, L, lock, cjR) {
-  if (String(b.accion || '') !== 'panel_bot') return null;
+  if (String(b.accion || '') !== 'panel_bot' || !b.op) return null; // sin op es el asistente del panel (tuBot_)
   if (cjR && cjR.rol === 'Profesional') return { resp: { ok: false, error: 'Esto lo maneja el dueño del local.' } };
   var op = String(b.op || 'ver');
   if (/^bandeja_/.test(op) && typeof bjApi_ === 'function') return { resp: bjApi_(ss, T.slug, b) }; // Bandeja.gs (sin lock)
